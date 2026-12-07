@@ -140,7 +140,7 @@ export type TwinSceneSort = (typeof TWIN_SCENE_SORTS)[number];
 export const TWIN_SCENE_PAGE_SIZE_DEFAULT = 25;
 export const TWIN_SCENE_PAGE_SIZE_MAX = 100;
 
-/** `GET /api/projects/:ref/twin/scenes` 의 한 줄. 문서 본문 대신 규모만 싣는다. */
+/** 씬 목록의 한 줄. 문서 본문 대신 규모만 싣는다. */
 export interface TwinScene {
   id: string;
   project_id: string;
@@ -161,13 +161,13 @@ export interface TwinScene {
   updated_at: string;
 }
 
-/** `GET /api/projects/:ref/twin/scenes`. */
+/** 씬 목록. */
 export interface TwinScenePage {
   items: TwinScene[];
   total: number;
 }
 
-/** `GET /api/projects/:ref/twin/scenes/:sceneRef`. 문서와 바인딩이 한 왕복에 온다 — 둘이 있어야 첫 프레임이 선다. */
+/** 씬 하나. 문서와 바인딩이 한 왕복에 온다 — 둘이 있어야 첫 프레임이 선다. */
 export interface TwinSceneDetail extends TwinScene {
   document: TwinDocument;
   bindings: TwinBinding[];
@@ -325,7 +325,7 @@ export interface TwinAssetAnimSlot {
   clip: string;
 }
 
-/** `GET /api/twin/assets` 의 한 줄. 씬 문서는 slug 로 에셋을 가리킨다. */
+/** 에셋 카탈로그의 한 줄. 씬 문서는 slug 로 에셋을 가리킨다. */
 export interface TwinAsset {
   slug: string;
   name: string;
@@ -337,7 +337,7 @@ export interface TwinAsset {
   is_parametric: boolean;
   builder_id: string | null;
   params_schema: Record<string, unknown>;
-  /** GLB 가 있으면 true(내려받기는 `/api/twin/assets/:slug/model.glb`). 키는 내려보내지 않는다. */
+  /** GLB 가 있으면 true(주소는 host 의 `assetModelUrl(slug)`). 키는 내려보내지 않는다. */
   has_model: boolean;
   /** 썸네일이 있으면 그 갱신 표지(캐시 무효 `?v=`). 없으면 null 이다. */
   thumbnail_version: string | null;
@@ -351,7 +351,7 @@ export interface TwinAsset {
 /** `ok` = 객체가 있다, `missing` = 키가 없다(굽기), `dangling` = 키는 있는데 객체가 없다(다시 굽기). */
 export type TwinThumbnailState = 'ok' | 'missing' | 'dangling';
 
-/** `GET /api/admin/twin-assets/thumbnails/status`. 고아는 어느 행도 가리키지 않는 썸네일 객체의 키다. */
+/** 카탈로그 썸네일 상태. 고아는 어느 행도 가리키지 않는 썸네일 객체의 키다. */
 export interface TwinAssetThumbnailStatus {
   assets: Array<{
     slug: string;
@@ -371,7 +371,7 @@ export interface TwinAssetThumbnailStatus {
   };
 }
 
-/** `PUT /api/admin/twin-assets/:slug/thumbnail`. */
+/** 카탈로그 썸네일을 올린 결과. */
 export interface TwinAssetThumbnailSet {
   slug: string;
   thumbnail_version: string | null;

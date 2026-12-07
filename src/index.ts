@@ -1,2 +1,15 @@
 /** `@cvprun/twin`: 캔버스 · 뷰어 · 씬 편집기 · host 포트(docs/guides/api.md). `core` 의 것을 다시 낸다. */
 export * from '@/core';
+
+// 낮은 수준의 3D 캔버스(문서의 노드를 그린다).
+export {
+  default as TwinCanvas,
+  type TwinCanvasProps,
+  type TwinImmersiveApi,
+  type TwinNodeAnimation,
+  type TwinViewApi,
+  type TwinXrSession,
+} from '@/components/TwinCanvas';
+
+// 문구 묶음(host 가 i18next 에 등록한다).
+export {twinI18n} from '@/i18n/resources';

@@ -44,3 +44,12 @@ export function screenMediaPlan(
   }
   return out;
 }
+
+/**
+ * 화면 노드 하나에 거는 이미지. 주소는 host 가 정한다(twin.cvp.run 은 프로젝트의 `…/screen-images/:id/content`
+ * 였고 `projectId` 를 함께 실었다). three 없는 모듈에 두어 공개 선언이 three 의 타입을 끌어오지 않게 한다.
+ */
+export interface TwinScreenMedia {
+  imageId: string;
+  url: string;
+}

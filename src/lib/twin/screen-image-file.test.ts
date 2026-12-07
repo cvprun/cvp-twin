@@ -1,0 +1,88 @@
+import {afterEach, describe, expect, it, vi} from 'vitest';
+
+import {inspectScreenImage, screenImageName} from '@/lib/twin/screen-image-file';
+
+function image(name: string, type: string, size = 1024) {
+  const file = new File([new Uint8Array(4)], name, {type});
+  Object.defineProperty(file, 'size', {value: size});
+  return file;
+}
+
+/** jsdom 에는 디코더가 없다. 크기를 정해 둔 `createImageBitmap` 을 둔다. */
+function decodes(width: number, height: number) {
+  const close = vi.fn();
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({width, height, close}))
+  );
+  return close;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('inspectScreenImage', () => {
+  it('PNG · JPEG · WebP 의 가로 · 세로와 표시 이름을 돌려준다', async () => {
+    const close = decodes(1920, 1080);
+
+    const result = await inspectScreenImage(image('Line A 안내판.png', 'image/png'));
+
+    expect(result).toEqual({
+      ok: true,
+      name: 'Line A 안내판',
+      width: 1920,
+      height: 1080,
+    });
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('형식이 아니면 읽지도 않고 거절한다', async () => {
+    const decode = vi.fn();
+    vi.stubGlobal('createImageBitmap', decode);
+
+    expect(await inspectScreenImage(image('a.gif', 'image/gif'))).toEqual({
+      ok: false,
+      reason: 'type',
+    });
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it('10 MiB 를 넘으면 거절한다', async () => {
+    decodes(10, 10);
+
+    expect(
+      await inspectScreenImage(image('a.png', 'image/png', 10 * 1024 * 1024 + 1))
+    ).toEqual({ok: false, reason: 'tooLarge'});
+  });
+
+  it('디코드하지 못하면 거절한다', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => {
+        throw new Error('broken');
+      })
+    );
+
+    expect(await inspectScreenImage(image('a.webp', 'image/webp'))).toEqual({
+      ok: false,
+      reason: 'unreadable',
+    });
+  });
+
+  it('한 변이 16384 를 넘으면 거절한다', async () => {
+    decodes(20000, 100);
+
+    expect(await inspectScreenImage(image('a.jpg', 'image/jpeg'))).toEqual({
+      ok: false,
+      reason: 'tooWide',
+    });
+  });
+});
+
+describe('screenImageName', () => {
+  it('확장자를 떼고, 비면 image 다', () => {
+    expect(screenImageName('board.v2.png')).toBe('board.v2');
+    expect(screenImageName('.png')).toBe('image');
+  });
+});

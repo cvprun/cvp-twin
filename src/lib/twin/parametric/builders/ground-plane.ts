@@ -16,8 +16,6 @@ import {bool, num, pick} from '@/lib/twin/parametric/builders/shared';
  * 맞춤 경계·피킹에서 빠져야 하고, 카탈로그의 `bbox` 가 400 m 가 되면 스냅이 망가진다).
  * 그래서 빌더가 내는 것은 **4 m 견본 타일** — 카탈로그 카드에 표면이 보이고,
  * 에디터에서 무늬를 고를 때 그 자리에서 확인된다. 실제 바닥은 스테이지가 깐다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-environment-catalog-roadmap.md`
  */
 export const GROUND_PLANE_ID = 'ground-plane';
 

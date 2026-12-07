@@ -17,8 +17,6 @@ import {bool, num, pick} from '@/lib/twin/parametric/builders/shared';
  * **태양 방향 기즈모** — 구 하나와 화살대다. 하늘은 셰이더고 그림자는 광원이라
  * 정점으로 표현할 수 없지만, 에디터에서 "빛이 어디서 오는가" 가 보이지 않으면
  * 슬라이더 두 개를 눈 감고 조작하는 셈이 된다. 기즈모는 뷰어·몰입에서 숨는다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-environment-catalog-roadmap.md`
  */
 export const SKY_DOME_ID = 'sky-dome';
 

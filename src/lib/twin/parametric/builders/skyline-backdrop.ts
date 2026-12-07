@@ -14,8 +14,6 @@ import {int, num, pick} from '@/lib/twin/parametric/builders/shared';
  *
  * 배열은 `seed` 로 정한다. 프레임마다 새로 뽑으면 지평선이 끓고, 저장하지 않으면
  * 새로 고칠 때마다 다른 도시가 된다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-environment-catalog-roadmap.md`
  */
 export const SKYLINE_BACKDROP_ID = 'skyline-backdrop';
 

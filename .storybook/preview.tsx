@@ -3,11 +3,18 @@ import {initReactI18next} from 'react-i18next';
 
 import type {Preview} from '@storybook/react-vite';
 
+import {twinI18n} from '@cvprun/twin';
+
 import '@cvprun/twin/style.css';
 
-// 트윈 화면의 문구 묶음은 Phase 3 에서 등록한다(docs/guides/api.md "문구").
+// 트윈 화면의 문구 묶음을 등록한다(docs/guides/api.md "문구").
 void i18n.use(initReactI18next).init({
-  resources: {},
+  resources: {
+    ko: {[twinI18n.ns]: twinI18n.resources.ko},
+    en: {[twinI18n.ns]: twinI18n.resources.en},
+  },
+  ns: [twinI18n.ns],
+  defaultNS: twinI18n.ns,
   lng: 'ko',
   fallbackLng: 'en',
   supportedLngs: ['ko', 'en'],

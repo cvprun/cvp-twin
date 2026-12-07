@@ -3,8 +3,6 @@
  *
  * 헤드셋이 없는 자리에서 같은 "현장 들어가기" 가 열어 주는 경로다. 리그(카메라의
  * 부모)를 옮기는 것은 VR 과 같고, 머리 대신 마우스가 시선을 돌린다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-immersive-site-roadmap.md`
  */
 
 export type Vec3 = [number, number, number];

@@ -4,9 +4,15 @@ import i18n from 'i18next';
 import {initReactI18next} from 'react-i18next';
 import {afterEach} from 'vitest';
 
+import {twinI18n} from '@/i18n/resources';
+
 // 라이브러리 시험의 준비. 브라우저 대역은 cvp-labeling-timeseries 의 src/test/setup.ts 와 같다.
+
+// 트윈 화면의 문구 묶음을 한국어로 등록한다. twin.cvp.run 에서 옮긴 시험이 화면의 한국어 문구로 요소를 찾는다.
 void i18n.use(initReactI18next).init({
-  resources: {},
+  resources: {ko: {[twinI18n.ns]: twinI18n.resources.ko}},
+  ns: [twinI18n.ns],
+  defaultNS: twinI18n.ns,
   lng: 'ko',
   fallbackLng: false,
   interpolation: {escapeValue: false},

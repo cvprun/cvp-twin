@@ -4,8 +4,6 @@
  * 몰입은 씬 문서를 바꾸지 않는다. 시작 위치는 `person` 노드의 참조이고, 노드의
  * 위치·yaw·키가 곧 리그의 위치·yaw·눈높이다. 그래서 서버·DB 변경이 없고, 캐릭터를
  * 옮기면 다음 진입이 그 자리에서 시작한다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-immersive-site-roadmap.md`
  */
 
 import type {Vec3} from '@/lib/modeler/types';

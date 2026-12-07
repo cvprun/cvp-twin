@@ -2,8 +2,7 @@
  * 3D 모델러 도메인 타입.
  *
  * 이 레이어는 특정 렌더러(three)·스토어·UI 에 의존하지 않는 **순수 데이터 모델**이다.
- * `apps/modeler` 앱과, 추후 `app.cvp.run/docs/plans/factory-3d-twin-editor.md` 의 디지털 트윈
- * 에디터가 **동일한 씬 그래프 스키마**를 공유하도록 single source of truth 역할을 한다.
+ * 3D 모델러와 디지털 트윈 편집기가 **동일한 씬 그래프 스키마**를 공유하도록 single source of truth 역할을 한다.
  *
  * 확장 지점:
  * - 새 프리미티브: {@link PrimitiveKind} 추가 + `primitives.ts` 의 레지스트리 항목.

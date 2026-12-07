@@ -20,8 +20,6 @@ import {bool, count, int, num, pick} from '@/lib/twin/parametric/builders/shared
  * 검어지는데, 이를 포인트 라이트 수십 개로 메우면 VR 이 감당하지 못한다. 대신
  * 등기구는 emissive 로 "켜져 보이게" 하고, 실제 밝기는 `environment.interior.ambient`
  * 로 반구광에 얹는다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-environment-catalog-roadmap.md`
  */
 export const FACTORY_HALL_ID = 'factory-hall';
 

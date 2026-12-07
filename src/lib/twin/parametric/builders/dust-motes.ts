@@ -12,8 +12,6 @@ import {count, num} from '@/lib/twin/parametric/builders/shared';
  * `environment` 카테고리다 — 카메라를 따라다니므로 놓을 자리가 없다. 실제 알갱이는
  * 스테이지가 `Points` 로 뿌리고, 이 빌더가 내는 메시는 에디터에서 "먼지가 켜져 있다"
  * 를 알리는 작은 기즈모다.
- *
- * 로드맵: `app.cvp.run/docs/plans/twin-environment-catalog-roadmap.md`
  */
 export const DUST_MOTES_ID = 'dust-motes';
 
