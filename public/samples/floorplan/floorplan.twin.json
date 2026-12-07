@@ -1,0 +1,428 @@
+{
+  "format": "cvp-twin",
+  "version": 1,
+  "name": "Workshop from a floor plan",
+  "document": {
+    "version": 2,
+    "units": "meter",
+    "nodes": [
+      {
+        "id": "node_8a07b5e3",
+        "name": "Floor",
+        "position": [
+          -0.05,
+          0,
+          0.05
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "floor-slab",
+          "params": {
+            "length": 16,
+            "width": 10,
+            "thickness": 0.1
+          }
+        }
+      },
+      {
+        "id": "node_769bf0e5",
+        "name": "Wall 1",
+        "position": [
+          -0.05,
+          0.1,
+          4.95
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 15.6,
+            "height": 3,
+            "thickness": 0.2,
+            "opening": "door",
+            "openingOffset": 5.8,
+            "openingWidth": 1.2,
+            "openingHeight": 2.1,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_9484311d",
+        "name": "Wall 2",
+        "position": [
+          7.85,
+          0.1,
+          0.05
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 9.6,
+            "height": 3,
+            "thickness": 0.2,
+            "opening": "none",
+            "openingOffset": 0,
+            "openingWidth": 0.9,
+            "openingHeight": 2.1,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_deaabac7",
+        "name": "Wall 3",
+        "position": [
+          -0.05,
+          0.1,
+          -4.85
+        ],
+        "rotation": [
+          0,
+          -180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 15.6,
+            "height": 3,
+            "thickness": 0.2,
+            "opening": "none",
+            "openingOffset": 0,
+            "openingWidth": 0.9,
+            "openingHeight": 2.1,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_c7f7c17d",
+        "name": "Wall 4",
+        "position": [
+          -7.95,
+          0.1,
+          2.7
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 4.3,
+            "height": 3,
+            "thickness": 0.2,
+            "opening": "window",
+            "openingOffset": 2.75,
+            "openingWidth": 3,
+            "openingHeight": 1.2,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_d5d7cc58",
+        "name": "Wall 5",
+        "position": [
+          -7.95,
+          0.1,
+          -2.1
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 5.3,
+            "height": 3,
+            "thickness": 0.2,
+            "opening": "window",
+            "openingOffset": 1.55,
+            "openingWidth": 3,
+            "openingHeight": 1.2,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_ea68d2e7",
+        "name": "Wall 6",
+        "position": [
+          2.95,
+          0.1,
+          -2.95
+        ],
+        "rotation": [
+          0,
+          -90,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 4,
+            "height": 3,
+            "thickness": 0.15,
+            "opening": "door",
+            "openingOffset": 2,
+            "openingWidth": 0.9,
+            "openingHeight": 2.1,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_a432a694",
+        "name": "Wall 7",
+        "position": [
+          5.45,
+          0.1,
+          -0.95
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "interior-wall",
+          "params": {
+            "length": 5,
+            "height": 3,
+            "thickness": 0.15,
+            "opening": "none",
+            "openingOffset": 0,
+            "openingWidth": 0.9,
+            "openingHeight": 2.1,
+            "sillHeight": 0.9,
+            "finish": "painted"
+          }
+        }
+      },
+      {
+        "id": "node_c1e1a2bd",
+        "name": "Column 1",
+        "position": [
+          -4.05,
+          0.1,
+          2.05
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "structural-column",
+          "params": {
+            "height": 3,
+            "profile": "round",
+            "size": 0.5
+          }
+        }
+      },
+      {
+        "id": "node_a48d524e",
+        "name": "Column 2",
+        "position": [
+          -0.05,
+          0.1,
+          2.05
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "structural-column",
+          "params": {
+            "height": 3,
+            "profile": "round",
+            "size": 0.5
+          }
+        }
+      },
+      {
+        "id": "node_cf495bf4",
+        "name": "Column 3",
+        "position": [
+          -4.05,
+          0.1,
+          -1.95
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "structural-column",
+          "params": {
+            "height": 3,
+            "profile": "round",
+            "size": 0.5
+          }
+        }
+      },
+      {
+        "id": "node_835fcf0b",
+        "name": "Column 4",
+        "position": [
+          -0.05,
+          0.1,
+          -1.95
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#94a3b8",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "structural-column",
+          "params": {
+            "height": 3,
+            "profile": "round",
+            "size": 0.5
+          }
+        }
+      }
+    ]
+  },
+  "bindings": [],
+  "channels": {},
+  "scenarios": []
+}

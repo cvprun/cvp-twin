@@ -24,7 +24,14 @@ vi.mock('@cvprun/twin', () => ({
 
 import {newScene, saveDocument} from '~/host/actions';
 import {createStore, EMPTY_STATE, SCENE_ID, type DemoState} from '~/host/store';
-import {addImages, kindOf, planDrop, readSceneFile, sortModels} from '~/intake/ingest';
+import {
+  addImages,
+  kindOf,
+  planDrop,
+  readSceneFile,
+  sortModels,
+  withImageType,
+} from '~/intake/ingest';
 import {modelIdOf} from '~/intake/model-id';
 import {TwinFileError} from '~/intake/twin-file';
 
@@ -102,6 +109,20 @@ describe('파일 받기', () => {
     expect(store.getState().screenImages).toMatchObject([
       {name: 'board', width: 640, height: 360},
     ]);
+  });
+
+  it('형식이 빈 그림은 확장자의 형식을 붙여 검사한다', async () => {
+    const store = sceneStore();
+    await addImages(store, [file('board.JPG')]);
+
+    expect(h.inspectScreenImage.mock.calls[0][0]).toMatchObject({
+      name: 'board.JPG',
+      type: 'image/jpeg',
+    });
+    expect(withImageType(new File(['x'], 'a.webp', {type: 'image/webp'})).type).toBe(
+      'image/webp'
+    );
+    expect(withImageType(file('notes.txt')).type).toBe('');
   });
 
   it('씬에 놓였는데 파일이 없는 모델이면 곧바로 채우고, 새 GLB 는 가져오기로 넘긴다', async () => {

@@ -1,4 +1,4 @@
-import {Download, FilePlus, SquarePlus} from 'lucide-react';
+import {Boxes, Download, FilePlus, SquarePlus} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
 import CvpLogo from '~/chrome/CvpLogo';
@@ -19,14 +19,16 @@ export interface TopBarProps {
   onAddFiles: () => void;
   onExport: () => void;
   onNewScene: () => void;
+  onSamples: () => void;
 }
 
-/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 파일 더하기 · 새 씬 · 내보내기 · 언어 · 테마 · 저장소. */
+/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 파일 더하기 · 새 씬 · 견본 · 내보내기 · 언어 · 테마 · 저장소. */
 export default function TopBar({
   hasScene,
   onAddFiles,
   onExport,
   onNewScene,
+  onSamples,
 }: TopBarProps) {
   const {t} = useTranslation();
 
@@ -50,6 +52,12 @@ export default function TopBar({
         <SquarePlus />
         {t('topbar.newScene')}
       </Button>
+      {hasScene && (
+        <Button variant="outline" size="sm" onClick={onSamples}>
+          <Boxes />
+          {t('topbar.samples')}
+        </Button>
+      )}
       {hasScene && (
         <Button variant="outline" size="sm" onClick={onExport}>
           <Download />

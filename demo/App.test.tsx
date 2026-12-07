@@ -196,6 +196,56 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens a sample from its card on the empty screen', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (url: string) =>
+      url.endsWith('line/line.twin.json')
+        ? new Response(await sceneFile('Small production line').text())
+        : new Response('', {status: 404})
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+
+    await user.click(screen.getByRole('button', {name: /Small production line/}));
+
+    expect(await screen.findByText('mode:view')).toBeInTheDocument();
+    expect(demoStore.getState().scene?.name).toBe('Small production line');
+    expect(fetchMock).toHaveBeenCalledWith('/samples/line/line.twin.json');
+    vi.unstubAllGlobals();
+  });
+
+  it('tells when a sample cannot be fetched', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', {status: 500}))
+    );
+    render(<App />);
+
+    await user.click(screen.getByRole('button', {name: /From a floor plan/}));
+
+    expect(
+      await screen.findByText('From a floor plan 견본을 열지 못했습니다.')
+    ).toBeInTheDocument();
+    expect(demoStore.getState().scene).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('picks another sample from the top bar once a scene is open', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    drop(sceneFile('라인'));
+    await screen.findByText('mode:view');
+
+    await user.click(screen.getByRole('button', {name: '견본'}));
+
+    const dialog = await screen.findByRole('dialog', {name: '견본'});
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(3);
+    expect(
+      within(dialog).getByRole('link', {name: 'floorplan.dxf 받기'})
+    ).toHaveAttribute('href', '/samples/floorplan/floorplan.dxf');
+  });
+
   it('exports the scene file and clears the unexported mark', async () => {
     const user = userEvent.setup();
     render(<App />);

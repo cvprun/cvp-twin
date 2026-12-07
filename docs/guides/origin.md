@@ -113,3 +113,22 @@
   (자리 표시)를 넘긴다
 - **공개 진입점에 더한 것**: `inspectGlb` · `modelImportOf` · `inspectScreenImage` 와 그 타입. host 가 파일을 받기 전에
   검사할 수 있다
+- **스킨 메시 복제**: 캔버스는 받은 GLB 장면을 노드마다 `scene.clone(true)` 로 복제했다. 뼈대가 있는 모델(스킨
+  메시)은 이렇게 복제하면 뼈가 원본에 남아 노드의 위치 · 배율을 받지 않는다(앱에서도 같다). 스킨 메시가 있으면
+  `SkeletonUtils.clone` 으로 복제한다(`lib/twin/clone-scene.ts`, 데모 견본의 Fox 로 드러났다)
+- **1인칭 나가기**: 1인칭의 시작 덮개(`z-10`)가 오른쪽 위의 나가기 칩을 덮어, 포인터를 잠그기 전에는 나갈 길이
+  없었다(앱에서도 같다). 오른쪽 위 조작 묶음을 덮개 위(`z-20`)에 둔다
+
+## 옮기지 않은 것
+
+| 앱의 것                                                                                                      | 까닭 · 대신                                                                       |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 씬 목록 · 만들기 · 설정 화면(`pages/(app)/proj/twin/index.tsx` · `new/` · `settings/` · 목록 카드 · 표 · 폼) | 앱의 화면이다. host 가 자기 화면을 둔다                                           |
+| `api/twins/*` · 서버에 묶인 훅(`useTwinScene(s)` · `useTwinValues` · `useWriteTwinValues` 등)                | [host 포트](host-port.md) 가 대신한다                                             |
+| `src/worker/` 전부(값 저장소 · API · D1 · R2 · CLI)                                                          | 서버다                                                                            |
+| `lib/twin/uploads.ts` · `lib/storage-multipart` · `recording-client.ts` 의 올리기                            | 올리기는 host 의 일이다(`models.useImportModel` · `recordings.putSegment`)        |
+| `hooks/useTwinThumbnails.ts`(관리자의 카탈로그 썸네일 굽기)                                                  | 관리자 화면이다                                                                   |
+| `useLeaveGuard`(react-router 의 차단기)                                                                      | 라우터에 매였다. 편집기의 `onExit` · `onOpenViewer` · `onDirtyChange` 가 대신한다 |
+| `lib/errors` 의 `apiErrorText` · `apiErrors.*` 문구 · `twinPlanLimitOf`                                      | 서버 오류 코드 · 플랜 한도는 host 의 것이다(`errorText`)                          |
+| `ui/alert` · `ui/card` · `ButtonLink`                                                                        | 옮긴 화면이 쓰지 않는다                                                           |
+| 앱 시험 중 경로 · 역할 이름을 보는 건 · 설정 화면 · 서버 훅 · 올리기의 시험                                  | 옮기지 않은 코드의 시험이다                                                       |

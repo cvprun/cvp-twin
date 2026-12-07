@@ -15,12 +15,14 @@ import ConfirmDialog from '~/chrome/ConfirmDialog';
 import {downloadJson} from '~/chrome/download';
 import DropOverlay from '~/chrome/DropOverlay';
 import EmptyState from '~/chrome/EmptyState';
+import SampleDialog from '~/chrome/SampleDialog';
 import {useIsDark} from '~/chrome/theme';
 import TopBar from '~/chrome/TopBar';
 import {useFileDrop} from '~/chrome/useFileDrop';
 import {useLeaveGuard} from '~/chrome/useLeaveGuard';
 import {markExported, newScene, openTwinFile} from '~/host/actions';
 import {demoStore} from '~/host/store';
+import {fetchSampleSet, type DemoSampleSet} from '~/intake/demo-samples';
 import {
   buildTwinFile,
   filesLeftOut,
@@ -47,6 +49,7 @@ export default function App() {
   const [mode, setMode] = useState<WorkspaceMode>('view');
   const [importFile, setImportFile] = useState<File | null>(null);
   const [asking, setAsking] = useState<((ok: boolean) => void) | null>(null);
+  const [samplesOpen, setSamplesOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // 편집기의 저장하지 않은 변경. 씬을 닫기 전에 묻는 데 쓴다(편집기를 떠날 때는 편집기가 묻는다).
@@ -152,6 +155,21 @@ export default function App() {
   const onFiles = useCallback((files: File[]) => void ingest(files), [ingest]);
   const {dragging} = useFileDrop(onFiles);
 
+  /** 견본 묶음을 받아 놓은 파일처럼 넣는다. */
+  const pickSample = useCallback(
+    async (set: DemoSampleSet) => {
+      let files: File[];
+      try {
+        files = await fetchSampleSet(set);
+      } catch {
+        toast.error(t('demoSamples.failed', {name: set.name}));
+        return;
+      }
+      await ingest(files);
+    },
+    [ingest, t]
+  );
+
   const exportScene = () => {
     const current = demoStore.getState();
     const file = buildTwinFile(current);
@@ -178,6 +196,7 @@ export default function App() {
         onAddFiles={addFiles}
         onExport={exportScene}
         onNewScene={() => void startNewScene()}
+        onSamples={() => setSamplesOpen(true)}
       />
       <main className="flex min-h-0 flex-1 flex-col">
         {state.scene ? (
@@ -191,7 +210,11 @@ export default function App() {
             />
           </Suspense>
         ) : (
-          <EmptyState onAddFiles={addFiles} onNewScene={() => void startNewScene()} />
+          <EmptyState
+            onAddFiles={addFiles}
+            onNewScene={() => void startNewScene()}
+            onPickSample={pickSample}
+          />
         )}
       </main>
       <input
@@ -208,6 +231,11 @@ export default function App() {
         }}
       />
       {dragging && <DropOverlay />}
+      <SampleDialog
+        open={samplesOpen}
+        onOpenChange={setSamplesOpen}
+        onPick={pickSample}
+      />
       <ConfirmDialog
         open={asking !== null}
         onAnswer={ok => {

@@ -9,7 +9,8 @@
     "theme": "Theme",
     "addFiles": "Add files",
     "newScene": "New scene",
-    "export": "Export"
+    "export": "Export",
+    "samples": "Samples"
   },
   "theme": {
     "light": "Light",
@@ -62,5 +63,19 @@
     "scene_conflict": "Someone else saved first.",
     "model_in_use": "The model is placed in the scene.",
     "segment_out_of_order": "A recording segment arrived out of order."
+  },
+  "demoSamples": {
+    "title": "Try a sample",
+    "size_one": "{{count}} file · {{size}}",
+    "size_other": "{{count}} files · {{size}}",
+    "loading": "Loading…",
+    "source": "Source · {{license}}",
+    "download": "Download {{file}}",
+    "failed": "Could not open the {{name}} sample.",
+    "sets": {
+      "line": "A small line whose conveyors, turntable, palletizer and AGV are bound to value channels, with a one-minute scenario that speeds it up.",
+      "floorplan": "A workshop built by importing a DXF floor plan (walls, doors, columns). Download the drawing to import it into an empty scene yourself.",
+      "models": "A scene with public glTF models from Khronos (an animated box and a fox). The GLB files come along, so nothing is left as a placeholder."
+    }
   }
 }

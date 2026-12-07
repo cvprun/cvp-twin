@@ -3,10 +3,166 @@
 [English](README.md)
 
 React · three.js 용 디지털 트윈 씬 엔진 · 뷰어 · 씬 편집기
-[`@cvprun/twin`](https://www.npmjs.com/package/@cvprun/twin)과, 그것으로 만든 서버 없는 데모 앱이다.
+[`@cvprun/twin`](https://www.npmjs.com/package/@cvprun/twin)과, 그것으로 만든 서버 없는 데모 앱이다. 파라메트릭
+장비 · GLB 모델 · DXF 평면도로 공장을 배치하고, 움직이는 것에 값을 묶고, What-if 각본을 돌린다. 모두 브라우저
+안에서 한다.
 
-> 작업 중이다. 라이브러리와 데모를 twin.cvp.run 에서 옮기고 있다.
+## 개념
+
+| 말       | 뜻                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 씬       | 트윈 하나. 노드의 문서([문서 형식](docs/guides/document-format.md))와 바인딩                                             |
+| 노드     | 씬에 놓인 것. 파라메트릭 빌더(컨베이어 · 회전 테이블 · 탱크 …) · 기본 도형 · 카탈로그 에셋 · 올린 GLB 모델               |
+| 채널     | host 가 두는 이름 붙은 값(`belt-1.speed`). 숫자 · 켜고 끄기 · 글자 · 고르기                                              |
+| 바인딩   | 채널을 노드의 슬롯(속도 · 각도 · 수위 …)에 표시 규칙(단위 · 경고 · 알람 한계)과 함께 잇는다. 화면에 그림을 걸기도 한다   |
+| 시나리오 | 채널을 시간에 따라 움직이는 `set` · `ramp` · `noise` 사건의 각본. 실시간 값을 건드리지 않고 "이러면 어떻게 되나" 를 본다 |
+
+녹화는 채널 값을 시간에 따라 담아 같은 씬에서 되감아 본다.
+
+## 데모 앱
+
+```sh
+./npm ci
+./dev            # http://localhost:48945
+```
+
+- **견본**: 아무것도 열지 않았으면 견본을 고른다. 작은 생산 라인 · DXF 평면도로 만든 작업장 · Khronos 의 공개 glTF
+  모델이 있다.
+- **파일**: 창 어디에 놓아도 되고(폴더도 된다) **파일 더하기** 로 골라도 된다. 씬 파일(`.twin.json`)은 씬을 열고,
+  `.glb` 는 모델 가져오기를, `.dxf` 는 평면도 가져오기를 연다. 그림(PNG · JPEG · WebP)은 화면 그림이 된다.
+- **보기와 편집**: 뷰어에는 값 패널 · 주의 목록 · 시점 프리셋 · 1인칭과 VR(브라우저가 지원하면) · What-if 각본 ·
+  녹화와 되감기가 있다. **배치 편집** 은 씬 편집기(카탈로그 · 씬 트리 · 인스펙터 · 변형 기즈모 · 벽 그리기 ·
+  바인딩)를 연다.
+- **메모리에만**: 모든 것이 이 탭에 있다. 내보내지 않은 변경이 있으면 떠나기 전에 브라우저가 묻는다.
+- **내보내기**: **내보내기** 가 `<씬 이름>.twin.json` 을 내려받는다. GLB · 그림 파일은 들어가지 않는다. 씬을 연 뒤
+  같은 GLB 를 다시 놓으면 자리 표시였던 노드가 채워진다(모델은 내용의 SHA-256 으로 맞춘다).
+
+## 라이브러리
+
+```sh
+npm i @cvprun/twin react react-dom i18next react-i18next
+```
+
+화면은 스스로 아무것도 읽거나 쓰지 않는다. **host 포트**(훅을 모은 모듈 상수)를 구현해 `TwinHostProvider` 에
+준다. 항목은 [docs/guides/host-port.md](docs/guides/host-port.md) 를, 메모리 구현의 예는
+[`demo/host/host.ts`](demo/host/host.ts) 를 본다.
+
+```tsx
+import i18n from 'i18next';
+import {initReactI18next} from 'react-i18next';
+
+import {
+  TwinHostProvider,
+  TwinSceneEditor,
+  TwinViewer,
+  twinI18n,
+  type TwinHost,
+} from '@cvprun/twin';
+import '@cvprun/twin/style.css';
+
+// 1. 문구를 등록한다(네임스페이스 `cvpTwin`, ko · en).
+void i18n.use(initReactI18next).init({
+  lng: 'ko',
+  resources: {
+    ko: {[twinI18n.ns]: twinI18n.resources.ko},
+    en: {[twinI18n.ns]: twinI18n.resources.en},
+  },
+});
+
+// 2. host 포트를 모듈 상수로 한 번 만든다.
+const HOST: TwinHost = createMyHost();
+
+// 3. 높이가 있는 상자 안에 뷰어나 편집기를 그린다.
+export function Twin({sceneId, editing}: {sceneId: string; editing: boolean}) {
+  return (
+    <div style={{height: '100vh'}}>
+      <TwinHostProvider host={HOST}>
+        {editing ? (
+          <TwinSceneEditor
+            sceneId={sceneId}
+            onOpenViewer={() => go(`/scenes/${sceneId}`)}
+          />
+        ) : (
+          <TwinViewer
+            sceneId={sceneId}
+            onOpenEditor={() => go(`/scenes/${sceneId}/edit`)}
+          />
+        )}
+      </TwinHostProvider>
+    </div>
+  );
+}
+```
+
+React · three.js · DOM 없이 도는 것은 `@cvprun/twin/core` 에 있다: 씬 문서 · 스키마 · 바인딩 규칙 · 값 · 각본
+시뮬레이션 · 녹화 형식 · 파라메트릭 빌더. Worker · CLI · Node 에서 쓴다.
+
+```ts
+import {parseScenario, parseTwinDocument, scenarioValuesAt} from '@cvprun/twin/core';
+
+const nodes = parseTwinDocument(document);
+const values = scenarioValuesAt(parseScenario(spec), 30_000); // 각본 30초 시점의 값
+```
+
+prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api.md](docs/guides/api.md) 를 본다.
+
+**CSS** 는 두 가지다.
+
+- Tailwind 를 쓰지 않으면 컴파일한 `@cvprun/twin/style.css` 를 가져온다.
+- Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고
+  `@source "../node_modules/@cvprun/twin/dist-lib";` 를 더해 클래스를 함께 만든다.
+
+어두운 화면은 `<html class="dark">` 를 따른다. 화면이 three.js 를 바로 가져오므로 첫 화면을 가볍게 하려면 지연
+로딩한다.
+
+**CSP**: Meshopt 로 압축한 GLB 는 `script-src 'wasm-unsafe-eval'` 이, 그 텍스처는 `img-src` · `connect-src` 의
+`blob:` 이 필요하다. `'unsafe-eval'` 이 없으면 시작할 때 `zod` 의 `z.config({jitless: true})` 를 한 번 부른다.
+[`public/_headers`](public/_headers) 가 동작하는 예다.
+
+## 저장소 구성
+
+| 경로           | 내용                                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`         | npm 라이브러리. `npm run build:lib` 가 `dist-lib/` 로 빌드한다                                                                                                                                                                     |
+| `demo/`        | 데모 앱. `npm run build` 가 `dist/` 로 빌드한다                                                                                                                                                                                    |
+| `e2e-tests/`   | 빌드한 데모 앱에 도는 Playwright 시험(`files/` 가 준비물)                                                                                                                                                                          |
+| `public/`      | 응답 헤더와 데모 견본(씬은 `scripts/twin-samples.mjs` 가 만든다)                                                                                                                                                                   |
+| `docs/guides/` | [공개 API](docs/guides/api.md) · [host 포트](docs/guides/host-port.md) · [문서 형식](docs/guides/document-format.md) · [데모 앱](docs/guides/demo-app.md) · [게시](docs/guides/publishing.md) · [이식 기준](docs/guides/origin.md) |
+
+## 스크립트
+
+| 스크립트                | 내용                                                        |
+| ----------------------- | ----------------------------------------------------------- |
+| `npm run dev`           | 데모 앱 개발 서버(포트 48945)                               |
+| `npm run build`         | 타입 검사 후 데모 앱을 `dist/` 로 빌드                      |
+| `npm run build:lib`     | 라이브러리를 `dist-lib/` 로 빌드(ESM · 타입 선언 · CSS)     |
+| `npm run preview`       | `dist/` 를 `wrangler pages dev` 로 띄운다(운영과 같은 헤더) |
+| `npm test`              | 단위 시험(Vitest)                                           |
+| `npm run e2e`           | `dist/` 에 도는 E2E 시험(Playwright · Chromium)             |
+| `npm run pack:check`    | 라이브러리를 빌드하고 npm 묶음을 점검                       |
+| `npm run storybook:dev` | 라이브러리 컴포넌트의 Storybook(포트 6035)                  |
+| `./check-all.sh`        | 위의 모든 것을 CI 순서대로                                  |
+
+`./node` · `./npm` · `./npx` 는 처음 쓸 때 고정한 Node.js 버전(`.node-version`)을 저장소 안에 설치한다.
+
+## 데모 앱 배포
+
+데모 앱은 정적 사이트다. Cloudflare Pages 에서 이 저장소를 `React (Vite)` 프리셋으로 잇는다.
+
+| 설정           | 값              |
+| -------------- | --------------- |
+| 빌드 명령      | `npm run build` |
+| 빌드 출력 폴더 | `dist`          |
+| Node.js 버전   | `.node-version` |
+
+응답 헤더(CSP 등)는 `public/_headers` 에서 온다. VR 은 HTTPS 에서만 된다.
+
+## 게시
+
+`package.json` 의 `version` 과 같은 `v*` 태그를 민다. `.github/workflows/publish.yml` 이 모두 점검하고 Trusted
+Publishing 으로 npm 에 낸다. [docs/guides/publishing.md](docs/guides/publishing.md) 를 본다.
 
 ## 라이선스
 
-[MIT](LICENSE).
+[MIT](LICENSE). `public/samples/` 의 견본은 각자의 라이선스(CC0 1.0 · CC BY 4.0)를 따른다.
+[public/samples/LICENSES.md](public/samples/LICENSES.md) 를 본다.

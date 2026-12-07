@@ -1,0 +1,164 @@
+{
+  "format": "cvp-twin",
+  "version": 1,
+  "name": "Public glTF models",
+  "document": {
+    "version": 2,
+    "units": "meter",
+    "nodes": [
+      {
+        "id": "table",
+        "name": "Turntable",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "turntable",
+          "params": {}
+        }
+      },
+      {
+        "id": "box",
+        "name": "Box Animated",
+        "position": [
+          0,
+          0.9,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.4,
+          0.4,
+          0.4
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "model",
+          "modelId": "ad0d18d9a21df0d7c2bd3890e60ce69d",
+          "key": "BoxAnimated.glb"
+        }
+      },
+      {
+        "id": "fox",
+        "name": "Fox",
+        "position": [
+          2.2,
+          0,
+          0.6
+        ],
+        "rotation": [
+          0,
+          -45,
+          0
+        ],
+        "scale": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "model",
+          "modelId": "d97044e701822bac5a62696459b27d7b",
+          "key": "Fox.glb"
+        }
+      },
+      {
+        "id": "zone",
+        "name": "Floor zone",
+        "position": [
+          1,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "floor-zone",
+          "params": {}
+        }
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "nodeId": "table",
+      "slot": "angle",
+      "kind": "value",
+      "key": "table.angle",
+      "target": {
+        "initial": 0,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 360,
+          "step": 5
+        }
+      },
+      "rules": {
+        "unit": "°"
+      }
+    }
+  ],
+  "channels": {},
+  "scenarios": [
+    {
+      "name": "Spin",
+      "description": "The turntable turns once.",
+      "spec": {
+        "version": 1,
+        "durationMs": 20000,
+        "seed": 1,
+        "initial": {
+          "table::angle": 0
+        },
+        "events": [
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "table::angle",
+            "from": 0,
+            "to": 360,
+            "durationMs": 20000
+          }
+        ]
+      }
+    }
+  ]
+}

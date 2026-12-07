@@ -706,7 +706,8 @@ export default function TwinViewer({
             />
           )}
 
-          <div className="absolute right-3 top-3 flex items-start gap-2">
+          {/* 1인칭 시작 · 일시정지 덮개(z-10) 위에 둔다. 포인터를 잠그기 전에도 나가기 칩을 누를 수 있다. */}
+          <div className="absolute right-3 top-3 z-20 flex items-start gap-2">
             {immersive === null && (
               <TwinViewMenu
                 nodes={nodes}

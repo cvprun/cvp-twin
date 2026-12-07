@@ -9,7 +9,8 @@
     "theme": "테마",
     "addFiles": "파일 더하기",
     "newScene": "새 씬",
-    "export": "내보내기"
+    "export": "내보내기",
+    "samples": "견본"
   },
   "theme": {
     "light": "밝게",
@@ -62,5 +63,19 @@
     "scene_conflict": "다른 곳에서 먼저 저장했습니다.",
     "model_in_use": "씬에 놓인 모델입니다.",
     "segment_out_of_order": "녹화 조각의 순서가 맞지 않습니다."
+  },
+  "demoSamples": {
+    "title": "견본으로 해 보기",
+    "size_one": "파일 {{count}}개 · {{size}}",
+    "size_other": "파일 {{count}}개 · {{size}}",
+    "loading": "받는 중…",
+    "source": "출처 · {{license}}",
+    "download": "{{file}} 받기",
+    "failed": "{{name}} 견본을 열지 못했습니다.",
+    "sets": {
+      "line": "컨베이어 · 회전 테이블 · 팔레타이저 · AGV 가 값 채널에 묶인 작은 라인과, 라인이 빨라지는 1분 각본.",
+      "floorplan": "DXF 평면도(벽 · 문 · 기둥)를 가져와 만든 작업장. 도면을 받아 빈 씬에 직접 가져와 볼 수 있습니다.",
+      "models": "Khronos 의 공개 glTF 모델(애니메이션 상자 · 여우)을 놓은 씬. GLB 가 함께 와서 자리 표시 없이 그려집니다."
+    }
   }
 }

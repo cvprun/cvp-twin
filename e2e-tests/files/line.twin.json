@@ -1,0 +1,124 @@
+{
+  "format": "cvp-twin",
+  "version": 1,
+  "name": "E2E line",
+  "document": {
+    "version": 2,
+    "units": "meter",
+    "nodes": [
+      {
+        "id": "belt-1",
+        "name": "Belt 1",
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "conveyor-belt",
+          "params": {}
+        }
+      },
+      {
+        "id": "table-1",
+        "name": "Table 1",
+        "position": [4, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "turntable",
+          "params": {}
+        }
+      },
+      {
+        "id": "panel-1",
+        "name": "Panel 1",
+        "position": [0, 0, -3],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "display-panel",
+          "params": {}
+        }
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "nodeId": "belt-1",
+      "slot": "speed",
+      "kind": "value",
+      "key": "belt-1.speed",
+      "target": {
+        "initial": 1,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "step": 0.1
+        }
+      },
+      "rules": {
+        "unit": "m/s",
+        "precision": 1,
+        "warnAbove": 2,
+        "alarmAbove": 2.6
+      }
+    },
+    {
+      "nodeId": "table-1",
+      "slot": "angle",
+      "kind": "value",
+      "key": "table-1.angle",
+      "target": {
+        "initial": 0,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 360,
+          "step": 1
+        }
+      },
+      "rules": {
+        "unit": "°"
+      }
+    }
+  ],
+  "channels": {
+    "belt-1.speed": 1.2
+  },
+  "scenarios": [
+    {
+      "name": "Speed up",
+      "description": "",
+      "spec": {
+        "version": 1,
+        "durationMs": 20000,
+        "seed": 3,
+        "initial": {
+          "belt-1::speed": 0.5
+        },
+        "events": [
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "belt-1::speed",
+            "from": 0.5,
+            "to": 2.9,
+            "durationMs": 15000
+          }
+        ]
+      }
+    }
+  ]
+}

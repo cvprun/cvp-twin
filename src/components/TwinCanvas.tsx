@@ -12,6 +12,7 @@ import {buildGeometry} from '@/lib/modeler/primitives';
 import type {NodeTransform, TransformMode, Vec3} from '@/lib/modeler/types';
 import {advancePhase, patrolDistance, patrolOffset} from '@/lib/twin/animation';
 import {loadTwinAsset, type LoadedAsset} from '@/lib/twin/asset-loader';
+import {cloneScene} from '@/lib/twin/clone-scene';
 import type {TwinNode, TwinNodeSource} from '@/lib/twin/document';
 import {deriveEnvironment, isEnvironmentNode} from '@/lib/twin/environment';
 import {
@@ -1602,11 +1603,14 @@ async function populate(
   if (!loaded) {
     return; // 자리 표시를 남긴다 — 무엇이 안 왔는지는 보여야 한다.
   }
+  const instance = await cloneScene(loaded.scene);
+  if (cancelled() || group.userData.signature !== signature) {
+    return;
+  }
   group.remove(holder);
   holder.geometry.dispose();
   (holder.material as TThree.Material).dispose();
 
-  const instance = loaded.scene.clone(true);
   // 재질은 공유하면 한 노드의 하이라이트가 같은 에셋 전부를 물들인다.
   instance.traverse(child => {
     const mesh = child as TThree.Mesh;

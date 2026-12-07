@@ -1,0 +1,592 @@
+{
+  "format": "cvp-twin",
+  "version": 1,
+  "name": "Small production line",
+  "document": {
+    "version": 2,
+    "units": "meter",
+    "nodes": [
+      {
+        "id": "infeed",
+        "name": "Infeed conveyor",
+        "position": [
+          -6,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "conveyor-belt",
+          "params": {}
+        }
+      },
+      {
+        "id": "turntable",
+        "name": "Turntable",
+        "position": [
+          -2,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "turntable",
+          "params": {}
+        }
+      },
+      {
+        "id": "roller",
+        "name": "Roller conveyor",
+        "position": [
+          0.4,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "conveyor-roller",
+          "params": {}
+        }
+      },
+      {
+        "id": "press",
+        "name": "Press",
+        "position": [
+          0.4,
+          0,
+          -1.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "press-machine",
+          "params": {}
+        }
+      },
+      {
+        "id": "outfeed",
+        "name": "Outfeed conveyor",
+        "position": [
+          5,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "conveyor-belt",
+          "params": {}
+        }
+      },
+      {
+        "id": "palletizer",
+        "name": "Palletizer",
+        "position": [
+          9.6,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "palletizer-arm",
+          "params": {}
+        }
+      },
+      {
+        "id": "lift",
+        "name": "Lift table",
+        "position": [
+          9.6,
+          0,
+          1.9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "scissor-lift",
+          "params": {}
+        }
+      },
+      {
+        "id": "tank",
+        "name": "Coolant tank",
+        "position": [
+          -6,
+          0,
+          -3.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "storage-tank",
+          "params": {}
+        }
+      },
+      {
+        "id": "cabinet",
+        "name": "Control cabinet",
+        "position": [
+          -2,
+          0,
+          -3.2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "control-cabinet",
+          "params": {}
+        }
+      },
+      {
+        "id": "andon",
+        "name": "Andon board",
+        "position": [
+          4,
+          0,
+          -3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "andon-board",
+          "params": {}
+        }
+      },
+      {
+        "id": "agv",
+        "name": "AGV",
+        "position": [
+          -1,
+          0,
+          3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "agv-cart",
+          "params": {}
+        }
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "nodeId": "infeed",
+      "slot": "speed",
+      "kind": "value",
+      "key": "infeed.speed",
+      "target": {
+        "initial": 1.2,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "step": 0.1
+        }
+      },
+      "rules": {
+        "unit": "m/s",
+        "precision": 1,
+        "warnAbove": 2.2,
+        "alarmAbove": 2.7
+      }
+    },
+    {
+      "nodeId": "turntable",
+      "slot": "angle",
+      "kind": "value",
+      "key": "turntable.angle",
+      "target": {
+        "initial": 0,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 360,
+          "step": 5
+        }
+      },
+      "rules": {
+        "unit": "°"
+      }
+    },
+    {
+      "nodeId": "roller",
+      "slot": "rpm",
+      "kind": "value",
+      "key": "roller.rpm",
+      "target": {
+        "initial": 40,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 120,
+          "step": 5
+        }
+      },
+      "rules": {
+        "unit": "rpm",
+        "warnAbove": 100
+      }
+    },
+    {
+      "nodeId": "press",
+      "slot": "running",
+      "kind": "value",
+      "key": "press.running",
+      "target": {
+        "initial": true,
+        "input": {
+          "kind": "toggle"
+        }
+      },
+      "rules": {}
+    },
+    {
+      "nodeId": "outfeed",
+      "slot": "speed",
+      "kind": "value",
+      "key": "outfeed.speed",
+      "target": {
+        "initial": 1,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 3,
+          "step": 0.1
+        }
+      },
+      "rules": {
+        "unit": "m/s",
+        "precision": 1,
+        "warnAbove": 2.2,
+        "alarmAbove": 2.7
+      }
+    },
+    {
+      "nodeId": "palletizer",
+      "slot": "j1",
+      "kind": "value",
+      "key": "palletizer.j1",
+      "target": {
+        "initial": 0,
+        "input": {
+          "kind": "number",
+          "min": -180,
+          "max": 180,
+          "step": 5
+        }
+      },
+      "rules": {
+        "unit": "°"
+      }
+    },
+    {
+      "nodeId": "lift",
+      "slot": "raise",
+      "kind": "value",
+      "key": "lift.raise",
+      "target": {
+        "initial": 0.4,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.05
+        }
+      },
+      "rules": {
+        "precision": 2
+      }
+    },
+    {
+      "nodeId": "tank",
+      "slot": "level",
+      "kind": "value",
+      "key": "tank.level",
+      "target": {
+        "initial": 70,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      },
+      "rules": {
+        "unit": "%",
+        "warnBelow": 25,
+        "alarmBelow": 10
+      }
+    },
+    {
+      "nodeId": "agv",
+      "slot": "position",
+      "kind": "value",
+      "key": "agv.position",
+      "target": {
+        "initial": 0,
+        "input": {
+          "kind": "number",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      },
+      "rules": {
+        "min": 0,
+        "max": 8,
+        "precision": 2
+      }
+    }
+  ],
+  "channels": {
+    "infeed.speed": 1.2,
+    "tank.level": 70
+  },
+  "scenarios": [
+    {
+      "name": "Shift start",
+      "description": "The line speeds up while the coolant tank drains.",
+      "spec": {
+        "version": 1,
+        "durationMs": 60000,
+        "seed": 11,
+        "initial": {
+          "infeed::speed": 0.6,
+          "outfeed::speed": 0.6,
+          "roller::rpm": 20,
+          "press::running": true,
+          "tank::level": 80,
+          "turntable::angle": 0,
+          "palletizer::j1": -90,
+          "lift::raise": 0.2,
+          "agv::position": 0
+        },
+        "events": [
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "infeed::speed",
+            "from": 0.6,
+            "to": 2.6,
+            "durationMs": 30000
+          },
+          {
+            "kind": "ramp",
+            "t": 30000,
+            "key": "infeed::speed",
+            "from": 2.6,
+            "to": 0.6,
+            "durationMs": 30000
+          },
+          {
+            "kind": "noise",
+            "t": 0,
+            "key": "outfeed::speed",
+            "center": 1.4,
+            "amplitude": 0.5,
+            "periodMs": 8000
+          },
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "roller::rpm",
+            "from": 20,
+            "to": 105,
+            "durationMs": 40000
+          },
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "turntable::angle",
+            "from": 0,
+            "to": 360,
+            "durationMs": 60000
+          },
+          {
+            "kind": "noise",
+            "t": 0,
+            "key": "palletizer::j1",
+            "center": 0,
+            "amplitude": 90,
+            "periodMs": 12000
+          },
+          {
+            "kind": "noise",
+            "t": 0,
+            "key": "lift::raise",
+            "center": 0.5,
+            "amplitude": 0.4,
+            "periodMs": 15000
+          },
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "agv::position",
+            "from": 0,
+            "to": 1,
+            "durationMs": 30000
+          },
+          {
+            "kind": "ramp",
+            "t": 30000,
+            "key": "agv::position",
+            "from": 1,
+            "to": 0,
+            "durationMs": 30000
+          },
+          {
+            "kind": "ramp",
+            "t": 0,
+            "key": "tank::level",
+            "from": 80,
+            "to": 8,
+            "durationMs": 55000
+          },
+          {
+            "kind": "set",
+            "t": 45000,
+            "key": "press::running",
+            "value": false
+          }
+        ]
+      }
+    }
+  ]
+}

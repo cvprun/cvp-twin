@@ -26,12 +26,20 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
 - `src/core.ts` 에서 닿는 모듈은 `react` · `react-dom` · `three` · DOM 전역을 쓰지 않는다
 - `demo/`(데모 앱)는 `~/…`(자기 `demo/`) · 자기 패키지 이름(공개 진입점) · npm 패키지만 가져온다
 - ESLint 와 `src/boundary.test.ts` 가 지킨다. 자세한 것은 [데모 앱 안내서](docs/guides/demo-app.md)
+- host 포트를 바꾸면 [host 포트 안내서](docs/guides/host-port.md) · `src/host/fake-host.ts` · `demo/host/` 를 함께 고친다
+- 공개 API(prop · 진입점의 내보내기)를 바꾸면 [공개 API](docs/guides/api.md) 를, 씬 문서 · 내보내기 파일의 꼴을 바꾸면 [문서 형식](docs/guides/document-format.md) 을 함께 고친다
 - 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다
+
+## 견본
+
+- `public/samples/` 의 견본은 `demo/intake/samples.ts` 가 나열한다. 씬 · 도면은 `scripts/twin-samples.mjs` 가 만들고, 평면도 씬은 그 도면을 데모로 가져와 내보낸 것이다
+- 공개 자료는 라이선스 원문을 확인한 것만 넣고 `public/samples/LICENSES.md` 에 출처 표기와 함께 적는다. 합계는 5 MB 를 넘기지 않는다
 
 ## 시험
 
 - 라이브러리 시험은 `src/**/*.test.{ts,tsx}`, 데모 시험은 `demo/**/*.test.{ts,tsx}` 다(vitest 프로젝트 `lib` · `demo`)
-- E2E(`e2e-tests/`)는 `dist/` 를 `wrangler pages dev` 로 띄워 돈다. 모든 시험이 콘솔 오류 · 경고 · CSP 위반 0 을 본다
+- E2E(`e2e-tests/`)는 `dist/` 를 `wrangler pages dev` 로 띄워 돈다. 모든 시험이 콘솔 오류 · 경고 · CSP 위반 0 을 본다. 준비물은 `e2e-tests/files/make.mjs` 가 만들고 결과 파일을 커밋한다
+- 라이브러리 코드의 출처와 기준 커밋은 [이식 기준](docs/guides/origin.md) 에 있다. 원본과 달리 고친 것은 그 "옮기며 바꾼 것" 에 적는다
 
 ## 글
 

@@ -75,13 +75,34 @@ export interface ImageIntake {
   rejected: string[];
 }
 
+const IMAGE_TYPES: Readonly<Record<string, string>> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
+/**
+ * 형식(MIME)이 빈 그림 파일에 확장자의 형식을 붙인다. 라이브러리는 형식으로 그림을 가리는데, 놓은 파일이나 받은
+ * 파일은 형식이 빌 때가 있다.
+ */
+export function withImageType(file: File): File {
+  if (file.type) return file;
+  const type =
+    IMAGE_TYPES[file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()];
+  return type
+    ? new File([file], file.name, {type, lastModified: file.lastModified})
+    : file;
+}
+
 /** 그림을 화면 그림에 더한다(형식 · 크기 · 가로세로를 라이브러리가 본다). */
 export async function addImages(
   store: Store<DemoState>,
   files: readonly File[]
 ): Promise<ImageIntake> {
   const result: ImageIntake = {added: [], rejected: []};
-  for (const file of files) {
+  for (const dropped of files) {
+    const file = withImageType(dropped);
     const inspection = await inspectScreenImage(file);
     if (inspection.ok) {
       addScreenImage(store, {
