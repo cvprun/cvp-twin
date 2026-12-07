@@ -99,7 +99,9 @@ function ChoiceField<T extends string>({
     <div className="space-y-1">
       <Label className="text-xs">{label}</Label>
       <Select
-        value={value}
+        // 고르기 전에도 제어되는 값이다('' 는 자리 표시를 보인다). undefined 를 넘기면 고른 뒤 React 가 비제어 →
+        // 제어로 바뀌었다고 경고한다.
+        value={value ?? ''}
         disabled={disabled || options.length === 0}
         onValueChange={next => onChange(next as T)}
       >

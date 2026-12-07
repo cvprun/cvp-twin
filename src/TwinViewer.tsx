@@ -37,6 +37,7 @@ import {
   useDeleteScenario,
   useHostFeatures,
   useHostFunctions,
+  useModelContentUrl,
   useRecordings,
   useScenarios,
   useScene,
@@ -124,7 +125,8 @@ export default function TwinViewer({
 }: TwinViewerProps) {
   const {t} = useTranslation(twinNs);
   const features = useHostFeatures();
-  const {assetModelUrl, modelContentUrl, errorText} = useHostFunctions();
+  const {assetModelUrl, errorText} = useHostFunctions();
+  const modelContentUrl = useModelContentUrl();
 
   // 기록 · 각본 · 값 쓰기 · 편집은 쓸 수 있을 때만이다. 쓸 수 없으면 값 패널을 보기만 한다.
   const canAuthor = useWritable(sceneId);

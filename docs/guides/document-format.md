@@ -149,7 +149,7 @@
 | `document`  | 씬 문서 v2                                  |
 | `bindings`  | 바인딩 목록                                 |
 | `channels`  | 내보낼 때의 채널 값(`key` → 값)             |
-| `scenarios` | 시나리오 목록(`{name, spec}`)               |
+| `scenarios` | 시나리오 목록(`{name, description, spec}`)  |
 
 놓은 GLB · 화면 그림은 싣지 않는다. 데모의 모델 id 는 파일 내용의 SHA-256 앞부분이라, 같은 GLB 를 다시 놓으면
 자리 표시로 남아 있던 노드가 저절로 채워진다.

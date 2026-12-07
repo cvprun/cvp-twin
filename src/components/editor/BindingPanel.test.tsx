@@ -387,4 +387,32 @@ describe('BindingPanel — 화면 이미지', () => {
 
     expect(lastOwn(onChange)[0].target).toEqual({imageId: IMAGE_ID});
   });
+
+  it('고른 이미지가 들어와도 Select 가 비제어에서 제어로 바뀌지 않는다', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const screenBinding = (target: object): TwinBindingInput => ({
+      nodeId: 'n1',
+      slot: 'screen',
+      kind: 'screen_image',
+      target: target as never,
+      rules: {},
+    });
+    const {rerender} = render(
+      <BindingPanel nodeId="n1" bindings={[screenBinding({})]} onChange={vi.fn()} />
+    );
+
+    rerender(
+      <BindingPanel
+        nodeId="n1"
+        bindings={[screenBinding({imageId: IMAGE_ID})]}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText('binding.screen.image')).toHaveTextContent(
+      'Line A board'
+    );
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });

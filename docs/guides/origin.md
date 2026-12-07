@@ -102,3 +102,14 @@
 - **피어 의존**: 라이브러리가 토스트를 띄우지 않아 `sonner` 를 피어 의존에서 뺐다
 - **놓은 파라메트릭 에셋의 이름**: 앱은 카탈로그 행의 `name`(빌더의 문구 키, 예: `conveyorBelt`)을 노드 이름으로
   적었다. 편집기는 지금 언어의 이름(`parametric.<키>`)을 적는다
+- **놓은 파일 넘기기**(새로 더함): `TwinSceneEditor` 의 `importFile` 이 GLB · DXF 를 가져오기 대화상자로 넘긴다.
+  `ModelImportDialog` · `FloorplanImportDialog` 는 `file` prop 으로 받은 파일을 곧바로 검사한다. 앱은 대화상자 안의
+  파일 고르기만 있었다
+- **모델 주소 다시 읽기**: 앱은 모델 질의가 무효화되면 `projectId` 로 만든 주소 함수가 같아도 캔버스가 다시
+  읽었다(질의가 다시 그렸다). 포트의 `modelContentUrl` 은 모듈 상수라, 화면이 `useModelContentUrl()`(모델 목록이
+  바뀌면 새 함수)로 캔버스에 넘긴다. 자리 표시였던 노드에 주소가 생기면 다시 그린다
+- **늘 제어되는 Select**: 바인딩의 고르기 칸(`BindingTargets` 의 `ChoiceField`)과 값 패널의 고르기 입력은 값이 없을 때
+  `undefined` 를 넘겨, 고른 뒤 Radix 가 "uncontrolled → controlled" 경고를 냈다(앱에서도 같다). 값이 없으면 `''`
+  (자리 표시)를 넘긴다
+- **공개 진입점에 더한 것**: `inspectGlb` · `modelImportOf` · `inspectScreenImage` 와 그 타입. host 가 파일을 받기 전에
+  검사할 수 있다

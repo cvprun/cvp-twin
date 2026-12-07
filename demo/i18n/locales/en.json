@@ -6,18 +6,61 @@
   },
   "topbar": {
     "language": "Language",
-    "theme": "Theme"
+    "theme": "Theme",
+    "addFiles": "Add files",
+    "newScene": "New scene",
+    "export": "Export"
   },
   "theme": {
     "light": "Light",
     "dark": "Dark",
     "system": "System"
   },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel"
+  },
   "empty": {
-    "hint": "Drop a scene file (.twin.json), GLB or DXF here to start. Files never leave your browser.",
-    "memory": "Your work lives only in this tab's memory. Export it before you reload or close the tab."
+    "hint": "Drop a scene file (.twin.json), GLB, DXF or image here to start. Files never leave your browser.",
+    "start": "Start with an empty scene",
+    "formats": "A scene file opens the scene, a GLB is imported as a model, a DXF as a floor plan, and images (PNG, JPEG, WebP) are added as screen images.",
+    "memory": "Your work lives only in this tab's memory. Export before you reload or close it."
   },
   "drop": {
     "overlay": "Drop to open the files"
+  },
+  "scene": {
+    "untitled": "Untitled scene"
+  },
+  "confirm": {
+    "title": "Close the current scene?",
+    "description": "There are changes you have not exported, or edits you have not saved in the editor. Closing discards them.",
+    "action": "Close and continue"
+  },
+  "intake": {
+    "opened": "Opened the scene: {{name}}",
+    "sceneError": {
+      "json": "Not JSON, could not open: {{file}}",
+      "format": "Not a cvp-twin scene file: {{file}}",
+      "version": "This demo does not know the file version: {{file}}",
+      "invalid": "The scene file has invalid content: {{file}}"
+    },
+    "images": "Added as screen images: {{files}}",
+    "imagesRejected": "Could not add these images (format or size): {{files}}",
+    "restored": "Filled the placeholder models: {{files}}",
+    "modelsRejected": "Could not read these GLB files: {{files}}",
+    "oneAtATime": "Imports go one at a time. Drop these files again: {{files}}",
+    "skipped": "Skipped files in formats it cannot open: {{files}}"
+  },
+  "export": {
+    "done": "Exported: {{file}}",
+    "leftOut": "These files are not part of the export. Drop them again on the other side: {{files}}",
+    "unsaved": "Edits you have not saved in the editor are not included."
+  },
+  "hostError": {
+    "not_found": "Could not find the scene.",
+    "scene_conflict": "Someone else saved first.",
+    "model_in_use": "The model is placed in the scene.",
+    "segment_out_of_order": "A recording segment arrived out of order."
   }
 }

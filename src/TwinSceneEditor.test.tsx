@@ -329,6 +329,37 @@ describe('TwinSceneEditor', () => {
     );
   });
 
+  describe('바깥에서 받은 파일(importFile)', () => {
+    it('GLB 를 받으면 모델 가져오기 대화상자를 그 파일로 연다', async () => {
+      const file = new File(['not a glb'], 'press.glb');
+      await renderEditor({}, {}, {importFile: file});
+
+      const dialog = await screen.findByRole('dialog', {name: 'GLB 모델 가져오기'});
+      // 검사가 그 파일로 돌았다(GLB 가 아닌 내용이라 거절 사유가 보인다).
+      expect(
+        await within(dialog).findByText('glTF 2.0 바이너리가 아닙니다.')
+      ).toBeInTheDocument();
+    });
+
+    it('DXF 를 받으면 평면도 가져오기 대화상자를 연다', async () => {
+      await renderEditor({}, {}, {importFile: new File(['0\nEOF\n'], 'plan.dxf')});
+
+      expect(
+        await screen.findByRole('dialog', {name: '평면도 가져오기'})
+      ).toBeInTheDocument();
+    });
+
+    it('쓸 수 없거나 모델 묶음이 없으면 GLB 를 무시한다', async () => {
+      const file = new File(['x'], 'press.glb');
+      const {unmount} = await renderEditor({writable: false}, {}, {importFile: file});
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      unmount();
+
+      await renderEditor({}, {models: undefined}, {importFile: file});
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
   describe('선택 묶음이 없을 때', () => {
     it('모델 묶음이 없으면 올린 모델 탭이 없다', async () => {
       await renderEditor({}, {models: undefined});

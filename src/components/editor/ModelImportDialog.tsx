@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
 import {Loader2, Upload} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -42,6 +42,8 @@ export interface ModelImportDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** 가져오기가 끝났다. `scale` 은 단위 배율(1 이면 그대로). */
   onImported?: (model: TwinModel, scale: number) => void;
+  /** 열 때 고른 것으로 둘 파일(바깥에서 놓은 GLB). 열리면 곧바로 검사한다. */
+  file?: File | null;
 }
 
 /** 단위 배율 → i18n 접미. 1 은 "그대로"다. */
@@ -74,6 +76,7 @@ export default function ModelImportDialog({
   open = false,
   onOpenChange,
   onImported,
+  file: initialFile = null,
 }: ModelImportDialogProps) {
   const {t} = useTranslation(twinNs);
   // 검사는 여기서, 올리기는 host 의 `models.useImportModel` 이 한다.
@@ -188,6 +191,17 @@ export default function ModelImportDialog({
       setInspecting(false);
     }
   };
+
+  // 바깥에서 받은 파일로 열리면 고른 것처럼 검사한다.
+  const chooseRef = useRef(choose);
+  useLayoutEffect(() => {
+    chooseRef.current = choose;
+  });
+  useEffect(() => {
+    if (open && initialFile) {
+      void chooseRef.current(initialFile);
+    }
+  }, [open, initialFile]);
 
   const submit = async () => {
     if (!file || !inspection?.ok) {

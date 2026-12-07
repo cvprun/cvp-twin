@@ -2,10 +2,10 @@
 
 진입점은 둘이다.
 
-| 진입점              | 내용                                                                                                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
-| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · `useTwinEditorStore` · `useTwinSimulation` · `twinI18n`                                                 |
+| 진입점              | 내용                                                                                                                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다                    |
+| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · `useTwinEditorStore` · `useTwinSimulation` · `twinI18n` · 파일 검사(`inspectGlb` · `modelImportOf` · `inspectScreenImage`) |
 
 문서 형식은 [씬 문서 형식](document-format.md), 데이터를 주는 쪽은 [host 포트](host-port.md)를 본다.
 
@@ -55,6 +55,7 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
 | `onExit?`        | 나가기 단추. 저장하지 않은 변경이 있으면 편집기가 먼저 묻고, 확인하면 부른다. 없으면 단추가 없다 |
 | `onOpenViewer?`  | 뷰어로 가는 단추. 나가기와 같이 먼저 묻는다. 없으면 단추가 없다                                  |
 | `onDirtyChange?` | 바뀜(배치 · 데이터 연결) 상태가 바뀔 때. host 의 라우터가 떠나기를 막는 데 쓴다                  |
+| `importFile?`    | 가져오기 대화상자로 넘길 파일. 아래                                                              |
 | `headerStart?`   | 제목 줄의 앞                                                                                     |
 | `headerEnd?`     | 제목 줄의 끝                                                                                     |
 | `className?`     | 바깥 틀의 클래스. 받은 영역을 채운다                                                             |
@@ -65,6 +66,19 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
   host 가 막는다. 편집기 안의 단추(`onExit` · `onOpenViewer`)는 편집기가 묻는다
 - 저장은 문서(`useSaveDocument`) → 썸네일(`thumbnail.save`, 실패해도 저장은 끝난다) → 바인딩(`useReplaceBindings`,
   바뀌었거나 지운 노드의 것이 있을 때) 순서다. 그사이 남이 저장했으면(`saveConflict`) "다시 불러오기 · 덮어쓰기" 를 묻는다
+- `importFile` 은 host 가 받은 파일(끌어다 놓기 등)을 편집기의 가져오기로 넘긴다. 새 `File` 이 올 때마다 `.glb` 는 모델
+  가져오기(모델 묶음이 있을 때), `.dxf` 는 평면도 가져오기를 그 파일로 연다. 쓸 수 없는 씬이거나 다른 확장자면
+  무시한다. 같은 파일 객체를 다시 넘겨도 다시 열지 않는다(대화상자를 닫은 뒤 다시 열려면 `null` 을 거쳐 넘긴다)
+
+## 파일 검사
+
+host 가 파일을 받기 전에 라이브러리의 검사를 쓸 수 있다. 편집기의 가져오기 대화상자가 쓰는 것과 같다.
+
+| 함수                                     | 뜻                                                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `inspectGlb(file)`                       | GLB 를 읽어 본다(`GlbInspection`: `ok` · 거절 까닭 · 경고 · 발자국 · 삼각형 수 · 크기). three 를 끌어온다                           |
+| `modelImportOf(file, inspection, name?)` | 검사 결과로 `useImportModel` 에 넘길 입력(`TwinModelImport`)을 만든다                                                               |
+| `inspectScreenImage(file)`               | 화면 그림을 읽어 본다(`ScreenImageInspection`: 형식 · 10 MiB · 가로세로 16384 픽셀). 이름 · 크기를 `useUploadScreenImage` 에 넘긴다 |
 
 ## 캔버스만 쓰기
 
@@ -94,14 +108,14 @@ import {TwinCanvas, parseTwinDocument} from '@cvprun/twin';
 
 ## host 가 갖출 것
 
-| 항목      | 내용                                                                                                                                                                                                  |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| host 포트 | 뷰어 · 편집기는 `TwinHostProvider` 안에서 그린다([host 포트](host-port.md)). host 객체는 모듈 상수다                                                                                                  |
-| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다. 아래 예                                                                                                 |
-| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `@cvprun/twin/style.css` 를 가져온다. 어두운 화면은 `<html class="dark">` |
-| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다                                                                     |
-| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                         |
-| 번들 크기 | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 host 가 `TwinViewer` · `TwinSceneEditor` 를 `lazy(() => import(…))` 로 나눈다                                                                  |
+| 항목      | 내용                                                                                                                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| host 포트 | 뷰어 · 편집기는 `TwinHostProvider` 안에서 그린다([host 포트](host-port.md)). host 객체는 모듈 상수다                                                                                                                                                                |
+| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다. 아래 예                                                                                                                                                               |
+| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `@cvprun/twin/style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                                               |
+| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 zod 가 처음 검사할 때 eval 을 떠보는 것이 위반으로 남으므로 `z.config({jitless: true})` 를 먼저 부른다 |
+| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                                                                       |
+| 번들 크기 | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 host 가 `TwinViewer` · `TwinSceneEditor` 를 `lazy(() => import(…))` 로 나눈다                                                                                                                                |
 
 라이브러리는 토스트를 띄우지 않는다(알림은 화면 안의 띠와 칸에 남는다).
 

@@ -3,6 +3,8 @@
  * 그대로 적용된다. 선택 묶음이 없으면 빈 목록 · 아무것도 하지 않는 변경을 돌려준다(그 UI 는 `useHostFeatures` 로
  * 가려 그리지 않는다).
  */
+import {useMemo} from 'react';
+
 import {useTwinHost} from '@/host/context';
 import type {HostMutation, HostQuery} from '@/host/host';
 
@@ -94,6 +96,20 @@ export function useHostFunctions() {
 export function useModels() {
   const feature = useTwinHost().models;
   return feature ? feature.useModels() : EMPTY_QUERY;
+}
+
+/**
+ * 캔버스에 넘길 올린 GLB 주소 함수. 모델 목록이 바뀌면 새 함수다 — 캔버스는 주소 함수가 바뀔 때 모델 노드의 주소를
+ * 다시 묻는다. 주소가 모델을 올린 뒤에야 생기는 host(파일을 메모리에 두는 데모 등)에서 자리 표시였던 노드가
+ * 채워진다.
+ */
+export function useModelContentUrl() {
+  const host = useTwinHost();
+  const models = useModels().data;
+  return useMemo(() => {
+    void models;
+    return (model: {modelId: string; key: string}) => host.modelContentUrl(model);
+  }, [host, models]);
 }
 
 export function useImportModel() {

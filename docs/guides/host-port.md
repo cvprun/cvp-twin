@@ -36,21 +36,21 @@ export interface HostMutation<V, R = unknown> {
 
 ## 필수 항목
 
-| 항목                              | 뜻                                                                                                                                                          |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다     |
-| `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                               |
-| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                    |
-| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                   |
-| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                        |
-| `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                      |
-| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다                                                                                               |
-| `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 같은 모델을 다시 올려 주소가 생기면 캔버스가 다시 그린다                                               |
-| `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                     |
-| `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                   |
-| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version, node_count, updated_at}` 이다. 읽은 버전이 낡았으면 던진다                     |
-| `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                          |
-| `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로) |
+| 항목                              | 뜻                                                                                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다               |
+| `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                         |
+| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                              |
+| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                             |
+| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                                  |
+| `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                |
+| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다                                                                                                         |
+| `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다 |
+| `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                               |
+| `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                             |
+| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version, node_count, updated_at}` 이다. 읽은 버전이 낡았으면 던진다                               |
+| `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                                    |
+| `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로)           |
 
 - host 객체는 모듈 상수로 둔다. 렌더마다 바뀌면 훅 호출 순서가 보장되지 않는다
 - 질의가 같은 값이면 같은 객체를 돌려준다. 렌더마다 새 배열 · 객체를 돌려주면 그 값에 걸린 effect 가 되풀이된다
@@ -113,10 +113,10 @@ twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 
 ## host 가 갖출 것
 
-| 항목      | 내용                                                                                                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                  |
-| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                             |
-| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">` |
-| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다                                                        |
-| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                            |
+| 항목      | 내용                                                                                                                                                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                                                     |
+| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                                                                |
+| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                    |
+| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 `z.config({jitless: true})` 를 먼저 부른다([공개 API](api.md)) |
+| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                               |

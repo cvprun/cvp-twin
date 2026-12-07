@@ -86,6 +86,15 @@ describe('ModelImportDialog', () => {
     expect(screen.getByText('1,200')).toBeInTheDocument();
   });
 
+  it('바깥에서 받은 파일로 열리면 고르지 않아도 그 파일을 검사한다', async () => {
+    const file = glb('line.glb');
+    render(<ModelImportDialog open file={file} />);
+
+    expect(await screen.findByText('model.sizeValue')).toBeInTheDocument();
+    expect(h.inspectGlb).toHaveBeenCalledWith(file);
+    expect(screen.getByDisplayValue('line')).toBeInTheDocument();
+  });
+
   // 거부 사유를 보여 주지 않으면 사용자는 왜 버튼이 안 눌리는지 알 수 없다.
   it('거부되면 사유를 보이고 가져오기를 잠근다', async () => {
     h.inspectGlb.mockResolvedValue({

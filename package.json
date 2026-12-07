@@ -130,6 +130,15 @@
   "config": {
     "devPort": 48945,
     "previewPort": 48955,
-    "smokeChunkSizeWarningLimit": 1200
+    "smokeChunkSizeWarningLimit": 1200,
+    "demoChunks": {
+      "three": [
+        "three/build"
+      ],
+      "three-addons": [
+        "three/examples"
+      ]
+    },
+    "demoChunkSizeWarningLimit": 750
   }
 }

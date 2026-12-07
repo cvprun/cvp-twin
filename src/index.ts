@@ -41,6 +41,21 @@ export type {
   TwinValuesWriter,
 } from '@/host/host';
 
+// host 가 파일을 받을 때 쓰는 검사(가져오기 대화상자와 같은 판정).
+export {
+  inspectGlb,
+  modelImportOf,
+  type GlbInspection,
+  type GlbRejectReason,
+  type GlbWarning,
+  type TwinModelImport,
+} from '@/lib/twin/model-import';
+export {
+  inspectScreenImage,
+  type ScreenImageInspection,
+  type ScreenImageRejection,
+} from '@/lib/twin/screen-image-file';
+
 // 선택 묶음의 있고 없음(host 가 준 묶음).
 export {type TwinHostFeatures} from '@/host/hooks';
 

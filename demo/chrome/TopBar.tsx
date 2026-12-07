@@ -1,3 +1,4 @@
+import {Download, FilePlus, SquarePlus} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
 import CvpLogo from '~/chrome/CvpLogo';
@@ -7,12 +8,26 @@ import {
   LanguageSwitcher,
   ThemeSwitcher,
 } from '~/chrome/Switchers';
+import {Button} from '~/ui/button';
 
 export const REPOSITORY_URL = 'https://github.com/cvprun/cvp-twin';
 export const HOME_URL = 'https://www.cvp.run';
 
-/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 언어 · 테마 · 저장소. */
-export default function TopBar() {
+export interface TopBarProps {
+  /** 씬이 열려 있는가. 없으면 내보내기가 없다. */
+  hasScene: boolean;
+  onAddFiles: () => void;
+  onExport: () => void;
+  onNewScene: () => void;
+}
+
+/** 위 띠: CVP 로고(홈페이지) · 앱 이름 · 파일 더하기 · 새 씬 · 내보내기 · 언어 · 테마 · 저장소. */
+export default function TopBar({
+  hasScene,
+  onAddFiles,
+  onExport,
+  onNewScene,
+}: TopBarProps) {
   const {t} = useTranslation();
 
   return (
@@ -27,6 +42,20 @@ export default function TopBar() {
         <CvpLogo className="h-6 w-auto" />
       </a>
       <h1 className="mr-2 text-sm font-semibold">{t('app.title')}</h1>
+      <Button variant="outline" size="sm" onClick={onAddFiles}>
+        <FilePlus />
+        {t('topbar.addFiles')}
+      </Button>
+      <Button variant="outline" size="sm" onClick={onNewScene}>
+        <SquarePlus />
+        {t('topbar.newScene')}
+      </Button>
+      {hasScene && (
+        <Button variant="outline" size="sm" onClick={onExport}>
+          <Download />
+          {t('topbar.export')}
+        </Button>
+      )}
       <div className="ml-auto flex items-center gap-2">
         <LanguageSwitcher />
         <ThemeSwitcher />

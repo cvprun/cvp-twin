@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {Loader2, Ruler} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -45,6 +45,8 @@ export interface FloorplanImportDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** 해석이 끝난 노드들. 페이지가 한 번에 스토어에 넣는다(undo 한 칸). */
   onImport?: (nodes: TwinNode[]) => void;
+  /** 열 때 고른 것으로 둘 파일(바깥에서 놓은 DXF). 열리면 곧바로 읽는다. */
+  file?: File | null;
 }
 
 const ROLES: LayerRole[] = ['wall', 'door', 'window', 'column', 'outline', 'ignore'];
@@ -73,6 +75,7 @@ export default function FloorplanImportDialog({
   open = false,
   onOpenChange,
   onImport,
+  file: initialFile = null,
 }: FloorplanImportDialogProps) {
   const {t} = useTranslation(twinNs);
 
@@ -148,6 +151,17 @@ export default function FloorplanImportDialog({
       setReading(false);
     }
   };
+
+  // 바깥에서 받은 파일로 열리면 고른 것처럼 읽는다.
+  const chooseRef = useRef(choose);
+  useLayoutEffect(() => {
+    chooseRef.current = choose;
+  });
+  useEffect(() => {
+    if (open && initialFile) {
+      void chooseRef.current(initialFile);
+    }
+  }, [open, initialFile]);
 
   const submit = () => {
     if (!plan) {

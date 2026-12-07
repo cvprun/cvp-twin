@@ -257,7 +257,7 @@ function ValueControl({
       return (
         <Select
           disabled={disabled}
-          value={typeof value === 'string' ? value : undefined}
+          value={typeof value === 'string' ? value : ''}
           onValueChange={next => onChange(next)}
         >
           <SelectTrigger className="h-8" aria-label={label}>

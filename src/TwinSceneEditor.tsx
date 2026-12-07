@@ -49,6 +49,7 @@ import {
   useDeleteModel,
   useHostFeatures,
   useHostFunctions,
+  useModelContentUrl,
   useModels,
   useReplaceBindings,
   useSaveDocument,
@@ -106,6 +107,11 @@ export interface TwinSceneEditorProps {
   onOpenViewer?(): void;
   /** 바뀜 상태가 바뀔 때(배치 · 데이터 연결). 떠나기 확인 등 host 의 일에 쓴다. */
   onDirtyChange?(dirty: boolean): void;
+  /**
+   * 편집기 바깥에서 받은 파일(놓은 GLB · DXF). 새 파일을 받으면 그 가져오기 대화상자(`.glb` 는 모델, `.dxf` 는
+   * 평면도)를 그 파일로 연다. 쓸 수 없거나 모델 묶음이 없으면(GLB) 무시한다.
+   */
+  importFile?: File | null;
   /** 제목 줄의 앞(빵부스러기 · 뒤로 가기 등 host 의 것). */
   headerStart?: ReactNode;
   /** 제목 줄의 끝(설정 단추 등 host 의 것). */
@@ -187,20 +193,16 @@ export default function TwinSceneEditor({
   onExit,
   onOpenViewer,
   onDirtyChange,
+  importFile = null,
   headerStart,
   headerEnd,
   className,
 }: TwinSceneEditorProps) {
   const {t} = useTranslation(twinNs);
   const features = useHostFeatures();
-  const {
-    assetModelUrl,
-    modelContentUrl,
-    errorText,
-    saveConflict,
-    saveThumbnail,
-    modelInUse,
-  } = useHostFunctions();
+  const modelContentUrl = useModelContentUrl();
+  const {assetModelUrl, errorText, saveConflict, saveThumbnail, modelInUse} =
+    useHostFunctions();
 
   // 씬은 팀이 함께 보는 현장 배치도라 저작은 쓸 수 있을 때만이다.
   const canAuthor = useWritable(sceneId);
@@ -241,6 +243,22 @@ export default function TwinSceneEditor({
   const deleteModel = useDeleteModel();
   const [importOpen, setImportOpen] = useState(false);
   const [floorplanOpen, setFloorplanOpen] = useState(false);
+  // 바깥에서 받은 파일. 새 파일이면 맞는 가져오기 대화상자를 그 파일로 연다(렌더 중에 한 번).
+  const [modelSeed, setModelSeed] = useState<File | null>(null);
+  const [floorplanSeed, setFloorplanSeed] = useState<File | null>(null);
+  const [takenFile, setTakenFile] = useState<File | null>(null);
+  if (importFile !== takenFile) {
+    setTakenFile(importFile);
+    if (importFile && canAuthor) {
+      if (/\.glb$/i.test(importFile.name) && features.models) {
+        setModelSeed(importFile);
+        setImportOpen(true);
+      } else if (/\.dxf$/i.test(importFile.name)) {
+        setFloorplanSeed(importFile);
+        setFloorplanOpen(true);
+      }
+    }
+  }
 
   // --- 벽 그리기 ---
   const [drawing, setDrawing] = useState(false);
@@ -1101,7 +1119,13 @@ export default function TwinSceneEditor({
 
       <FloorplanImportDialog
         open={floorplanOpen}
-        onOpenChange={setFloorplanOpen}
+        onOpenChange={open => {
+          setFloorplanOpen(open);
+          if (!open) {
+            setFloorplanSeed(null);
+          }
+        }}
+        file={floorplanSeed}
         // 한 번에 넣어야 되돌리기 한 칸으로 임포트 전체가 사라진다.
         onImport={nodes => useTwinEditorStore.getState().addNodes(nodes)}
       />
@@ -1109,7 +1133,13 @@ export default function TwinSceneEditor({
       {features.models && (
         <ModelImportDialog
           open={importOpen}
-          onOpenChange={setImportOpen}
+          onOpenChange={open => {
+            setImportOpen(open);
+            if (!open) {
+              setModelSeed(null);
+            }
+          }}
+          file={modelSeed}
           // 가져온 직후 바로 놓는다. 라이브러리를 다시 찾아 누르게 하면 "가져왔는데
           // 아무 일도 안 일어났다" 로 읽힌다.
           onImported={(model, scale) => placeModel(model, scale)}

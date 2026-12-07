@@ -48,6 +48,12 @@ describe('FloorplanImportDialog', () => {
     expect(screen.getByText('floorplan.summary')).toBeInTheDocument();
   });
 
+  it('바깥에서 받은 파일로 열리면 고르지 않아도 그 도면을 읽는다', async () => {
+    render(<FloorplanImportDialog open file={dxfFile()} />);
+
+    expect(await screen.findByLabelText('A-WALL')).toBeInTheDocument();
+  });
+
   // 형식 문제를 조용히 넘기면 사용자는 레이어 매핑만 헛되이 바꿔 본다.
   it('바이너리 DXF 는 이유를 보인다', async () => {
     render(<FloorplanImportDialog open />);
