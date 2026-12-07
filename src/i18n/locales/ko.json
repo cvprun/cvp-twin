@@ -1,9 +1,68 @@
 {
   "binding": {
+    "add": "추가",
+    "empty": "이 오브젝트는 아직 데이터를 읽지 않습니다.",
+    "hideRules": "표시 규칙 접기",
+    "incomplete": "저장하기 전에 빈 칸과 범위를 확인하세요.",
+    "kind": "출처",
+    "remove": "바인딩 삭제",
+    "rules": {
+      "warnAbove": "경고 초과",
+      "alarmAbove": "알람 초과",
+      "warnBelow": "경고 미만",
+      "alarmBelow": "알람 미만",
+      "min": "게이지 최소",
+      "max": "게이지 최대",
+      "unit": "단위",
+      "precision": "소수 자릿수"
+    },
+    "screen": {
+      "empty": "올린 화면 이미지가 없습니다.",
+      "image": "이미지",
+      "loading": "불러오는 중…"
+    },
+    "selectNode": "데이터에 연결하려면 오브젝트를 선택하세요.",
+    "showRules": "표시 규칙",
+    "slot": "채널",
     "value": {
+      "key": "별칭 키",
+      "keyHint": "REST API · CLI 가 이 채널을 가리키는 이름입니다. 소문자 · 숫자 · 점 · 밑줄 · 하이픈만 씁니다.",
+      "keyInvalid": "영소문자나 숫자로 시작하고 소문자 · 숫자 · 점(.) · 밑줄(_) · 하이픈(-)만 128자까지 쓸 수 있습니다.",
+      "keyDuplicate": "이 씬의 다른 채널이 같은 키를 씁니다.",
+      "input": "입력 형태",
+      "inputs": {
+        "number": "숫자",
+        "toggle": "켜고 끄기",
+        "text": "글자",
+        "select": "고르기"
+      },
+      "initial": "처음 값",
+      "min": "최소",
+      "max": "최대",
+      "step": "간격",
+      "options": "선택지",
+      "optionsHint": "쉼표로 나눕니다.",
+      "on": "켜짐",
       "off": "꺼짐",
-      "on": "켜짐"
+      "staleAfter": "끊김 기준(초)",
+      "staleAfterHint": "이 시간 동안 값을 받지 못하면 뷰어가 끊김으로 표시합니다. 비우면 판정하지 않습니다."
+    },
+    "kinds": {
+      "value": "값 채널",
+      "screen_image": "화면 이미지"
     }
+  },
+  "category": {
+    "conveyor": "컨베이어",
+    "storage": "보관",
+    "machine": "기계",
+    "robot": "로봇",
+    "vehicle": "차량",
+    "infrastructure": "구조물",
+    "sensor": "센서",
+    "prop": "소품",
+    "person": "사람",
+    "environment": "환경"
   },
   "common": {
     "cancel": "취소",
@@ -11,6 +70,7 @@
     "delete": "삭제",
     "loadError": {
       "hint": "네트워크 연결을 확인한 뒤 다시 시도하세요.",
+      "stale": "최신 내용을 불러오지 못했습니다. 마지막으로 받은 내용을 보여 줍니다.",
       "title": "불러오지 못했습니다"
     },
     "loading": "불러오는 중…",
@@ -18,7 +78,105 @@
     "save": "저장"
   },
   "editor": {
-    "notFound": "이 씬은 더 이상 존재하지 않습니다."
+    "alignX": "X축 정렬",
+    "alignZ": "Z축 정렬",
+    "allCategories": "전체",
+    "bindingBadge": "데이터 연결 {{count}}개",
+    "bindingBadgeIncomplete": "데이터 연결 {{count}}개 — 빈 칸이 있습니다.",
+    "bindingsIncomplete": "데이터 연결에 빈 칸이나 틀린 별칭 키가 있어 저장하지 않았습니다. 표시된 오브젝트를 확인하세요.",
+    "catalog": "카탈로그",
+    "catalogAsset": "카탈로그 에셋: {{slug}}",
+    "conflict": "다른 곳에서 이 씬을 먼저 저장했습니다. 다시 불러오면 지금 편집한 배치를 버리고, 덮어쓰면 그 저장을 버립니다.",
+    "conflictOverwrite": "덮어쓰기",
+    "conflictReload": "다시 불러오기",
+    "delete": "삭제",
+    "drawWall": "벽 그리기",
+    "dropToFloor": "바닥에 앉히기",
+    "duplicate": "복제",
+    "emptyScene": "배치된 것이 없습니다.",
+    "environmentNote": "씬 전체에 거는 배경입니다. 위치·회전·크기가 없고, 지우면 원래 화면으로 돌아갑니다.",
+    "environmentPlaced": "이미 배치됨",
+    "hide": "숨기기",
+    "hideDetails": "속성 접기",
+    "importDxf": "DXF 가져오기",
+    "importGlb": "GLB 가져오기",
+    "lock": "잠금",
+    "modelMissing": "라이브러리에 없는 모델입니다 — 파일이 지워졌거나 다른 곳에서 만든 문서입니다.",
+    "modelSize": "치수 {{w}} × {{d}} × {{h}} m",
+    "move": "이동",
+    "name": "이름",
+    "noAssets": "조건에 맞는 에셋이 없습니다.",
+    "notFound": "이 씬은 더 이상 존재하지 않습니다.",
+    "nothingSelected": "속성을 편집하려면 오브젝트를 선택하세요.",
+    "parameters": "파라미터",
+    "position": "위치",
+    "projectModel": "올린 모델: {{name}}",
+    "projectModels": "올린 모델",
+    "redo": "다시 실행",
+    "resizeSidebar": "사이드바 크기 조절",
+    "rotate": "회전",
+    "rotation": "회전",
+    "scale": "크기",
+    "scaleTool": "크기 조절",
+    "sceneTree": "오브젝트 ({{count}})",
+    "searchAssets": "에셋 검색",
+    "show": "표시",
+    "showDetails": "속성 펼치기",
+    "snap": "스냅",
+    "tabs": {
+      "bindings": "데이터 연결",
+      "properties": "속성"
+    },
+    "underlay": "평면도 깔기",
+    "underlayWidth": "평면도 폭",
+    "undo": "실행 취소",
+    "unlock": "잠금 해제",
+    "unsaved": "저장하지 않은 변경",
+    "wallHeight": "높이",
+    "wallThickness": "두께",
+    "exit": "나가기",
+    "openViewer": "뷰어",
+    "leaveTitle": "저장하지 않은 변경이 있습니다",
+    "leaveDescription": "나가면 저장하지 않은 배치와 데이터 연결이 사라집니다.",
+    "leaveConfirm": "저장하지 않고 나가기"
+  },
+  "floorplan": {
+    "description": "건축 도면(DXF)의 벽·문·창·기둥을 읽어 씬에 세웁니다. DWG 는 CAD 에서 DXF 로 내보낸 뒤 올려 주세요.",
+    "fileLabel": "도면 파일",
+    "import": "가져오기",
+    "includeColumns": "기둥 포함",
+    "includeSlab": "바닥 슬래브 포함",
+    "layers": "레이어",
+    "origin": "원점",
+    "originCenter": "도면 중심을 씬 원점으로",
+    "originDxf": "도면 좌표 그대로",
+    "reading": "도면을 읽는 중…",
+    "skipped": "읽지 않은 항목: {{items}}",
+    "summary": "벽 {{walls}} · 문 {{doors}} · 창 {{windows}} · 기둥 {{columns}}",
+    "thickness": "기본 벽 두께",
+    "title": "평면도 가져오기",
+    "unitAuto": "도면이 알려 준 단위: {{unit}}",
+    "unitLabel": "도면 단위",
+    "unitUnknown": "도면에 단위가 없습니다. 골라 주세요.",
+    "wallHeight": "벽 높이",
+    "warn": {
+      "noWalls": "벽으로 읽은 것이 없습니다. 레이어 역할을 확인해 주세요.",
+      "tooLarge": "노드가 {{count}}개로 상한({{max}})을 넘습니다. 도면을 나눠서 가져오세요.",
+      "unassignedOpenings": "가까운 벽을 찾지 못한 문·창이 {{count}}개 있습니다(미리보기의 빨간 점)."
+    },
+    "error": {
+      "binary": "바이너리 DXF 입니다. CAD 에서 ASCII DXF 로 내보내 주세요.",
+      "malformed": "도면 형식이 올바르지 않습니다.",
+      "empty": "읽을 수 있는 도형이 없습니다."
+    },
+    "role": {
+      "wall": "벽",
+      "door": "문",
+      "window": "창",
+      "column": "기둥",
+      "outline": "외곽선",
+      "ignore": "무시"
+    }
   },
   "immersive": {
     "badge": "{{name}} 시점",
@@ -55,6 +213,47 @@
     },
     "spawn": "시작 위치",
     "vrUnsupported": "이 브라우저에서는 VR 헤드셋을 쓸 수 없습니다."
+  },
+  "model": {
+    "bytesLabel": "용량",
+    "fileLabel": "파일",
+    "import": "가져오기",
+    "importDescription": "CAD·3D 도구에서 내보낸 glTF 바이너리(.glb) 한 장을 올려 씬에 놓습니다.",
+    "importTitle": "GLB 모델 가져오기",
+    "inspecting": "파일을 읽는 중…",
+    "library": {
+      "delete": "삭제",
+      "deleteDescription": "{{name}} 을(를) 라이브러리와 스토리지에서 지웁니다. 되돌릴 수 없습니다.",
+      "deleteInUse": "이 모델을 놓은 씬이 {{count}}개 있습니다. 지우면 그 씬에서는 빈 상자로 보입니다.",
+      "deleteTitle": "모델을 삭제하시겠습니까?",
+      "empty": "가져온 모델이 없습니다.",
+      "hint": "씬에 놓인 모델을 지우면 그 씬에서도 사라집니다.",
+      "place": "씬에 놓기",
+      "rename": "이름 변경",
+      "renameTitle": "모델 이름 변경"
+    },
+    "nameLabel": "이름",
+    "reject": {
+      "title": "이 파일은 가져올 수 없습니다",
+      "notGlb": "확장자가 .glb 여야 합니다. .gltf 는 .bin·텍스처가 따로 오는 형식이라 3D 도구에서 .glb 로 다시 내보내세요.",
+      "notBinaryGltf": "glTF 2.0 바이너리가 아닙니다.",
+      "tooLarge": "200 MiB 를 넘습니다. 3D 도구나 gltf-transform 으로 줄여서 올려 주세요.",
+      "draco": "Draco 압축은 지원하지 않습니다. 압축 없이 내보내거나 meshopt 로 압축하세요.",
+      "ktx2": "KTX2/Basis 텍스처는 지원하지 않습니다. 일반 이미지 텍스처로 내보내세요.",
+      "tooManyTriangles": "삼각형이 너무 많습니다(300만 초과). 3D 도구에서 단순화한 뒤 올려 주세요.",
+      "parseFailed": "파일을 읽지 못했습니다. 3D 도구에서 다시 내보내세요."
+    },
+    "sizeLabel": "치수",
+    "sizeValue": "{{w}} × {{d}} × {{h}} m",
+    "trianglesLabel": "삼각형",
+    "unitHint": "치수가 실제와 다르면 원본이 밀리미터·인치로 저장된 것입니다.",
+    "unitLabel": "단위 배율",
+    "uploading": "올리는 중… {{percent}}%",
+    "warn": {
+      "heavy": "삼각형이 많습니다. 씬에 여러 장 놓으면 느려질 수 있습니다.",
+      "unitSuspect": "치수가 매우 큽니다. 원본이 밀리미터로 저장된 것 같으면 단위 배율을 바꾸세요.",
+      "animationsIgnored": "애니메이션이 들어 있지만 트윈에서는 재생하지 않습니다."
+    }
   },
   "record": {
     "start": "기록 시작",
@@ -107,6 +306,25 @@
       "set": "값 지정",
       "ramp": "램프",
       "noise": "잡음"
+    }
+  },
+  "screenImage": {
+    "delete": "{{name}} 삭제",
+    "deleteDescription": "이 이미지를 건 화면은 꺼진 채가 됩니다. 데이터 연결은 남습니다.",
+    "deleteTitle": "화면 이미지 삭제",
+    "deletedInUse": "이 이미지를 건 씬 {{count}}개의 화면이 꺼졌습니다.",
+    "deleting": "삭제 중…",
+    "description": "디스플레이 패널 · 비디오 월 · 키오스크 · HMI 화면에 거는 그림입니다. 고르면 이 화면에 걸립니다.",
+    "empty": "아직 올린 화면 이미지가 없습니다.",
+    "limits": "PNG · JPEG · WebP, 10 MiB 까지",
+    "manage": "이미지 라이브러리",
+    "title": "화면 이미지",
+    "upload": "이미지 올리기",
+    "rejected": {
+      "type": "PNG · JPEG · WebP 이미지만 올릴 수 있습니다.",
+      "tooLarge": "이미지가 10 MiB 를 넘습니다.",
+      "unreadable": "이미지를 읽지 못했습니다. 파일이 깨졌는지 확인하세요.",
+      "tooWide": "가로 · 세로가 16384 픽셀을 넘습니다."
     }
   },
   "simulation": {
@@ -167,18 +385,6 @@
       "valuesFailed": "값을 읽지 못했습니다.",
       "stale": "끊긴 채널이 있습니다."
     }
-  },
-  "category": {
-    "conveyor": "컨베이어",
-    "storage": "보관",
-    "machine": "기계",
-    "robot": "로봇",
-    "vehicle": "차량",
-    "infrastructure": "구조물",
-    "sensor": "센서",
-    "prop": "소품",
-    "person": "사람",
-    "environment": "환경"
   },
   "param": {
     "actuator": "조작기",

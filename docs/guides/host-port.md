@@ -19,6 +19,11 @@ export interface HostQuery<T> {
   data: T | undefined;
   isLoading: boolean;
 }
+/** 목록 질의. 읽기 실패와 다시 읽기를 실으면 화면이 실패 패널 · '다시 시도' 를 그린다. */
+export interface TwinListQuery<T> extends HostQuery<readonly T[]> {
+  isError?: boolean;
+  refetch?(): unknown;
+}
 export interface HostMutation<V, R = unknown> {
   mutate(vars: V): void;
   mutateAsync(vars: V): Promise<R>;
@@ -37,7 +42,7 @@ export interface HostMutation<V, R = unknown> {
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                               |
 | `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                    |
 | `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                   |
-| `useAssets()`                     | 에셋 카탈로그(`TwinAsset[]`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                                     |
+| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                        |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                      |
 | `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다                                                                                               |
 | `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 같은 모델을 다시 올려 주소가 생기면 캔버스가 다시 그린다                                               |
@@ -60,13 +65,13 @@ export interface HostMutation<V, R = unknown> {
 묶음을 주면 그 기능이 켜지고 빼면 꺼진다. 화면은 `useHostFeatures()` 로 묶음의 있고 없음을 읽어 그 UI 를 그리지
 않는다. 없는 묶음의 훅은 빈 목록 · 거절하는 변경을 돌려준다.
 
-| 묶음            | 항목                                                                                                                                        | 없을 때                                |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `thumbnail?`    | `save(sceneId, dataUrl)`: 편집기가 저장할 때 찍은 캔버스(data URL). 문서 저장 뒤에 부르고, 실패해도 저장을 막지 않는다                      | 찍지 않는다                            |
-| `models?`       | `useModels()` · `useImportModel()` · `useUpdateModel()`(`{modelId, name}`) · `useDeleteModel()`(`{modelId, force?}`) · `modelInUse(error)`  | 편집기에 모델 탭 · GLB 가져오기가 없다 |
-| `screenImages?` | `useScreenImages()` · `useUploadScreenImage()`(`{file, name, width, height}`) · `useDeleteScreenImage()` · `imageUrl(imageId)`              | 화면 바인딩 · 그림 서랍이 없다         |
-| `scenarios?`    | `useScenarios(sceneId)` · `useCreateScenario(sceneId)` · `useUpdateScenario(sceneId)`(`{scenarioId, input}`) · `useDeleteScenario(sceneId)` | 뷰어에 시나리오 UI 가 없다             |
-| `recordings?`   | `useRecordings(sceneId)` · `useCreateRecording(sceneId)`(이름) · `useDeleteRecording(sceneId)` · `putSegment` · `getSegment` · `finalize`   | 뷰어에 녹화 · 다시 보기 UI 가 없다     |
+| 묶음            | 항목                                                                                                                                            | 없을 때                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `thumbnail?`    | `save(sceneId, dataUrl)`: 편집기가 저장할 때 찍은 캔버스(data URL). 문서 저장 뒤에 부르고, 실패해도 저장을 막지 않는다                          | 찍지 않는다                            |
+| `models?`       | `useModels()` · `useImportModel()` · `useUpdateModel()`(`{modelId, name}`) · `useDeleteModel()`(`{modelId, force?}`) · `modelInUse(error)`      | 편집기에 모델 탭 · GLB 가져오기가 없다 |
+| `screenImages?` | `useScreenImages()`(`TwinListQuery`) · `useUploadScreenImage()`(`{file, name, width, height}`) · `useDeleteScreenImage()` · `imageUrl(imageId)` | 화면 바인딩 · 그림 서랍이 없다         |
+| `scenarios?`    | `useScenarios(sceneId)` · `useCreateScenario(sceneId)` · `useUpdateScenario(sceneId)`(`{scenarioId, input}`) · `useDeleteScenario(sceneId)`     | 뷰어에 시나리오 UI 가 없다             |
+| `recordings?`   | `useRecordings(sceneId)` · `useCreateRecording(sceneId)`(이름) · `useDeleteRecording(sceneId)` · `putSegment` · `getSegment` · `finalize`       | 뷰어에 녹화 · 다시 보기 UI 가 없다     |
 
 - **모델 가져오기**: GLB 검사(`inspectGlb`)와 발자국 · 삼각형 수 계산은 라이브러리가 한다. host 는
   `{file, name, triangleCount, bbox, onProgress?, signal?}` 를 받아 올리고 모델 행을 돌려준다. 모델의 `key` 는 host

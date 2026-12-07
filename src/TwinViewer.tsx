@@ -1,7 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
 import {
-  Box,
   Circle,
   FlaskConical,
   History,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
+import SceneHeader from '@/components/SceneHeader';
 import TwinCanvas, {
   type TwinImmersiveApi,
   type TwinViewApi,
@@ -96,35 +96,6 @@ export interface TwinViewerProps {
   /** 제목 줄의 끝(설정 단추 등 host 의 것). */
   headerEnd?: ReactNode;
   className?: string;
-}
-
-/** 제목 줄. 앞 · 씬 이름 · 화면의 단추 · 끝의 순서다. 이름이 없으면(불러오는 중) 골격을 둔다. */
-function ViewerHeader({
-  start,
-  title,
-  actions,
-  end,
-}: {
-  start?: ReactNode;
-  title?: string;
-  actions?: ReactNode;
-  end?: ReactNode;
-}) {
-  return (
-    <header className="flex min-h-12 items-center gap-3 border-b px-4 py-2">
-      {start}
-      <h1 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
-        <Box className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        {title === undefined ? (
-          <ShimmerBlock className="h-4 w-40 rounded" />
-        ) : (
-          <span className="truncate">{title}</span>
-        )}
-      </h1>
-      {actions}
-      {end}
-    </header>
-  );
 }
 
 /** 상태색을 three 가 쓰는 정수 hex 로. 0 은 "발광 없음"이다. */
@@ -537,7 +508,7 @@ export default function TwinViewer({
     // 가짜 씬을 그리지 않는다.
     return (
       <div className={frame}>
-        <ViewerHeader start={headerStart} end={headerEnd} />
+        <SceneHeader start={headerStart} end={headerEnd} />
         <div className="flex min-h-0 flex-1 flex-col *:flex *:min-h-0 *:flex-1 *:flex-col">
           <BusyRegion label={t('common.loading')} className="relative min-h-0 flex-1">
             <div
@@ -557,7 +528,7 @@ export default function TwinViewer({
   if (scenePhase === 'failed') {
     return (
       <div className={frame}>
-        <ViewerHeader start={headerStart} title="" end={headerEnd} />
+        <SceneHeader start={headerStart} title="" end={headerEnd} />
         <div className="px-4 py-6">
           <LoadErrorPanel onRetry={() => void sceneQuery.refetch()} />
         </div>
@@ -568,7 +539,7 @@ export default function TwinViewer({
   if (!scene) {
     return (
       <div className={frame}>
-        <ViewerHeader start={headerStart} title="" end={headerEnd} />
+        <SceneHeader start={headerStart} title="" end={headerEnd} />
         <div className="p-10 text-center text-sm text-muted-foreground">
           {t('editor.notFound')}
         </div>
@@ -579,7 +550,7 @@ export default function TwinViewer({
   return (
     // 받은 영역을 채운다. 부모가 높이를 준다.
     <div className={frame}>
-      <ViewerHeader
+      <SceneHeader
         start={headerStart}
         title={scene.name}
         end={headerEnd}

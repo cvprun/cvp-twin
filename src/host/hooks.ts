@@ -12,7 +12,11 @@ const NOOP_MUTATION: HostMutation<never, never> = {
   mutateAsync: () => Promise.reject(new Error('host 가 이 기능을 주지 않았다.')),
   isPending: false,
 };
-const EMPTY_QUERY: HostQuery<readonly never[]> = {data: [], isLoading: false};
+const EMPTY_QUERY: HostQuery<readonly never[]> & {isError: false} = {
+  data: [],
+  isLoading: false,
+  isError: false,
+};
 
 /** host 가 준 선택 묶음(docs/guides/host-port.md "선택 묶음"). */
 export interface TwinHostFeatures {

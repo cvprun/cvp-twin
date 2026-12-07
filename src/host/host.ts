@@ -42,6 +42,15 @@ export interface HostMutation<V, R = unknown> {
 }
 
 /**
+ * 목록 읽기(에셋 카탈로그 · 화면 그림). 실패(`isError`)와 다시 읽기(`refetch`)를 주면 화면이 다시 시도를 묻는다.
+ * 메모리에서 읽는 host(내장 카탈로그 등)는 둘 다 주지 않는다.
+ */
+export interface TwinListQuery<T> extends HostQuery<readonly T[]> {
+  isError?: boolean;
+  refetch?(): unknown;
+}
+
+/**
  * 씬 읽기. `data` 는 받기 전이면 `undefined`, 없는 씬이면 `null` 이다(읽기 실패와 갈린다). 실패와 다시 읽기(저장
  * 충돌 뒤 "다시 불러오기")가 있다.
  */
@@ -129,7 +138,7 @@ export interface TwinUploadScreenImageInput {
 
 /** 선택 묶음: 화면(스크린) 노드에 넣는 그림. 빼면 화면 바인딩 · 그림 서랍이 없다. */
 export interface TwinScreenImagesFeature {
-  useScreenImages(): HostQuery<readonly TwinScreenImage[]>;
+  useScreenImages(): TwinListQuery<TwinScreenImage>;
   useUploadScreenImage(): HostMutation<TwinUploadScreenImageInput, TwinScreenImage>;
   /** 결과는 그 그림을 걸었던 씬 수다. */
   useDeleteScreenImage(): HostMutation<string, TwinScreenImageDeleted>;
@@ -178,7 +187,7 @@ export interface TwinHost {
   useValues(sceneId: string, options: {enabled: boolean}): TwinValuesQuery;
   useWriteValues(sceneId: string): TwinValuesWriter;
   /** 에셋 카탈로그. 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다. */
-  useAssets(): HostQuery<readonly TwinAsset[]>;
+  useAssets(): TwinListQuery<TwinAsset>;
   /** 카탈로그 에셋의 GLB 주소. `null` 이면 빌더로 그리거나 자리 표시다. */
   assetModelUrl(slug: string): string | null;
   /** 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다. */

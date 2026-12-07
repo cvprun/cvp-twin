@@ -13,6 +13,7 @@ export {
 
 // 화면.
 export {default as TwinViewer, type TwinViewerProps} from '@/TwinViewer';
+export {default as TwinSceneEditor, type TwinSceneEditorProps} from '@/TwinSceneEditor';
 
 // host 포트(docs/guides/host-port.md).
 export {
@@ -25,6 +26,7 @@ export type {
   TwinDateTimeFormat,
   TwinHost,
   TwinImportModelInput,
+  TwinListQuery,
   TwinModelsFeature,
   TwinRecordingsFeature,
   TwinSaveDocumentInput,
@@ -38,6 +40,9 @@ export type {
   TwinValuesQuery,
   TwinValuesWriter,
 } from '@/host/host';
+
+// 선택 묶음의 있고 없음(host 가 준 묶음).
+export {type TwinHostFeatures} from '@/host/hooks';
 
 // 편집기 상태와 순수 훅.
 export {useTwinEditorStore} from '@/store/twin-editor';

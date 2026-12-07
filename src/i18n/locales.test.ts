@@ -82,8 +82,11 @@ const dynamicPrefixes = new Set([
 const koLeaves = leaves(ko);
 
 describe('twin locales', () => {
+  // 한국어는 복수형을 가르지 않는다(`a`), 영어는 가른다(`a_one` · `a_other`). 복수형 꼬리를 떼고 견준다.
   it('ko and en have the same keys', () => {
-    expect(leaves(en).sort()).toEqual([...koLeaves].sort());
+    const base = (keys: string[]) =>
+      [...new Set(keys.map(key => key.replace(PLURAL, '')))].sort();
+    expect(base(leaves(en))).toEqual(base(koLeaves));
   });
 
   it('every key the code uses exists', () => {

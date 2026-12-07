@@ -22,6 +22,7 @@
 | `src/react-app/components/feedback/…`                   | `src/ui/…`                                      |
 | `src/react-app/components/inputs/…`                     | `src/ui/…`                                      |
 | `src/react-app/components/storage/DeleteFileDialog.tsx` | `src/ui/DeleteFileDialog.tsx`                   |
+| `src/react-app/components/skeletons/…`                  | `src/ui/…`                                      |
 | `src/react-app/constants/twin.ts`                       | `src/constants/twin.ts`                         |
 | `src/react-app/components/vision/…`                     | `src/components/…`                              |
 | `src/react-app/components/twin/…`                       | `src/components/…`                              |
@@ -30,6 +31,9 @@
 | `src/react-app/i18n/locales/*/twin.json`                | `src/i18n/locales/*.json`                       |
 | `pages/(app)/proj/twin/[sceneId]/index.tsx`             | `src/TwinViewer.tsx`                            |
 | `pages/(app)/proj/twin/[sceneId]/_*.tsx`                | `src/components/viewer/*.tsx`(앞의 `_` 를 뗐다) |
+| `pages/(app)/proj/twin/[sceneId]/edit/index.tsx`        | `src/TwinSceneEditor.tsx`                       |
+| `pages/(app)/proj/twin/[sceneId]/edit/_*.tsx`           | `src/components/editor/*.tsx`                   |
+| `pages/(app)/proj/twin/_*.tsx`(에셋 · 모델 · 도면)      | `src/components/editor/*.tsx`                   |
 
 가져오기는 모두 `@/…` 로 바꿨다(`@shared/…` · 상대 경로 포함).
 
@@ -82,3 +86,19 @@
 - **없는 씬**: 포트의 `useScene` 은 없는 씬을 `null` 로 준다(앱의 질의와 같다). 읽기 실패(`isError`)와 갈린다
 - **`CharCount`**: `ui/field` 의 `FieldDescription`(구분선 부품까지 끌어온다) 대신 같은 꼴의 `<p>` 를 그린다
 - **주석의 규칙 문서**: 앱의 `docs/rules/…` 를 가리키던 꼬리표는 이 저장소에 없는 문서라 지웠다
+- **편집기 페이지 → `TwinSceneEditor`**: 뷰어와 같이 주소 훅은 `sceneId` 로, 역할 확인은 `useWritable` 로, 제목 줄은
+  `SceneHeader`(뷰어와 함께 쓴다) · `headerStart` · `headerEnd` 로 바꿨다. "목록으로" 단추(`navigate`)는 `onExit`
+  와 `onOpenViewer` 로 바꾸고, 바뀐 것이 있으면 편집기가 먼저 묻는다(앱은 라우터의 차단기가 물었다). 바뀜 상태는
+  `onDirtyChange` 로 알린다. 저장 충돌(`scene_conflict`)은 `saveConflict`, 쓰이는 모델 지우기(`model_in_use`)는
+  `models.modelInUse`, 썸네일 올리기는 `thumbnail.save` 다. 썸네일 묶음이 없으면 캔버스를 찍지 않는다
+- **`projectId` prop 을 지웠다**: `BindingPanel` · `ScreenImageLibrary` · `ModelImportDialog` 는 포트를 읽는다.
+  `AssetBrowser` 는 모델 묶음이 없으면 올린 모델 탭을, `BindingPanel` 은 화면 그림 묶음이 없으면 화면 이미지
+  종류를 그리지 않는다
+- **목록 질의**: 에셋 · 화면 그림 목록은 `TwinListQuery`(`isError` · `refetch` 를 더 실을 수 있다)다. 앱의 질의
+  키로 실패 상태를 미리 넣던 스토리는 가짜 host 의 덮어쓰기로 바꿨다
+- **`useLeaveGuard`**: 라우터에 매여 옮기지 않았다. 떠나기 확인은 위의 `onExit` · `onDirtyChange` 가 한다
+- **앱에 매인 문구**: "프로젝트 모델" 은 "올린 모델" 로, 모델 라이브러리의 "프로젝트 스토리지의 Twin/models" 안내는
+  "씬에 놓인 모델을 지우면 그 씬에서도 사라진다" 로 바꿨다
+- **피어 의존**: 라이브러리가 토스트를 띄우지 않아 `sonner` 를 피어 의존에서 뺐다
+- **놓은 파라메트릭 에셋의 이름**: 앱은 카탈로그 행의 `name`(빌더의 문구 키, 예: `conveyorBelt`)을 노드 이름으로
+  적었다. 편집기는 지금 언어의 이름(`parametric.<키>`)을 적는다

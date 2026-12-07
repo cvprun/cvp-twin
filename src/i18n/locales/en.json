@@ -1,9 +1,68 @@
 {
   "binding": {
+    "add": "Add",
+    "empty": "This object reads no data yet.",
+    "hideRules": "Hide display rules",
+    "incomplete": "Check empty fields and ranges before saving.",
+    "kind": "Source",
+    "remove": "Remove binding",
+    "rules": {
+      "warnAbove": "Warn above",
+      "alarmAbove": "Alarm above",
+      "warnBelow": "Warn below",
+      "alarmBelow": "Alarm below",
+      "min": "Gauge min",
+      "max": "Gauge max",
+      "unit": "Unit",
+      "precision": "Decimals"
+    },
+    "screen": {
+      "empty": "No screen images uploaded",
+      "image": "Image",
+      "loading": "Loading…"
+    },
+    "selectNode": "Select an object to bind it to data.",
+    "showRules": "Display rules",
+    "slot": "Channel",
     "value": {
+      "key": "Alias key",
+      "keyHint": "The name the REST API and CLI use for this channel. Lowercase letters, digits, dots, underscores and hyphens only.",
+      "keyInvalid": "Start with a lowercase letter or digit and use only lowercase letters, digits, dots (.), underscores (_) and hyphens (-), up to 128 characters.",
+      "keyDuplicate": "Another channel in this scene uses the same key.",
+      "input": "Input",
+      "inputs": {
+        "number": "Number",
+        "toggle": "On/off",
+        "text": "Text",
+        "select": "Choice"
+      },
+      "initial": "Initial value",
+      "min": "Min",
+      "max": "Max",
+      "step": "Step",
+      "options": "Options",
+      "optionsHint": "Separate with commas.",
+      "on": "On",
       "off": "Off",
-      "on": "On"
+      "staleAfter": "Stale after (seconds)",
+      "staleAfterHint": "The viewer marks the channel as stale when no value arrives for this long. Leave empty to skip the check."
+    },
+    "kinds": {
+      "value": "Value channel",
+      "screen_image": "Screen image"
     }
+  },
+  "category": {
+    "conveyor": "Conveyors",
+    "storage": "Storage",
+    "machine": "Machines",
+    "robot": "Robots",
+    "vehicle": "Vehicles",
+    "infrastructure": "Infrastructure",
+    "sensor": "Sensors",
+    "prop": "Props",
+    "person": "People",
+    "environment": "Environment"
   },
   "common": {
     "cancel": "Cancel",
@@ -11,6 +70,7 @@
     "delete": "Delete",
     "loadError": {
       "hint": "Check your network connection and try again.",
+      "stale": "Could not load the latest content. Showing what was received last.",
       "title": "Could not load"
     },
     "loading": "Loading…",
@@ -18,7 +78,107 @@
     "save": "Save"
   },
   "editor": {
-    "notFound": "This scene no longer exists."
+    "alignX": "Align on X",
+    "alignZ": "Align on Z",
+    "allCategories": "All",
+    "bindingBadge_one": "{{count}} binding",
+    "bindingBadge_other": "{{count}} bindings",
+    "bindingBadgeIncomplete_one": "{{count}} binding — some fields are empty",
+    "bindingBadgeIncomplete_other": "{{count}} bindings — some fields are empty",
+    "bindingsIncomplete": "Not saved: some data connections have empty fields or an invalid alias key. Check the marked objects.",
+    "catalog": "Catalog",
+    "catalogAsset": "Catalog asset: {{slug}}",
+    "conflict": "This scene was saved elsewhere first. Reloading discards your edits; overwriting discards that save.",
+    "conflictOverwrite": "Overwrite",
+    "conflictReload": "Reload",
+    "delete": "Delete",
+    "drawWall": "Draw walls",
+    "dropToFloor": "Drop to floor",
+    "duplicate": "Duplicate",
+    "emptyScene": "Nothing placed yet.",
+    "environmentNote": "Applies to the whole scene. It has no position, rotation, or scale — delete it to go back.",
+    "environmentPlaced": "Already placed",
+    "hide": "Hide",
+    "hideDetails": "Fold properties",
+    "importDxf": "Import DXF",
+    "importGlb": "Import GLB",
+    "lock": "Lock",
+    "modelMissing": "This model is not in the library — the file was deleted, or the scene was made elsewhere.",
+    "modelSize": "Size {{w}} × {{d}} × {{h}} m",
+    "move": "Move",
+    "name": "Name",
+    "noAssets": "No assets match this filter.",
+    "notFound": "This scene no longer exists.",
+    "nothingSelected": "Select an object to edit its properties.",
+    "parameters": "Parameters",
+    "position": "Position",
+    "projectModel": "Uploaded model: {{name}}",
+    "projectModels": "Uploaded models",
+    "redo": "Redo",
+    "resizeSidebar": "Resize sidebar",
+    "rotate": "Rotate",
+    "rotation": "Rotation",
+    "scale": "Scale",
+    "scaleTool": "Scale",
+    "sceneTree": "Objects ({{count}})",
+    "searchAssets": "Search assets",
+    "show": "Show",
+    "showDetails": "Unfold properties",
+    "snap": "Snap",
+    "tabs": {
+      "bindings": "Bindings",
+      "properties": "Properties"
+    },
+    "underlay": "Underlay image",
+    "underlayWidth": "Underlay width",
+    "undo": "Undo",
+    "unlock": "Unlock",
+    "unsaved": "Unsaved changes",
+    "wallHeight": "Height",
+    "wallThickness": "Thickness",
+    "exit": "Exit",
+    "openViewer": "Viewer",
+    "leaveTitle": "You have unsaved changes",
+    "leaveDescription": "Leaving discards the layout and data links you have not saved.",
+    "leaveConfirm": "Leave without saving"
+  },
+  "floorplan": {
+    "description": "Reads walls, doors, windows and columns out of an architectural DXF. Export DWG as DXF from your CAD tool first.",
+    "fileLabel": "Drawing file",
+    "import": "Import",
+    "includeColumns": "Include columns",
+    "includeSlab": "Include a floor slab",
+    "layers": "Layers",
+    "origin": "Origin",
+    "originCenter": "Centre the drawing on the scene origin",
+    "originDxf": "Keep the drawing coordinates",
+    "reading": "Reading the drawing…",
+    "skipped": "Not read: {{items}}",
+    "summary": "{{walls}} walls · {{doors}} doors · {{windows}} windows · {{columns}} columns",
+    "thickness": "Default wall thickness",
+    "title": "Import a floor plan",
+    "unitAuto": "The drawing says: {{unit}}",
+    "unitLabel": "Drawing units",
+    "unitUnknown": "The drawing carries no units. Please pick one.",
+    "wallHeight": "Wall height",
+    "warn": {
+      "noWalls": "Nothing was read as a wall. Check the layer roles.",
+      "tooLarge": "{{count}} nodes exceeds the limit of {{max}}. Import the drawing in parts.",
+      "unassignedOpenings": "{{count}} door(s)/window(s) found no wall nearby (red dots in the preview)."
+    },
+    "error": {
+      "binary": "This is a binary DXF. Export it as ASCII DXF from your CAD tool.",
+      "malformed": "The drawing is not in a shape we can read.",
+      "empty": "There is nothing readable in this drawing."
+    },
+    "role": {
+      "wall": "Wall",
+      "door": "Door",
+      "window": "Window",
+      "column": "Column",
+      "outline": "Outline",
+      "ignore": "Ignore"
+    }
   },
   "immersive": {
     "badge": "Viewing as {{name}}",
@@ -55,6 +215,47 @@
     },
     "spawn": "Start at",
     "vrUnsupported": "VR headsets are not available in this browser"
+  },
+  "model": {
+    "bytesLabel": "Bytes",
+    "fileLabel": "File",
+    "import": "Import",
+    "importDescription": "Upload one glTF binary (.glb) exported from your CAD or 3D tool and place it in the scene.",
+    "importTitle": "Import a GLB model",
+    "inspecting": "Reading the file…",
+    "library": {
+      "delete": "Delete",
+      "deleteDescription": "This removes {{name}} from the library and from storage. It cannot be undone.",
+      "deleteInUse": "{{count}} scene(s) place this model. Deleting it leaves an empty box in them.",
+      "deleteTitle": "Delete this model?",
+      "empty": "No models imported yet.",
+      "hint": "Deleting a model that is placed in a scene also removes it from that scene.",
+      "place": "Place in scene",
+      "rename": "Rename",
+      "renameTitle": "Rename the model"
+    },
+    "nameLabel": "Name",
+    "reject": {
+      "title": "This file cannot be imported",
+      "notGlb": "The extension must be .glb. A .gltf file ships its .bin and textures separately, so re-export as .glb.",
+      "notBinaryGltf": "This is not a glTF 2.0 binary.",
+      "tooLarge": "Larger than 200 MiB. Shrink it in your 3D tool or with gltf-transform first.",
+      "draco": "Draco compression is not supported. Export uncompressed, or compress with meshopt.",
+      "ktx2": "KTX2/Basis textures are not supported. Export with ordinary image textures.",
+      "tooManyTriangles": "Too many triangles (over 3 million). Simplify it in your 3D tool first.",
+      "parseFailed": "The file could not be read. Try exporting it again."
+    },
+    "sizeLabel": "Size",
+    "sizeValue": "{{w}} × {{d}} × {{h}} m",
+    "trianglesLabel": "Triangles",
+    "unitHint": "If the size looks wrong, the original was saved in millimetres or inches.",
+    "unitLabel": "Unit scale",
+    "uploading": "Uploading… {{percent}}%",
+    "warn": {
+      "heavy": "This model is heavy. Placing several of them may slow the scene down.",
+      "unitSuspect": "The size is very large. If the original was saved in millimetres, change the unit scale.",
+      "animationsIgnored": "It carries animations, but the twin does not play them."
+    }
   },
   "record": {
     "start": "Record",
@@ -107,6 +308,26 @@
       "set": "Set value",
       "ramp": "Ramp",
       "noise": "Noise"
+    }
+  },
+  "screenImage": {
+    "delete": "Delete {{name}}",
+    "deleteDescription": "Screens showing this image turn off. Data connections stay.",
+    "deleteTitle": "Delete screen image",
+    "deletedInUse_one": "The screen in {{count}} scene turned off.",
+    "deletedInUse_other": "Screens in {{count}} scenes turned off.",
+    "deleting": "Deleting…",
+    "description": "Pictures for display panels, video walls, kiosks and HMI screens. Pick one to put it on this screen.",
+    "empty": "No screen images uploaded yet.",
+    "limits": "PNG, JPEG or WebP up to 10 MiB",
+    "manage": "Image library",
+    "title": "Screen images",
+    "upload": "Upload image",
+    "rejected": {
+      "type": "Only PNG, JPEG and WebP images can be uploaded.",
+      "tooLarge": "The image is larger than 10 MiB.",
+      "unreadable": "Could not read the image. Check whether the file is broken.",
+      "tooWide": "Width or height exceeds 16384 pixels."
     }
   },
   "simulation": {
@@ -167,18 +388,6 @@
       "valuesFailed": "Could not read the values",
       "stale": "Some channels stopped updating"
     }
-  },
-  "category": {
-    "conveyor": "Conveyors",
-    "storage": "Storage",
-    "machine": "Machines",
-    "robot": "Robots",
-    "vehicle": "Vehicles",
-    "infrastructure": "Infrastructure",
-    "sensor": "Sensors",
-    "prop": "Props",
-    "person": "People",
-    "environment": "Environment"
   },
   "param": {
     "actuator": "Actuator",
