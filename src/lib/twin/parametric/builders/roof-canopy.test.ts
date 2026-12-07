@@ -1,0 +1,42 @@
+import {describe, expect, it} from 'vitest';
+
+import {defaultParams} from '@/lib/twin/parametric';
+import roofCanopy from '@/lib/twin/parametric/builders/roof-canopy';
+import {meshBounds} from '@/lib/twin/parametric/mesh';
+
+function build(params: Record<string, number | string | boolean> = {}) {
+  return roofCanopy.build({...defaultParams(roofCanopy), ...params});
+}
+
+describe('roof-canopy', () => {
+  it('파라미터가 실제 치수를 정한다', () => {
+    const bounds = meshBounds(build({width: 12, depth: 9, height: 6, pitch: 0}));
+
+    expect(bounds.w).toBeCloseTo(12, 0);
+    expect(bounds.d).toBeCloseTo(9, 0);
+    expect(bounds.h).toBeGreaterThan(6);
+  });
+
+  // 덮개만 있고 받치는 것이 없으면 지붕이 허공에 뜬 판으로 읽힌다.
+  it('기둥을 끄면 정점이 준다', () => {
+    const withColumns = build({columns: true}).positions.length;
+    const without = build({columns: false}).positions.length;
+    expect(without).toBeLessThan(withColumns);
+  });
+
+  it('물매를 주면 지붕이 기운다', () => {
+    expect(meshBounds(build({pitch: 30})).h).toBeGreaterThan(
+      meshBounds(build({pitch: 0})).h
+    );
+  });
+
+  // 지붕을 놓았는데 그 밑이 검어지면 놓지 않느니만 못하다.
+  it('덮개 아래를 밝히는 실내 보정을 낸다', () => {
+    expect(build().environment?.interior?.ambient).toBeGreaterThan(0);
+    expect(build().environment?.interior?.shafts).toBeUndefined();
+  });
+
+  it('바닥 위에 선다', () => {
+    expect(meshBounds(build({pitch: 30})).min[1]).toBeGreaterThan(-0.05);
+  });
+});

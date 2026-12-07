@@ -1,5 +1,116 @@
 /**
- * `@cvprun/twin/core`: 씬 문서 · 바인딩 · 값 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더. React · three · DOM 을 쓰지
- * 않아 Worker · CLI 에서도 가져온다(docs/guides/api.md).
+ * `@cvprun/twin/core`: 씬 문서 · 바인딩 · 값 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더와 내장 카탈로그. React ·
+ * three · DOM 을 쓰지 않아 Worker · CLI 에서도 가져온다(docs/guides/api.md · docs/guides/document-format.md).
  */
+
+// 공유 타입 · 한도 상수 · zod 스키마(서버와 주고받는 꼴). 아래의 명시한 내보내기가 같은 이름을 덮는다:
+// `TwinDocument` · `EMPTY_TWIN_DOCUMENT` 는 문서 모듈의 엄격한 v2 꼴, `TwinScenarioSpec` 은 시뮬레이션의 꼴이다.
+export * from '@/types/twin';
+export * from '@/schemas/twin';
+
+// 씬 문서 v2
+export {
+  EMPTY_TWIN_DOCUMENT,
+  createTwinNode,
+  parseTwinDocument,
+  referencedAssetSlugs,
+  serializeTwinDocument,
+  type TwinDocument,
+  type TwinNode,
+  type TwinNodeSource,
+} from '@/lib/twin/document';
+export type {
+  NodeTransform,
+  PrimitiveKind,
+  PrimitiveParams,
+  Vec3,
+} from '@/lib/modeler/types';
+
+// 바인딩 규칙 평가
+export {
+  STATUS_COLORS,
+  defaultTarget,
+  defaultValueTarget,
+  evaluateBinding,
+  isTargetComplete,
+  parseDisplayRules,
+  valueInputKind,
+  worstStatus,
+  type TwinDisplayRules,
+  type TwinGaugeRules,
+  type TwinReading,
+  type TwinStatus,
+  type TwinThresholdRules,
+} from '@/lib/twin/binding';
+
+// 값
+export {
+  valueKey,
+  type TwinDataSnapshot,
+  type TwinProviderMode,
+  type TwinProviderStatus,
+  type TwinValueMap,
+} from '@/lib/twin/provider';
+export {
+  channelKeyProblems,
+  channelTypeOf,
+  defaultChannelKey,
+  isChannelKey,
+  mergeSnapshot,
+  staleKeysAt,
+  type ChannelKeyProblem,
+} from '@/lib/twin/values';
+
+// 시뮬레이션
+export {
+  EMPTY_SCENARIO,
+  parseScenario,
+  scenarioKeys,
+  scenarioValuesAt,
+  type TwinScenarioEvent,
+  type TwinScenarioSpec,
+} from '@/lib/twin/simulation';
+export {hashedRandom, keyHash, noiseAt} from '@/lib/twin-noise';
+
+// 녹화 형식
+export {
+  buildTimeline,
+  decodeSegment,
+  diffValues,
+  encodeSegment,
+  sampleAt,
+  segmentKey,
+  timelineKeys,
+  type TwinSample,
+  type TwinTimeline,
+} from '@/lib/twin/recording';
+
+// 파라메트릭 빌더와 내장 카탈로그
+export {
+  PARAMETRIC_BUILDERS,
+  buildParametric,
+  defaultParams,
+  getParametricBuilder,
+  resolveParams,
+} from '@/lib/twin/parametric';
+export {meshBounds} from '@/lib/twin/parametric/mesh';
+export {
+  builtinTwinAsset,
+  builtinTwinAssets,
+  renderParametricSeedSql,
+} from '@/lib/twin/parametric/seed';
+export type {
+  AnimChannel,
+  AnimChannelKind,
+  MaterialKey,
+  MeshAnchor,
+  MeshBounds,
+  MeshData,
+  MeshGroup,
+  ParamDef,
+  ParamValues,
+  ParametricBuilder,
+} from '@/lib/twin/parametric/types';
+
+/** 패키지 버전. */
 export const VERSION = '0.1.0';

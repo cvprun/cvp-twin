@@ -223,9 +223,70 @@ describe('repository boundaries', () => {
 /** core 진입점이 닿으면 안 되는 패키지. */
 const CORE_FORBIDDEN_PACKAGES = ['react', 'react-dom', 'react-i18next', 'three'];
 
-/** core 가 쓰면 안 되는 DOM 전역. `x.document` 처럼 속성으로 읽는 것은 세지 않는다. */
-const DOM_GLOBALS =
-  /(?<![.\w$])(window|document|navigator|localStorage|sessionStorage|requestAnimationFrame|cancelAnimationFrame|HTMLElement|HTMLCanvasElement|HTMLImageElement|HTMLVideoElement|Image|OffscreenCanvas|createImageBitmap|matchMedia)(?![\w$])/;
+/** core 가 쓰면 안 되는 DOM 전역. */
+const DOM_GLOBAL_NAMES = [
+  'window',
+  'document',
+  'navigator',
+  'localStorage',
+  'sessionStorage',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'HTMLElement',
+  'HTMLCanvasElement',
+  'HTMLImageElement',
+  'HTMLVideoElement',
+  'Image',
+  'OffscreenCanvas',
+  'createImageBitmap',
+  'matchMedia',
+];
+
+/**
+ * 코드에서 DOM 전역을 쓴 곳을 찾는다. 속성 읽기(`x.document`) · 객체 키와 타입 속성(`document:` · `window?:`) ·
+ * 그 파일이 같은 이름으로 선언한 지역 이름(`const window = …`)은 세지 않는다.
+ */
+function domGlobals(code: string): {name: string; line: number}[] {
+  const found: {name: string; line: number}[] = [];
+  for (const name of DOM_GLOBAL_NAMES) {
+    if (new RegExp(`\\b(?:const|let|var|function)\\s+${name}\\b`).test(code)) continue;
+    const pattern = new RegExp(`(?<![.\\w$])${name}(?![\\w$])(?!\\s*\\??:)`, 'g');
+    for (const match of code.matchAll(pattern)) {
+      found.push({name, line: code.slice(0, match.index).split('\n').length});
+    }
+  }
+  return found;
+}
+
+/**
+ * 실행할 때 읽히는 가져오기만 뽑는다. `import type` · `export type` 과 모든 이름이 `type` 인
+ * `import {type A} from` 은 빌드에서 지워지므로 뺀다.
+ */
+function valueSpecifiers(source: string): ImportSpecifier[] {
+  const code = stripComments(source);
+  const found: ImportSpecifier[] = [];
+  const statement =
+    /\b(import|export)\s+(type\s+)?([^;'"]*?)\bfrom\s*['"]([^'"]+)['"]|\bimport\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"`]([^'"`]+)['"`]/g;
+  for (const match of code.matchAll(statement)) {
+    const line = code.slice(0, match.index).split('\n').length;
+    if (match[5] || match[6]) {
+      found.push({path: (match[5] ?? match[6]) as string, line});
+      continue;
+    }
+    if (match[2]) continue;
+    const clause = match[3].trim();
+    const braces = /^\{([^}]*)\}$/.exec(clause);
+    if (braces) {
+      const names = braces[1]
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean);
+      if (names.length > 0 && names.every(name => name.startsWith('type '))) continue;
+    }
+    found.push({path: match[4], line});
+  }
+  return found;
+}
 
 /** `@/x` 를 src/ 의 파일로 바꾼다. */
 function resolveLibrary(specifier: string): string | null {
@@ -241,7 +302,7 @@ function resolveLibrary(specifier: string): string | null {
   return null;
 }
 
-/** 진입점에서 `@/…` 로 닿는 모든 파일. */
+/** 진입점에서 실행할 때 `@/…` 로 닿는 모든 파일. */
 function reachable(entry: string): string[] {
   const seen = new Set<string>();
   const queue = [entry];
@@ -249,10 +310,10 @@ function reachable(entry: string): string[] {
     const file = queue.pop() as string;
     if (seen.has(file)) continue;
     seen.add(file);
-    for (const spec of importSpecifiers(readFileSync(file, 'utf8'))) {
+    for (const spec of valueSpecifiers(readFileSync(file, 'utf8'))) {
       if (!spec.path.startsWith('@/')) continue;
       const target = resolveLibrary(spec.path);
-      if (target && /\.tsx?$/.test(target)) queue.push(target);
+      if (target) queue.push(target);
     }
   }
   return [...seen].sort();
@@ -269,7 +330,7 @@ function coreViolations(files: string[]): string[] {
     const name = relative(REPO_DIR, file);
     if (file.endsWith('.tsx')) out.push(`${name} (JSX)`);
     const source = readFileSync(file, 'utf8');
-    for (const spec of importSpecifiers(source)) {
+    for (const spec of valueSpecifiers(source)) {
       const pkg = spec.path.startsWith('@')
         ? spec.path.split('/').slice(0, 2).join('/')
         : spec.path.split('/')[0];
@@ -277,28 +338,47 @@ function coreViolations(files: string[]): string[] {
         out.push(`${name}:${spec.line} ${spec.path}`);
       }
     }
-    const lines = stripStrings(stripComments(source)).split('\n');
-    lines.forEach((line, index) => {
-      const match = DOM_GLOBALS.exec(line);
-      if (match) out.push(`${name}:${index + 1} ${match[1]}`);
-    });
+    for (const use of domGlobals(stripStrings(stripComments(source)))) {
+      out.push(`${name}:${use.line} ${use.name}`);
+    }
   }
   return out;
 }
 
 describe('core entry', () => {
-  it('finds forbidden packages and DOM globals', () => {
-    expect(DOM_GLOBALS.test('const w = window.innerWidth;')).toBe(true);
-    expect(DOM_GLOBALS.test('const d = iframe.document;')).toBe(false);
-    expect(DOM_GLOBALS.test('const myWindow = 1;')).toBe(false);
+  it('finds DOM globals but not properties, keys or local names', () => {
+    const lines = (code: string) => domGlobals(code).map(use => use.name);
+    expect(lines('const w = window.innerWidth;')).toEqual(['window']);
+    expect(lines('const d = iframe.document;')).toEqual([]);
+    expect(lines('const spec = {document: 1, window?: 2};')).toEqual([]);
+    expect(lines('const window = open && wide;\nif (window) run();')).toEqual([]);
+    expect(lines('const myWindow = 1;')).toEqual([]);
     expect(stripStrings("const a = 'window'; const b = `document`;")).toBe(
       'const a = ""; const b = "";'
     );
   });
 
+  it('follows value imports only', () => {
+    const source = [
+      "import type {A} from '@/a';",
+      "import {type B} from '@/b';",
+      "import {type C, d} from '@/c';",
+      "export type {E} from '@/e';",
+      "export {f} from '@/f';",
+      "import '@/g.css';",
+      "const h = await import('@/h');",
+    ].join('\n');
+    expect(valueSpecifiers(source).map(spec => spec.path)).toEqual([
+      '@/c',
+      '@/f',
+      '@/g.css',
+      '@/h',
+    ]);
+  });
+
   it('reaches no React, three or DOM globals from src/core.ts', () => {
     const files = reachable(join(REPO_DIR, 'src', 'core.ts'));
-    expect(files.length).toBeGreaterThan(0);
+    expect(files.length).toBeGreaterThan(1);
     expect(files.every(file => dirname(file).startsWith(join(REPO_DIR, 'src')))).toBe(
       true
     );
