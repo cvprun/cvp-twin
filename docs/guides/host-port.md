@@ -44,7 +44,7 @@ export interface HostMutation<V, R = unknown> {
 | `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                             |
 | `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                                  |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                |
-| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다                                                                                                         |
+| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"            |
 | `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다 |
 | `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                               |
 | `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                             |
@@ -83,6 +83,27 @@ export interface HostMutation<V, R = unknown> {
   을 만나면 거기까지로 되감기를 연다. 조각의 직렬화(JSONL 등)는 host 가 정한다. `@cvprun/twin/core` 의
   `encodeSegment` · `decodeSegment` 를 써도 된다. `finalize(recordingId)` 는 기록을 닫는다(끝난 시각)
 
+## 카탈로그 썸네일
+
+에셋 브라우저의 카드는 세 단으로 그림을 고른다.
+
+| 단  | 그림                                    | 쓰는 때                                                                 |
+| --- | --------------------------------------- | ----------------------------------------------------------------------- |
+| 1   | `assetThumbnailUrl(asset)` 이 준 주소   | 주소가 있고 읽힐 때. 구워 둔 그림이 늘 먼저다                           |
+| 2   | 브라우저가 그 자리에서 그린 임시 썸네일 | 1 이 없는(`null` 이거나 읽지 못한) 파라메트릭 에셋                      |
+| 3   | 발자국 비율의 도형                      | 2 를 굽는 중이거나 굽지 않을 때(GLB 에셋 · GPU 없이 그리는 브라우저 등) |
+
+- 임시 썸네일은 화면에 들어온 카드만, 렌더러 하나로 한 장씩 굽는다. 카탈로그 전체를 한꺼번에 굽지 않는다(113 장에
+  내장 GPU 로 2 초, 소프트웨어 WebGL 로 11 초가 든다)
+- GPU 가 있는 브라우저에서만 굽는다. GPU 없이 그리는 브라우저(소프트웨어 WebGL)에서는 세션을 열고 첫 장을 굽는
+  데 1 초가 넘게, 그 뒤로도 한 장에 100 ms 가까이 들고 그동안 씬 캔버스가 함께 느려진다. 판정은 브라우저에 맡긴다
+  (`failIfMajorPerformanceCaveat` 를 건 WebGL2 컨텍스트가 만들어지는가)
+- 페이지가 살아 있는 동안만 메모리에 둔다(blob 주소). 올리지 않고, 새로 고치면 다시 굽는다. CSP 는 `img-src blob:`
+  이 필요하다
+- host 가 나중에 주소를 주면(구운 뒤 카탈로그를 다시 읽어 `thumbnail_version` 이 생기면) 1 로 바뀐다. 읽지 못한
+  주소는 그 주소로만 기억하므로, 다시 구워 주소(`?v=`)가 바뀌면 새 주소를 다시 건다
+- 굽기를 서버에 올려 두는 일(1)은 여전히 host 의 것이다. 구워 두면 첫 화면이 WebGL 없이 `<img>` 로 끝난다
+
 ## 가짜 host
 
 시험 · 스토리는 `src/host/fake-host.ts` 의 `createFakeHost(seed?, overrides?)` 를 쓴다. 씬 · 값 · 모델 · 화면 그림
@@ -113,10 +134,10 @@ twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 
 ## host 가 갖출 것
 
-| 항목      | 내용                                                                                                                                                                                                                        |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                                                     |
-| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                                                                |
-| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                    |
-| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 `z.config({jitless: true})` 를 먼저 부른다([공개 API](api.md)) |
-| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                               |
+| 항목      | 내용                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                                                                                      |
+| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                                                                                                 |
+| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                                                     |
+| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처와 카탈로그의 임시 썸네일에 `img-src blob:`, 텍스처에 `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 `z.config({jitless: true})` 를 먼저 부른다([공개 API](api.md)) |
+| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                                                                |

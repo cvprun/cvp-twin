@@ -26,12 +26,12 @@
 
 ## 소비자가 갖출 것
 
-| 항목      | 내용                                                                                                                                                       |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 피어 의존 | `react` · `react-dom` 19, `i18next` · `react-i18next`. `three` 는 의존(`dependencies`)이라 따로 설치하지 않아도 된다                                       |
-| CSP       | `script-src 'wasm-unsafe-eval'`(GLB 의 Meshopt 압축을 푸는 wasm) · `img-src blob: data:` · `connect-src blob: data:`(GLB 안의 텍스처) · `worker-src blob:` |
-| zod       | CSP 에 `'unsafe-eval'` 이 없으면 앱이 처음에 `z.config({jitless: true})` 를 부른다. 부르지 않으면 zod 가 eval 을 떠보는 것이 위반 보고로 남는다            |
-| 번들      | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 `TwinViewer` · `TwinSceneEditor` 를 지연 로딩한다([공개 API](api.md))                               |
+| 항목      | 내용                                                                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 피어 의존 | `react` · `react-dom` 19, `i18next` · `react-i18next`. `three` 는 의존(`dependencies`)이라 따로 설치하지 않아도 된다                                                                |
+| CSP       | `script-src 'wasm-unsafe-eval'`(GLB 의 Meshopt 압축을 푸는 wasm) · `img-src blob: data:` · `connect-src blob: data:`(GLB 안의 텍스처 · 카탈로그의 임시 썸네일) · `worker-src blob:` |
+| zod       | CSP 에 `'unsafe-eval'` 이 없으면 앱이 처음에 `z.config({jitless: true})` 를 부른다. 부르지 않으면 zod 가 eval 을 떠보는 것이 위반 보고로 남는다                                     |
+| 번들      | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 `TwinViewer` · `TwinSceneEditor` 를 지연 로딩한다([공개 API](api.md))                                                        |
 
 데모 앱의 `public/_headers` 가 위 CSP 의 예다.
 

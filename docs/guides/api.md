@@ -108,14 +108,14 @@ import {TwinCanvas, parseTwinDocument} from '@cvprun/twin';
 
 ## host 가 갖출 것
 
-| 항목      | 내용                                                                                                                                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| host 포트 | 뷰어 · 편집기는 `TwinHostProvider` 안에서 그린다([host 포트](host-port.md)). host 객체는 모듈 상수다                                                                                                                                                                |
-| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다. 아래 예                                                                                                                                                               |
-| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `@cvprun/twin/style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                                               |
-| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 zod 가 처음 검사할 때 eval 을 떠보는 것이 위반으로 남으므로 `z.config({jitless: true})` 를 먼저 부른다 |
-| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                                                                       |
-| 번들 크기 | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 host 가 `TwinViewer` · `TwinSceneEditor` 를 `lazy(() => import(…))` 로 나눈다                                                                                                                                |
+| 항목      | 내용                                                                                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| host 포트 | 뷰어 · 편집기는 `TwinHostProvider` 안에서 그린다([host 포트](host-port.md)). host 객체는 모듈 상수다                                                                                                                                                                                                 |
+| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다. 아래 예                                                                                                                                                                                                |
+| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `@cvprun/twin/style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                                                                                |
+| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처와 카탈로그의 임시 썸네일에 `img-src blob:`, 텍스처에 `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 zod 가 처음 검사할 때 eval 을 떠보는 것이 위반으로 남으므로 `z.config({jitless: true})` 를 먼저 부른다 |
+| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                                                                                                                                        |
+| 번들 크기 | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 host 가 `TwinViewer` · `TwinSceneEditor` 를 `lazy(() => import(…))` 로 나눈다                                                                                                                                                                 |
 
 라이브러리는 토스트를 띄우지 않는다(알림은 화면 안의 띠와 칸에 남는다).
 

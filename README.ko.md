@@ -116,7 +116,8 @@ prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api
 로딩한다.
 
 **CSP**: Meshopt 로 압축한 GLB 는 `script-src 'wasm-unsafe-eval'` 이, 그 텍스처는 `img-src` · `connect-src` 의
-`blob:` 이 필요하다. `'unsafe-eval'` 이 없으면 시작할 때 `zod` 의 `z.config({jitless: true})` 를 한 번 부른다.
+`blob:` 이 필요하다. 편집기가 그리는 카탈로그 썸네일도 `img-src` 의 `blob:` 을 쓴다. `'unsafe-eval'` 이 없으면
+시작할 때 `zod` 의 `z.config({jitless: true})` 를 한 번 부른다.
 [`public/_headers`](public/_headers) 가 동작하는 예다.
 
 ## 저장소 구성

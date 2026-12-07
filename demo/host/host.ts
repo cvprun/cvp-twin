@@ -1,7 +1,7 @@
 /**
  * 데모 앱의 host(docs/guides/host-port.md). 메모리 스토어를 `useSyncExternalStore` 로 읽는다. 모듈 상수다. 선택
  * 묶음을 모두 준다 — 포트 전체가 공개 API 만으로 동작하는지를 데모가 늘 확인한다. 카탈로그는 내장 카탈로그이고
- * GLB · 썸네일 주소가 없다(파라메트릭 빌더로 그린다).
+ * GLB · 썸네일 주소가 없다(파라메트릭 빌더로 그리고, 카드의 썸네일은 라이브러리가 브라우저에서 그린다).
  */
 import {useCallback, useMemo, useSyncExternalStore} from 'react';
 

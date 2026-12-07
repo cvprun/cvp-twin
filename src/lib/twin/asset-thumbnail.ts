@@ -2,10 +2,13 @@
  * 에셋 카탈로그 썸네일 렌더러.
  *
  * 에셋 브라우저가 카드마다 3D 를 렌더링하면 수십 개짜리 그리드가 첫 화면부터 멈춘다.
- * 그래서 한 번 구워 R2 에 두고, 이후에는 `<img>` 한 줄로 끝낸다. 굽는 일은
+ * 그래서 한 번 구워 R2 에 두고, 이후에는 `<img>` 한 줄로 끝낸다. 구워서 올리는 일은
  * **관리자 화면만** 한다 — 워커(workerd)에는 canvas 도 WebGL 도 없어서
- * 서버가 그릴 방법이 없고, 사용자 브라우저가 굽게 하면 결국 카드마다 3D 를
- * 렌더링하는 셈이 된다.
+ * 서버가 그릴 방법이 없다.
+ *
+ * 구워 둔 것이 없는 파라메트릭 에셋은 사용자 브라우저가 같은 세션으로 한 번 그려
+ * 메모리에 둔다(`asset-thumbnail-cache.ts`). 화면에 들어온 카드만 한 장씩 굽고
+ * 올리지 않는다 — 카드마다 3D 를 렌더링하는 것과는 다르다.
  *
  * 순수 계층과 WebGL 계층을 파일 안에서 가른다. 위쪽(카메라 프레이밍·대상 선정)은
  * three 없이 동작하는 순수 함수라 단위 테스트가 닿고, 아래쪽은 jsdom 에 WebGL 이
@@ -118,8 +121,45 @@ export function thumbnailTargets(
 
 // --- WebGL 계층 --------------------------------------------------------------
 
+/** GPU 가 그리기를 끝냈는지 다시 물어보는 간격(ms). */
+const GPU_POLL_MS = 4;
+
+/**
+ * GPU 가 방금 보낸 그리기를 끝낼 때까지 주 스레드를 놓고 기다린다.
+ *
+ * 그린 직후에 캔버스를 읽으면(`toBlob`) 브라우저는 GPU 가 다 그릴 때까지 주 스레드를
+ * 세운다. GPU 가 있으면 몇 ms 지만 소프트웨어 WebGL 에서는 한 장에 90ms 다 — 여러 장을
+ * 이어 구우면 그동안 화면이 멈춘다. 울타리(sync 객체)를 세워 두고 끝났는지만 틈틈이
+ * 물으면 기다리는 동안 주 스레드가 논다. sync 의 상태는 한 태스크 안에서 바뀌지 않으므로
+ * 태스크를 넘겨 가며 묻는다.
+ */
+function gpuFinished(
+  gl: WebGLRenderingContext | WebGL2RenderingContext
+): Promise<void> {
+  if (!('fenceSync' in gl)) {
+    return Promise.resolve();
+  }
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) {
+    return Promise.resolve();
+  }
+  gl.flush();
+  return new Promise(resolve => {
+    const poll = () => {
+      // 컨텍스트를 잃으면 끝났다는 답이 오지 않는다. 기다리지 않고 넘긴다(읽기가 빈 그림을 낸다).
+      if (!gl.isContextLost() && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) {
+        setTimeout(poll, GPU_POLL_MS);
+        return;
+      }
+      gl.deleteSync(sync);
+      resolve();
+    };
+    poll();
+  });
+}
+
 export interface ThumbnailSession {
-  /** 에셋 하나를 굽는다. 그릴 것이 없으면 null. */
+  /** 에셋 하나를 굽는다. 그릴 것이 없으면 null. 컨텍스트를 잃었으면 던진다. */
   render(asset: TwinAsset): Promise<Blob | null>;
   dispose(): void;
 }
@@ -258,6 +298,13 @@ export async function createThumbnailSession(
         camera.lookAt(center);
 
         renderer.render(scene, camera);
+        const gl = renderer.getContext();
+        // 컨텍스트를 잃었으면(GPU 가 다시 시작했다 · 탭이 뒤로 갔다) 버퍼가 비어 있다.
+        // 빈 그림을 썸네일로 내보내지 않는다.
+        if (gl.isContextLost()) {
+          throw new Error('thumbnail: WebGL context lost');
+        }
+        await gpuFinished(gl);
         return await new Promise<Blob | null>(resolve => {
           canvas.toBlob(resolve, THUMBNAIL_MIME, THUMBNAIL_QUALITY);
         });

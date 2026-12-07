@@ -121,7 +121,8 @@ Dark mode follows `<html class="dark">`. The screens import three.js directly; l
 your first screen light.
 
 **Content Security Policy**: GLB models compressed with Meshopt need `script-src 'wasm-unsafe-eval'`,
-and their textures need `blob:` in `img-src` and `connect-src`. Without `'unsafe-eval'`, call
+and their textures need `blob:` in `img-src` and `connect-src`. The catalog thumbnails the editor draws
+also use `blob:` in `img-src`. Without `'unsafe-eval'`, call
 `z.config({jitless: true})` from `zod` once at startup. [`public/_headers`](public/_headers) is a
 working example.
 

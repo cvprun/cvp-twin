@@ -14,7 +14,7 @@ const meta = {
         <Story />
       </div>
     ),
-    // 카탈로그는 가짜 host 의 내장 카탈로그다(썸네일 주소가 없어 발자국 도형으로 그린다).
+    // 카탈로그는 가짜 host 의 내장 카탈로그다(썸네일 주소가 없어 보이는 카드를 브라우저가 그린다).
     withHost(),
   ],
 } satisfies Meta<typeof AssetBrowser>;

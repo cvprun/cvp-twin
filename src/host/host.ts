@@ -190,7 +190,10 @@ export interface TwinHost {
   useAssets(): TwinListQuery<TwinAsset>;
   /** 카탈로그 에셋의 GLB 주소. `null` 이면 빌더로 그리거나 자리 표시다. */
   assetModelUrl(slug: string): string | null;
-  /** 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다. */
+  /**
+   * 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그 자리에서 한 번 그려
+   * 메모리에 두고, 그 밖은 자리 표시 도형이다. 나중에 주소를 주면 그 그림을 쓴다.
+   */
   assetThumbnailUrl(asset: TwinAsset): string | null;
   /** 올린 GLB 의 주소. `null` 이면 자리 표시로 그린다. */
   modelContentUrl(model: {modelId: string; key: string}): string | null;

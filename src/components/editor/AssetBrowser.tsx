@@ -1,4 +1,4 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState, useSyncExternalStore} from 'react';
 
 import {Search} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -13,6 +13,7 @@ import {ScrollArea} from '@/ui/scroll-area';
 import {useAssets, useHostFeatures, useHostFunctions} from '@/host/hooks';
 import {cn} from '@/ui/cn';
 import {resolveQueryPhase} from '@/lib/view-phase';
+import {localThumbnailKey, localThumbnails} from '@/lib/twin/asset-thumbnail-cache';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinModel} from '@/types/twin';
 import type {TwinAsset, TwinAssetCategory} from '@/types/twin';
@@ -306,43 +307,99 @@ export default function AssetBrowser({
 }
 
 /**
- * 썸네일. 주소가 없는(host 가 `null` 을 준) 에셋은 발자국 비율을 그린 도형으로 대신한다 —
- * 카드마다 3D 미리보기를 렌더링하면 수십 개짜리 그리드가 첫 화면부터 멈춘다.
- * 썸네일을 굽는 일은 host 의 것이고, 여기는 받은 주소를 걸기만 한다.
+ * 이 브라우저가 그린 임시 썸네일(`asset-thumbnail-cache`). 카드가 화면에 들어오면 굽기 줄에 세우고, 차례가 오기
+ * 전에 나가면 뺀다 — 굴려 지나간 카드까지 굽지 않는다. 그릴 수 없으면(파라메트릭이 아니다 · WebGL 이나
+ * IntersectionObserver 가 없다) 주소는 늘 null 이다.
+ */
+function useLocalThumbnail(
+  asset: TwinAsset,
+  wanted: boolean
+): [url: string | null, observe: (element: HTMLElement | null) => void] {
+  const store = localThumbnails();
+  const url = useSyncExternalStore(
+    store.subscribe,
+    () => store.get(asset),
+    () => null
+  );
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  // 그릴 수 없는 에셋(GLB)은 지켜보지도 않는다.
+  const pending = wanted && url === null && localThumbnailKey(asset) !== null;
+
+  useEffect(() => {
+    if (!pending || !element || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    let release: (() => void) | null = null;
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries[entries.length - 1]?.isIntersecting ?? false;
+      if (visible && !release) {
+        release = store.request(asset);
+      } else if (!visible && release) {
+        release();
+        release = null;
+      }
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      release?.();
+    };
+  }, [asset, element, pending, store]);
+
+  return [wanted ? url : null, setElement];
+}
+
+/**
+ * 썸네일. 세 단으로 물러난다:
+ *
+ * 1. host 가 준 주소(구워 둔 그림). 있으면 늘 이것이다
+ * 2. 주소가 없거나 읽지 못한 파라메트릭 에셋은 이 브라우저가 한 번 그린 임시 그림
+ * 3. 그것도 없으면(굽는 중 · 그릴 수 없다 · GLB 에셋) 발자국 비율을 그린 도형
+ *
+ * 카드마다 3D 미리보기를 렌더링하면 수십 개짜리 그리드가 첫 화면부터 멈춘다. 2 는 그것이 아니다 — 보이는 카드만
+ * 한 장씩 구워 `<img>` 로 건다. 구워서 올리는 일은 여전히 host 의 것이고, host 가 나중에 주소를 주면 1 로 돌아간다.
  */
 function AssetPreview({asset}: {asset: TwinAsset}) {
-  // 주소가 깨졌으면 오류로 떨어져 아래 도형으로 되돌아간다 — 무엇인지는 알아볼 수 있다.
   const {assetThumbnailUrl} = useHostFunctions();
-  const thumbnail = assetThumbnailUrl(asset);
-  const [broken, setBroken] = useState(false);
-
-  if (thumbnail && !broken) {
-    return (
-      <span className="flex h-14 w-full items-center justify-center overflow-hidden rounded bg-muted">
-        <img
-          src={thumbnail}
-          alt=""
-          className="h-full w-full object-contain"
-          decoding="async"
-          onError={() => setBroken(true)}
-        />
-      </span>
-    );
-  }
+  const hosted = assetThumbnailUrl(asset);
+  // 읽지 못한 주소를 기억한다(참 · 거짓이 아니라 주소다). 다시 구워 주소가 바뀌면 새 주소로 다시 건다.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  // 그린 그림을 걸지 못했다(CSP 가 blob: 을 막는다). 다시 굽지 않고 도형으로 둔다.
+  const [drawnBroken, setDrawnBroken] = useState(false);
+  const baked = hosted && hosted !== brokenUrl ? hosted : null;
+  const [drawn, observe] = useLocalThumbnail(asset, baked === null && !drawnBroken);
+  const source = baked ?? drawn;
 
   const width = asset.bbox.w ?? 1;
   const depth = asset.bbox.d ?? 1;
   const height = asset.bbox.h ?? 1;
   const longest = Math.max(width, depth, height, 0.1);
   return (
-    <span className="flex h-14 w-full items-center justify-center rounded bg-muted">
-      <span
-        className="rounded-sm bg-primary/25 ring-1 ring-primary/40"
-        style={{
-          width: `${Math.max(8, (width / longest) * 44)}px`,
-          height: `${Math.max(8, (height / longest) * 44)}px`,
-        }}
-      />
+    <span
+      ref={observe}
+      className={cn(
+        'flex h-14 w-full items-center justify-center rounded bg-muted',
+        source && 'overflow-hidden'
+      )}
+    >
+      {source ? (
+        <img
+          src={source}
+          alt=""
+          className="h-full w-full object-contain"
+          decoding="async"
+          // 읽지 못하면 다음 단으로 물러난다 — 도형으로도 무엇인지는 알아볼 수 있다.
+          onError={() => (baked ? setBrokenUrl(baked) : setDrawnBroken(true))}
+        />
+      ) : (
+        <span
+          className="rounded-sm bg-primary/25 ring-1 ring-primary/40"
+          style={{
+            width: `${Math.max(8, (width / longest) * 44)}px`,
+            height: `${Math.max(8, (height / longest) * 44)}px`,
+          }}
+        />
+      )}
     </span>
   );
 }

@@ -324,3 +324,33 @@ test('14 opens a sample set with its models', async ({page}) => {
     page.getByText('씬을 열었습니다: Workshop from a floor plan')
   ).toBeVisible();
 });
+
+test.describe('catalog thumbnails', () => {
+  // 썸네일은 GPU 가 있는 브라우저에서만 굽는다. 이 시험만 그런 브라우저로 둔다(fixtures 의 `fastWebGL`).
+  test.use({fastWebGL: true});
+
+  test('15 draws catalog thumbnails for the cards in view', async ({page}) => {
+    await startEmpty(page);
+    // 데모에는 구워 둔 썸네일이 없다. 파라메트릭 에셋은 이 브라우저가 그려 건다(blob 주소 · CSP `img-src blob:`).
+    const cards = page
+      .locator('aside')
+      .filter({has: page.getByRole('textbox', {name: '에셋 검색'})})
+      .locator('section button');
+    const first = cards.first().locator('img');
+    await expect(first).toHaveAttribute('src', /^blob:/, {timeout: 15_000});
+    await expect
+      .poll(() => first.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBe(256);
+    await expect.poll(() => canvasColors(page, first)).toBeGreaterThan(20);
+
+    // 화면에 들어온 카드만 굽는다. 맨 끝 카드로 건너뛰면 그 카드는 굽고, 한 번도 보이지 않은 가운데 카드는 굽지
+    // 않는다(굽기는 선착순이라, 가운데 카드가 줄에 섰다면 끝 카드보다 먼저 구워졌다).
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(100);
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards.last().locator('img')).toHaveAttribute('src', /^blob:/, {
+      timeout: 15_000,
+    });
+    await expect(cards.nth(Math.floor(count / 2)).locator('img')).toHaveCount(0);
+  });
+});
