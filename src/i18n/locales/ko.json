@@ -37,6 +37,27 @@
     "exitCamera": "카메라 뷰 나가기",
     "lookingThrough": "{{name}} 시점"
   },
+  "viewer": {
+    "alarms": "주의 ({{count}})",
+    "staleList": "끊김 ({{count}})",
+    "issues": {
+      "loadFailed": "기록을 읽지 못했습니다.",
+      "valuesFailed": "값을 읽지 못했습니다.",
+      "stale": "끊긴 채널이 있습니다."
+    },
+    "modes": {
+      "live": "실시간",
+      "recorded": "리플레이",
+      "simulated": "시뮬레이션"
+    },
+    "status": {
+      "idle": "바인딩 없음",
+      "connecting": "불러오는 중…",
+      "ready": "동작 중",
+      "degraded": "일부 값 누락",
+      "error": "읽지 못함"
+    }
+  },
   "category": {
     "conveyor": "컨베이어",
     "storage": "보관",

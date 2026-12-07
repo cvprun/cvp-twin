@@ -1,0 +1,203 @@
+import type {TwinDocument} from '@/lib/twin/document';
+import type {TwinModelImport, TwinModelUploadProgress} from '@/lib/twin/model-import';
+import type {TwinSample} from '@/lib/twin/recording';
+import type {
+  TwinBindingInput,
+  TwinScenarioCreateInput,
+  TwinScenarioUpdateInput,
+} from '@/schemas/twin';
+import type {
+  TwinAsset,
+  TwinBinding,
+  TwinChannelValue,
+  TwinDocumentSaved,
+  TwinModel,
+  TwinRecording,
+  TwinScenario,
+  TwinSceneDetail,
+  TwinScreenImage,
+  TwinScreenImageDeleted,
+  TwinValuesSnapshot,
+  TwinValuesWriteResult,
+} from '@/types/twin';
+
+/**
+ * 디지털 트윈 뷰어 · 씬 편집기의 host 포트(docs/guides/host-port.md). 화면이 host 에서 받는 것은 이것뿐이다. 화면
+ * 코드는 `host/hooks.ts` 의 같은 이름 훅을 부른다.
+ *
+ * `use` 로 시작하는 항목은 React 훅처럼 불린다(렌더마다 같은 순서). host 객체는 모듈 상수로 둔다. 훅을 돌려받는
+ * 항목은 메서드 꼴로 적는다. 메서드의 인자는 양방향으로 맞춰 보므로 앱 훅의 인자 타입이 이 파일의 넓은 타입과
+ * 달라도 묶을 수 있다.
+ */
+
+export interface HostQuery<T> {
+  data: T | undefined;
+  isLoading: boolean;
+}
+
+export interface HostMutation<V, R = unknown> {
+  mutate(vars: V): void;
+  mutateAsync(vars: V): Promise<R>;
+  isPending: boolean;
+}
+
+/** 씬 읽기. 실패와 다시 읽기(저장 충돌 뒤 "다시 불러오기")가 있다. */
+export interface TwinSceneQuery extends HostQuery<TwinSceneDetail> {
+  isError: boolean;
+  error: unknown;
+  refetch(): Promise<{data?: TwinSceneDetail | null}>;
+}
+
+/** 채널 값. `offsetMs` 는 서버 시각 − 이 컴퓨터의 시각(ms)이다(끊김 판정 · 갱신 시각을 서버 시각으로 잰다). */
+export interface TwinValuesData extends TwinValuesSnapshot {
+  offsetMs: number;
+}
+
+export interface TwinValuesQuery extends HostQuery<TwinValuesData> {
+  isError: boolean;
+}
+
+/** 값 쓰기. `null` 은 처음 값으로 되돌린다. */
+export type TwinValuesPatch = Record<string, TwinChannelValue | null>;
+
+/**
+ * 채널 값 쓰는 이. 쓰기를 묶고(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게) 값 읽기에 먼저 반영해 화면이 곧바로
+ * 따라오게 하는 일은 host 의 캐시가 한다. 거절된 키 · 실패는 되돌린다.
+ */
+export interface TwinValuesWriter {
+  write(values: TwinValuesPatch): void;
+  /** 보낼 것이 남았거나 보내는 중이다. */
+  pending: boolean;
+  /** 마지막 쓰기가 실패한 까닭. 다음 쓰기가 성공하면 걷힌다. */
+  error: Error | null;
+  /** 마지막 쓰기에서 거절된 키. */
+  rejected: TwinValuesWriteResult['rejected'];
+  /** 실패 · 거절 표시를 걷는다. */
+  dismiss(): void;
+}
+
+/** 사용자 설정(시간대 · 시각 형식)에 맞춘 시각 표시. */
+export interface TwinDateTimeFormat {
+  formatTime(value: Date | string | number | null | undefined): string;
+  /** `<time dateTime>` 속성용 ISO 문자열. 읽을 수 없으면 빈 문자열. */
+  toISOString(value: Date | string | number | null | undefined): string;
+}
+
+/** 문서 저장의 입력. `expectedVersion` 은 읽은 버전이다(그사이 남이 저장했으면 거절된다). */
+export interface TwinSaveDocumentInput {
+  sceneId: string;
+  expectedVersion: number;
+  document: TwinDocument;
+}
+
+/**
+ * 선택 묶음: 씬 썸네일. 편집기가 저장할 때 캔버스를 찍어 올린다(문서 저장 뒤, 실패는 저장을 막지 않는다). 빼면
+ * 찍지 않는다.
+ */
+export interface TwinThumbnailFeature {
+  /** `dataUrl` 은 `image/webp` 또는 `image/png` 의 data URL 이다. */
+  save(sceneId: string, dataUrl: string): Promise<void>;
+}
+
+/** 모델 가져오기의 입력. 검사(`inspectGlb`)와 발자국 계산은 라이브러리가 끝냈다. */
+export interface TwinImportModelInput extends TwinModelImport {
+  onProgress?: (progress: TwinModelUploadProgress) => void;
+  signal?: AbortSignal;
+}
+
+/** 선택 묶음: 올린 GLB. 빼면 편집기에 모델 탭 · 가져오기가 없다. */
+export interface TwinModelsFeature {
+  useModels(): HostQuery<readonly TwinModel[]>;
+  useImportModel(): HostMutation<TwinImportModelInput, TwinModel>;
+  useUpdateModel(): HostMutation<{modelId: string; name: string}, TwinModel>;
+  /** 씬에 놓인 모델이면 거절한다(`modelInUse` 가 읽는다). 화면이 확인을 받고 `force` 로 다시 부른다. */
+  useDeleteModel(): HostMutation<{modelId: string; force?: boolean}>;
+  /** 삭제 거절이 "씬에 놓여 있다" 이면 그 씬 수. 아니면 null. */
+  modelInUse(error: unknown): {scenes: number} | null;
+}
+
+/** 화면 그림 올리기의 입력. 크기는 라이브러리가 읽었다(`readScreenImageFile`). */
+export interface TwinUploadScreenImageInput {
+  file: Blob;
+  name: string;
+  width: number;
+  height: number;
+}
+
+/** 선택 묶음: 화면(스크린) 노드에 넣는 그림. 빼면 화면 바인딩 · 그림 서랍이 없다. */
+export interface TwinScreenImagesFeature {
+  useScreenImages(): HostQuery<readonly TwinScreenImage[]>;
+  useUploadScreenImage(): HostMutation<TwinUploadScreenImageInput, TwinScreenImage>;
+  /** 결과는 그 그림을 걸었던 씬 수다. */
+  useDeleteScreenImage(): HostMutation<string, TwinScreenImageDeleted>;
+  /** 그림의 주소. `null` 이면 그 화면은 꺼진 채다. */
+  imageUrl(imageId: string): string | null;
+}
+
+/** 선택 묶음: 시나리오(값을 시간에 따라 흘리는 각본). 빼면 뷰어의 시나리오 UI 가 없다. */
+export interface TwinScenariosFeature {
+  useScenarios(sceneId: string): HostQuery<readonly TwinScenario[]>;
+  useCreateScenario(
+    sceneId: string
+  ): HostMutation<TwinScenarioCreateInput, TwinScenario>;
+  useUpdateScenario(
+    sceneId: string
+  ): HostMutation<{scenarioId: string; input: TwinScenarioUpdateInput}, TwinScenario>;
+  useDeleteScenario(sceneId: string): HostMutation<string>;
+}
+
+/**
+ * 선택 묶음: 녹화(라이브 값을 시점마다 적고 되감는다). 빼면 녹화 · 다시 보기 UI 가 없다. 조각(segment)은 번호가
+ * 곧 순서다. 같은 번호를 다시 올려도 안전해야 한다(재시도).
+ */
+export interface TwinRecordingsFeature {
+  useRecordings(sceneId: string): HostQuery<readonly TwinRecording[]>;
+  /** 기록을 시작한다. 인자는 이름이다. */
+  useCreateRecording(sceneId: string): HostMutation<string, TwinRecording>;
+  useDeleteRecording(sceneId: string): HostMutation<string>;
+  putSegment(
+    recordingId: string,
+    index: number,
+    samples: readonly TwinSample[]
+  ): Promise<void>;
+  /** 조각 하나. 없으면(아직 올라오지 않았으면) null 이다. */
+  getSegment(recordingId: string, index: number): Promise<readonly TwinSample[] | null>;
+  /** 기록을 닫는다(끝난 시각을 적는다). */
+  finalize(recordingId: string): Promise<void>;
+}
+
+export interface TwinHost {
+  /** 씬 행 · 문서 · 바인딩. */
+  useScene(sceneId: string): TwinSceneQuery;
+  /** 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다. */
+  useWritable(sceneId: string): boolean;
+  /** 채널 값. 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). */
+  useValues(sceneId: string, options: {enabled: boolean}): TwinValuesQuery;
+  useWriteValues(sceneId: string): TwinValuesWriter;
+  /** 에셋 카탈로그. 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다. */
+  useAssets(): HostQuery<readonly TwinAsset[]>;
+  /** 카탈로그 에셋의 GLB 주소. `null` 이면 빌더로 그리거나 자리 표시다. */
+  assetModelUrl(slug: string): string | null;
+  /** 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다. */
+  assetThumbnailUrl(asset: TwinAsset): string | null;
+  /** 올린 GLB 의 주소. `null` 이면 자리 표시로 그린다. */
+  modelContentUrl(model: {modelId: string; key: string}): string | null;
+  useFormatDateTime(): TwinDateTimeFormat;
+  /** 오류를 사람이 읽을 문구로. */
+  errorText(error: unknown): string;
+  /** 문서 저장. 충돌은 던진다(`saveConflict` 가 읽는다). */
+  useSaveDocument(): HostMutation<TwinSaveDocumentInput, TwinDocumentSaved>;
+  /** 씬의 바인딩을 통째로 바꾼다. */
+  useReplaceBindings(): HostMutation<
+    {sceneId: string; bindings: TwinBindingInput[]},
+    TwinBinding[]
+  >;
+  /** 저장 실패가 "그사이 남이 저장했다" 이면 서버의 지금 버전. 아니면 null. */
+  saveConflict(error: unknown): {version: number} | null;
+  /** 선택 묶음. 없으면 그 기능을 끈다(docs/guides/host-port.md "선택 묶음"). */
+  thumbnail?: TwinThumbnailFeature;
+  models?: TwinModelsFeature;
+  screenImages?: TwinScreenImagesFeature;
+  scenarios?: TwinScenariosFeature;
+  recordings?: TwinRecordingsFeature;
+}

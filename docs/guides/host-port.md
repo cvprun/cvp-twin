@@ -1,0 +1,115 @@
+# host 포트
+
+뷰어(`TwinViewer`)와 씬 편집기(`TwinSceneEditor`)는 데이터를 직접 읽거나 쓰지 않는다. 화면을 그리는 쪽(host)이
+`TwinHost`(`src/host/host.ts`)를 구현해 `TwinHostProvider` 로 준다. 데모 앱의 구현은 `demo/host/` 에 있다.
+
+```tsx
+import {TwinHostProvider, TwinViewer, twinI18n} from '@cvprun/twin';
+import '@cvprun/twin/style.css';
+
+<TwinHostProvider host={HOST}>
+  <TwinViewer sceneId={sceneId} onOpenEditor={openEditor} />
+</TwinHostProvider>;
+```
+
+## 꼴
+
+```ts
+export interface HostQuery<T> {
+  data: T | undefined;
+  isLoading: boolean;
+}
+export interface HostMutation<V, R = unknown> {
+  mutate(vars: V): void;
+  mutateAsync(vars: V): Promise<R>;
+  isPending: boolean;
+}
+```
+
+`use` 로 시작하는 항목은 React 훅처럼 불린다. 화면은 렌더마다 같은 순서로 부르므로 항목 안에서 훅을 써도 된다
+(React Query · `useSyncExternalStore` 등). 그 밖의 항목(주소 · 오류 해석)은 보통 함수다.
+
+## 필수 항목
+
+| 항목                              | 뜻                                                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다                                           |
+| `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                               |
+| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                    |
+| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                   |
+| `useAssets()`                     | 에셋 카탈로그(`TwinAsset[]`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                                     |
+| `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                      |
+| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소. `null` 이면 자리 표시 아이콘이다                                                                                               |
+| `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 같은 모델을 다시 올려 주소가 생기면 캔버스가 다시 그린다                                               |
+| `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                     |
+| `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                   |
+| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version, node_count, updated_at}` 이다. 읽은 버전이 낡았으면 던진다                     |
+| `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                          |
+| `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로) |
+
+- host 객체는 모듈 상수로 둔다. 렌더마다 바뀌면 훅 호출 순서가 보장되지 않는다
+- 질의가 같은 값이면 같은 객체를 돌려준다. 렌더마다 새 배열 · 객체를 돌려주면 그 값에 걸린 effect 가 되풀이된다
+- 값 읽기의 캐시 · 다시 읽기(폴링 · 알림) · 쓰기 묶기(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게)는 host 의 일이다.
+  쓰면 읽기에 먼저 반영해 화면이 곧바로 따라오게 하고, 실패 · 거절된 키는 되돌린다. 값을 스냅숏으로 바꾸고(값 키
+  `nodeId::slot` 의 지도) 끊김을 재는 일은 라이브러리(`useTwinLiveData`)가 한다
+- 주소 · 제목 줄 · 불러오는 중 · 없는 씬 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등)
+
+## 선택 묶음
+
+묶음을 주면 그 기능이 켜지고 빼면 꺼진다. 화면은 `useHostFeatures()` 로 묶음의 있고 없음을 읽어 그 UI 를 그리지
+않는다. 없는 묶음의 훅은 빈 목록 · 거절하는 변경을 돌려준다.
+
+| 묶음            | 항목                                                                                                                                        | 없을 때                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `thumbnail?`    | `save(sceneId, dataUrl)`: 편집기가 저장할 때 찍은 캔버스(data URL). 문서 저장 뒤에 부르고, 실패해도 저장을 막지 않는다                      | 찍지 않는다                            |
+| `models?`       | `useModels()` · `useImportModel()` · `useUpdateModel()`(`{modelId, name}`) · `useDeleteModel()`(`{modelId, force?}`) · `modelInUse(error)`  | 편집기에 모델 탭 · GLB 가져오기가 없다 |
+| `screenImages?` | `useScreenImages()` · `useUploadScreenImage()`(`{file, name, width, height}`) · `useDeleteScreenImage()` · `imageUrl(imageId)`              | 화면 바인딩 · 그림 서랍이 없다         |
+| `scenarios?`    | `useScenarios(sceneId)` · `useCreateScenario(sceneId)` · `useUpdateScenario(sceneId)`(`{scenarioId, input}`) · `useDeleteScenario(sceneId)` | 뷰어에 시나리오 UI 가 없다             |
+| `recordings?`   | `useRecordings(sceneId)` · `useCreateRecording(sceneId)`(이름) · `useDeleteRecording(sceneId)` · `putSegment` · `getSegment` · `finalize`   | 뷰어에 녹화 · 다시 보기 UI 가 없다     |
+
+- **모델 가져오기**: GLB 검사(`inspectGlb`)와 발자국 · 삼각형 수 계산은 라이브러리가 한다. host 는
+  `{file, name, triangleCount, bbox, onProgress?, signal?}` 를 받아 올리고 모델 행을 돌려준다. 모델의 `key` 는 host
+  가 정하는 글자다(라이브러리는 뜻을 모른다)
+- **모델 삭제**: 씬에 놓인 모델이면 거절하고, `modelInUse(error)` 가 `{scenes}`(놓인 씬 수)를 돌려준다. 편집기가
+  확인을 받고 `force: true` 로 다시 부른다
+- **녹화 조각**: `putSegment(recordingId, index, samples)` 는 번호 순서로 온다. 같은 번호를 다시 받아도 안전해야
+  한다(재시도). `getSegment(recordingId, index)` 는 조각이 없으면(아직 올라오지 않았으면) `null` 이다. 뷰어는 `null`
+  을 만나면 거기까지로 되감기를 연다. 조각의 직렬화(JSONL 등)는 host 가 정한다. `@cvprun/twin/core` 의
+  `encodeSegment` · `decodeSegment` 를 써도 된다. `finalize(recordingId)` 는 기록을 닫는다(끝난 시각)
+
+## 가짜 host
+
+시험 · 스토리는 `src/host/fake-host.ts` 의 `createFakeHost(seed?, overrides?)` 를 쓴다. 씬 · 값 · 모델 · 화면 그림
+· 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다(쓰면 읽기에 곧바로 보인다). 선택 묶음은 모두 주고, 묶음을 빼려면
+`overrides` 에 `{recordings: undefined}` 처럼 준다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내
+낸다. `renderWithHost(ui, host)`(`src/host/testing.tsx`)가 Provider 로 감싸 그린다.
+
+## twin.cvp.run 의 훅과의 대응
+
+twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
+
+| 포트                                                | twin.cvp.run                                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                     |
+| `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                   |
+| `useValues` · `useWriteValues`                      | `useTwinValues` · `useWriteTwinValues`(`offsetMs` 를 포함한 꼴이 같다)                                 |
+| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                   |
+| `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로                                                                          |
+| `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                       |
+| `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                         |
+| `thumbnail.save`                                    | `uploadSceneThumbnail(projectId, sceneId, dataUrl)`                                                    |
+| `models`                                            | `useTwinModels` · `useUpdateTwinModel` · `useDeleteTwinModel` · 모델 멀티파트 올리기                   |
+| `screenImages`                                      | `useTwinScreenImages` · `useUploadTwinScreenImage` · `useDeleteTwinScreenImage` · `twinScreenImageUrl` |
+| `scenarios`                                         | `useTwinScenarios` · `useCreateTwinScenario` · `useUpdateTwinScenario` · `useDeleteTwinScenario`       |
+| `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`     |
+| `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                   |
+
+## host 가 갖출 것
+
+| 항목      | 내용                                                                                                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                  |
+| 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                             |
+| CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">` |
+| CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처에 `img-src blob:` · `connect-src blob:` 가 필요하다                                                        |
+| 화면 크기 | 화면은 받은 영역을 채운다. 부모에 높이를 준다                                                                                                                                            |

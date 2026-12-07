@@ -37,6 +37,27 @@
     "exitCamera": "Exit camera view",
     "lookingThrough": "Looking through {{name}}"
   },
+  "viewer": {
+    "alarms": "Attention ({{count}})",
+    "staleList": "Stopped updating ({{count}})",
+    "issues": {
+      "loadFailed": "Could not read the recording",
+      "valuesFailed": "Could not read the values",
+      "stale": "Some channels stopped updating"
+    },
+    "modes": {
+      "live": "Live",
+      "recorded": "Replay",
+      "simulated": "Simulation"
+    },
+    "status": {
+      "idle": "No bindings",
+      "connecting": "Loading…",
+      "ready": "Running",
+      "degraded": "Partial data",
+      "error": "Unavailable"
+    }
+  },
   "category": {
     "conveyor": "Conveyors",
     "storage": "Storage",
