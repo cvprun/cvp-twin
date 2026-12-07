@@ -16,6 +16,16 @@ import {count, num} from '@/lib/twin/parametric/builders/shared';
 export const DUST_MOTES_ID = 'dust-motes';
 
 const GIZMO_R = 0.18;
+/** 알갱이 자리와 반지름(`GIZMO_R` 배). 이전 기즈모(육각 기둥 셋)가 차지하던 상자 안에 든다. */
+const MOTES: readonly (readonly [number, number, number, number])[] = [
+  [0, 1.1, 0, 0.31],
+  [1.6, 2.2, 0.78, 0.39],
+  [-1.39, 2.78, -1, 0.4],
+];
+const GLINTS: readonly (readonly [number, number, number, number])[] = [
+  [0.45, 2.55, -0.28, 0.17],
+  [-0.33, 1.67, 0.66, 0.14],
+];
 
 const dustMotes: ParametricBuilder = {
   id: DUST_MOTES_ID,
@@ -69,16 +79,22 @@ const dustMotes: ParametricBuilder = {
   },
 
   build(params: ParamValues) {
-    // 기즈모 — 알갱이 몇 개를 모아 둔 모양. 실제 먼지는 스테이지가 뿌린다.
+    // 기즈모 — 크기가 다른 알갱이 몇 개가 떠 있는 모양. 반투명 알갱이 셋 사이에 빛을 받아 반짝이는 작은
+    // 알갱이 둘을 섞어 "빛 속의 먼지" 로 읽히게 한다. 실제 먼지는 스테이지가 뿌린다.
     const b = new MeshBuilder().material('glass');
-    for (const [x, y, z] of [
-      [0, GIZMO_R, 0],
-      [GIZMO_R * 1.6, GIZMO_R * 2.2, GIZMO_R * 0.8],
-      [-GIZMO_R * 1.4, GIZMO_R * 3, -GIZMO_R],
-    ] as const) {
-      b.cylinder(GIZMO_R * 0.4, GIZMO_R * 0.4, GIZMO_R * 0.4, {
-        at: [x, y, z],
+    for (const [x, y, z, r] of MOTES) {
+      b.sphere(r * GIZMO_R, {
+        at: [x * GIZMO_R, y * GIZMO_R, z * GIZMO_R],
+        segments: 8,
+        rings: 4,
+      });
+    }
+    b.material('lamp');
+    for (const [x, y, z, r] of GLINTS) {
+      b.sphere(r * GIZMO_R, {
+        at: [x * GIZMO_R, y * GIZMO_R, z * GIZMO_R],
         segments: 6,
+        rings: 4,
       });
     }
 

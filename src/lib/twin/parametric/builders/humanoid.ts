@@ -108,7 +108,10 @@ export function personEyeHeight(stature: number): number {
 
 const EYE_RATIO = 0.93;
 
-/** 자세 하나 — 사지 각도(도). `pitch` 는 앞(+X)으로, `roll` 은 몸 바깥쪽으로. */
+/**
+ * 자세 하나 — 사지 각도(도). `pitch` 는 앞(+X)으로, `roll` 은 몸 쪽으로 — 양수면 늘어뜨린 손이 허벅지 쪽으로
+ * 모인다(`limbDirection` 의 z 성분이 어깨의 반대쪽을 향한다).
+ */
 interface Limbs {
   armL: {upper: number; fore: number; roll: number};
   armR: {upper: number; fore: number; roll: number};
@@ -162,6 +165,10 @@ const TORSO_DEPTH: Record<Physique, number> = {
 
 const DEG = Math.PI / 180;
 
+/** 사지 · 머리 둘레 분할 수. 사람은 씬에 수십 명이 서므로 둘레를 아끼고, 법선을 부드럽게 이어 각을 감춘다. */
+const LIMB_SEGMENTS = 8;
+const HEAD_SEGMENTS = 10;
+
 /**
  * 사지 하나의 축 방향. `mesh.ts` 의 회전 합성(Ry·Rx·Rz)을 y = 0 으로 두고
  * 로컬 -Y(늘어뜨린 방향)에 적용한 결과다. 여기서 따로 계산하는 이유는, 다음 마디의
@@ -178,6 +185,18 @@ function limbDirection(pitchDeg: number, rollDeg: number): Vec3 {
   ];
 }
 
+/** 벡터에 회전을 건다. `mesh.ts` 와 같은 Ry·Rx·Rz 순서다 — 손의 엄지처럼 마디 좌표계에 붙는 파트의 자리를 구한다. */
+function turn(v: Vec3, r: Rotation): Vec3 {
+  const [cx, sx] = [Math.cos(r.x ?? 0), Math.sin(r.x ?? 0)];
+  const [cy, sy] = [Math.cos(r.y ?? 0), Math.sin(r.y ?? 0)];
+  const [cz, sz] = [Math.cos(r.z ?? 0), Math.sin(r.z ?? 0)];
+  const x1 = cz * v[0] - sz * v[1];
+  const y1 = sz * v[0] + cz * v[1];
+  const y2 = cx * y1 - sx * v[2];
+  const z2 = sx * y1 + cx * v[2];
+  return [cy * x1 + sy * z2, y2, -sy * x1 + cy * z2];
+}
+
 function add(a: Vec3, b: Vec3, scale = 1): Vec3 {
   return [a[0] + b[0] * scale, a[1] + b[1] * scale, a[2] + b[2] * scale];
 }
@@ -188,29 +207,152 @@ interface Segment {
   rotation: Rotation;
 }
 
+/** 마디 단면 — `[반지름, 뿌리에서 마디 쪽으로 간 거리]`(m). 음수 거리는 관절 너머로 덮이는 둥근 머리다. */
+type LimbProfile = readonly (readonly [number, number])[];
+
 /**
- * 원기둥 마디 하나를 `pivot` 에서 늘어뜨린다. 뿌리 쪽이 굵고 끝이 가는 원뿔대라
- * 팔·다리가 파이프로 읽히지 않는다. 다음 마디를 이을 끝점을 돌려준다.
+ * 마디 하나를 `pivot` 에서 늘어뜨린다. 회전체라 근육의 불룩함(허벅지 · 종아리 · 아래팔)이 단면에 들어가고, 양 끝을
+ * 둥글게 닫아 관절을 접어도 마디 사이에 틈이 벌어지지 않는다 — 무릎 · 팔꿈치에 따로 구를 넣는 것보다 싸다.
+ * 다음 마디를 이을 끝점을 돌려준다.
  */
 function limb(
   mesh: MeshBuilder,
   pivot: Vec3,
   length: number,
-  radiusRoot: number,
-  radiusTip: number,
+  profile: LimbProfile,
   pitchDeg: number,
   rollDeg: number,
   material: MaterialKey
 ): Segment {
   const dir = limbDirection(pitchDeg, rollDeg);
   const rotation: Rotation = {x: rollDeg * DEG, z: pitchDeg * DEG};
-  // 원기둥의 로컬 +Y 가 뿌리 쪽이므로 radiusTop 이 뿌리 굵기다.
-  mesh.material(material).cylinder(radiusRoot, radiusTip, length, {
-    at: add(pivot, dir, length / 2),
-    rotation,
-    segments: 12,
-  });
+  mesh.material(material).lathe(
+    // 회전체는 단면이 아래에서 위로 갈 때 바깥을 보는 면을 만든다. 마디는 뿌리에서 끝으로(로컬 -Y) 적었으니
+    // 뒤집어 넘긴다 — 그대로 넘기면 면이 안을 봐 팔다리가 속이 빈 껍데기로 보인다.
+    profile.map(([r, along]) => [r, -along] as const).reverse(),
+    {at: pivot, rotation, segments: LIMB_SEGMENTS}
+  );
   return {end: add(pivot, dir, length), dir, rotation};
+}
+
+/**
+ * 몸통 꼴. 몸통의 가로 단면은 양 끝이 둥근 납작한 타원(경기장꼴)이라, 좌우에 세운 회전체 둘과 그 사이를 메우는
+ * 옆모습 압출 하나로 만든다 — 상자는 판자로, 원기둥 하나는 깡통으로 읽힌다. 회전체 둘은 위로 갈수록 바깥으로
+ * 기울어(`tilt`) 허리는 좁고 가슴 · 어깨는 넓으며, 꼭대기의 둥근 머리가 그대로 어깨의 둥근 선이 된다.
+ */
+interface TorsoShape {
+  /** `[반지름, y]` — 허리(아래)에서 목(위)까지. 반지름이 곧 앞뒤 반두께다. 마지막 점은 반지름 0(어깨 꼭대기). */
+  profile: readonly (readonly [number, number])[];
+  /** 기준 높이(허리)에서 좌우 회전체 축의 z. */
+  axisZ: number;
+  /** 회전체 축의 기울기(rad). 위로 갈수록 바깥으로 벌어진다. */
+  tilt: number;
+  baseY: number;
+}
+
+function torsoShape(
+  H: number,
+  shoulderHalf: number,
+  hipHalf: number,
+  depth: number
+): TorsoShape {
+  const R = depth / 2;
+  const baseY = 0.53 * H;
+  const chestY = 0.74 * H;
+  // 허리 폭은 엉덩이보다 조금 좁게, 가슴 폭은 어깨 너비에 맞춘다. 둘을 회전체 축의 위치 차이로 낸다.
+  const waistHalf = Math.min(hipHalf * 0.9, shoulderHalf * 0.78);
+  const waistZ = waistHalf - R * 0.8;
+  const chestZ = shoulderHalf - R;
+  // 반지름 표는 볼록해야 한다(사이를 메우는 압출이 볼록 단면만 받는다) — 허리 → 가슴의 기울기가 위로 갈수록 준다.
+  const profile: [number, number][] = [
+    [R * 0.8, baseY],
+    [R, 0.72 * H],
+    [R * 0.98, 0.79 * H],
+    [R * 0.8, 0.83 * H],
+    [R * 0.45, 0.852 * H],
+    [0, 0.862 * H],
+  ];
+  return {
+    profile,
+    axisZ: waistZ,
+    tilt: Math.atan2(chestZ - waistZ, chestY - baseY),
+    baseY,
+  };
+}
+
+/**
+ * 위에서 본 경기장꼴(양 끝이 반원인 납작한 고리) 단면 — `[x, z]`, 반원의 중심이 z = ±`half`. X 로 90° 눕혀 압출하면
+ * 허리띠가 된다(로컬 y → 월드 z).
+ */
+function stadium(half: number, radius: number): [number, number][] {
+  const points: [number, number][] = [];
+  for (const [center, from] of [
+    [half, 0],
+    [-half, Math.PI],
+  ] as const) {
+    for (let k = 0; k <= 4; k++) {
+      const angle = from + (k / 4) * Math.PI;
+      points.push([radius * Math.cos(angle), center + radius * Math.sin(angle)]);
+    }
+  }
+  return points;
+}
+
+/** 꼴의 `y` 높이 반지름(직선 보간). */
+function torsoRadiusAt(shape: TorsoShape, y: number): number {
+  const {profile} = shape;
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [r0, y0] = profile[i];
+    const [r1, y1] = profile[i + 1];
+    if (y <= y1 || i === profile.length - 2) {
+      const t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
+      return r0 + (r1 - r0) * t;
+    }
+  }
+  return profile[0][0];
+}
+
+/**
+ * 몸통을 `y0`~`y1` 사이로 잘라 그린다. `grow` 만큼 부풀리면 조끼 · 반사띠처럼 몸통을 감싸는 겹이 된다. 잘린 끝은
+ * 막지 않는다 — 위아래는 다른 겹(골반 · 목 · 조끼)에 덮인다.
+ */
+function torsoSection(
+  mesh: MeshBuilder,
+  shape: TorsoShape,
+  y0: number,
+  y1: number,
+  grow: number,
+  material: MaterialKey
+): void {
+  const points: [number, number][] = [
+    [torsoRadiusAt(shape, y0), y0],
+    ...shape.profile.filter(([, y]) => y > y0 + 1e-6 && y < y1 - 1e-6),
+    [torsoRadiusAt(shape, y1), y1],
+  ].map(([r, y]) => (r > 1e-9 ? [r + grow, y] : [0, y + grow]));
+  const cos = Math.cos(shape.tilt);
+  for (const side of [1, -1]) {
+    // 축을 기울이면 높이가 cos 만큼 줄어드니, 단면 높이를 미리 늘려 어깨 꼭대기가 제 높이에 오게 한다.
+    mesh.lathe(
+      points.map(([r, y]) => [r, (y - shape.baseY) / cos] as const),
+      {
+        at: [0, shape.baseY, side * shape.axisZ],
+        rotation: {x: side * shape.tilt},
+        segments: LIMB_SEGMENTS,
+        material,
+      }
+    );
+  }
+  // 가운데 — 옆모습(앞뒤 반두께)을 Z 로 압출해 두 회전체 사이를 메운다. 앞(+X) 아래 → 위, 뒤 위 → 아래로 돌면
+  // 반시계다.
+  const outline: [number, number][] = [
+    ...[...points].reverse().map(([r, y]) => [-r, y] as [number, number]),
+    ...points.map(([r, y]) => [r, y] as [number, number]),
+  ].filter((p, i, all) => {
+    // 어깨 꼭대기(반지름 0)는 앞뒤가 만나는 한 점이라 두 번 들어간다. 길이 0 인 변은 법선을 못 가진다.
+    const prev = all[(i + all.length - 1) % all.length];
+    return p[0] !== prev[0] || p[1] !== prev[1];
+  });
+  mesh.extrude(outline, shape.axisZ * 2, {material});
 }
 
 /**
@@ -237,6 +379,7 @@ export function buildHumanoid(
   const hipY = 0.5 * H;
   const shoulderY = 0.82 * H;
   const neckTop = 0.87 * H;
+  const torso = torsoShape(H, shoulderW / 2, hipW / 2, torsoD);
 
   // ── 다리. 엉덩이 관절에서 허벅지 → 정강이 → 신발. 발바닥이 y = 0 에 앉도록
   // 마디 길이를 잡았다(엉덩이 0.5H − 0.235H − 0.22H = 0.045H = 신발 높이).
@@ -244,187 +387,344 @@ export function buildHumanoid(
   const shankLen = 0.22 * H;
   const shoeH = 0.045 * H;
   const legZ = hipW / 2 - 0.05 * H;
-  for (const [side, angles] of [
+  // 허벅지는 엉덩이에서 굵고 무릎으로 가늘어진다. 정강이는 위쪽 1/4 에 종아리가 불룩하고, 끝은 바짓단처럼
+  // 살짝 벌어져 신발 목을 덮는다(끝은 신발 속이라 막지 않는다).
+  const thighProfile: LimbProfile = [
+    [0, -0.03 * H],
+    [0.05 * H, -0.01 * H],
+    [0.053 * H, 0.07 * H],
+    [0.037 * H, thighLen],
+    [0.024 * H, thighLen + 0.016 * H],
+    [0, thighLen + 0.022 * H],
+  ];
+  const shankProfile: LimbProfile = [
+    [0, -0.016 * H],
+    [0.034 * H, -0.006 * H],
+    [0.041 * H, 0.05 * H],
+    [0.03 * H, 0.17 * H],
+    [0.032 * H, shankLen],
+  ];
+  const feet: Vec3[] = [];
+  for (const [sideSign, angles] of [
     [-1, pose.legL],
     [1, pose.legR],
   ] as const) {
-    const hip: Vec3 = [0, hipY, side * legZ];
-    const thigh = limb(
-      mesh,
-      hip,
-      thighLen,
-      0.052 * H,
-      0.042 * H,
-      angles.thigh,
-      0,
-      outfit.legs
-    );
+    const hip: Vec3 = [0, hipY, sideSign * legZ];
+    const thigh = limb(mesh, hip, thighLen, thighProfile, angles.thigh, 0, outfit.legs);
     const shank = limb(
       mesh,
       thigh.end,
       shankLen,
-      0.042 * H,
-      0.034 * H,
+      shankProfile,
       angles.shank,
       0,
       outfit.legs
     );
-    // 신발은 수평으로 둔다. 다리를 돌려도 발끝을 바닥과 나란히 두는 편이 걷는
-    // 사람으로 읽힌다 — 발까지 따라 돌리면 발레처럼 보인다.
-    mesh.material('rubber').box(0.15 * H, shoeH, 0.065 * H, {
-      at: [shank.end[0] + 0.03 * H, shank.end[1] - shoeH / 2, shank.end[2]],
+    feet.push(shank.end);
+  }
+  // 골반. 바지 색으로 그려 상의와 하의 경계가 허리에 생긴다.
+  const pelvisD = torsoD * 0.84;
+  mesh.bevelBox(pelvisD, 0.09 * H, hipW, {
+    at: [0, hipY + 0.012 * H, 0],
+    bevel: 0.024 * H,
+  });
+
+  // ── 신발 · 허리띠 · 머리카락(검정 무리).
+  // 신발은 옆모습(뒤꿈치 · 발등 · 둥근 앞코)을 압출한다. 수평으로 두어, 다리를 돌려도 발바닥이 바닥과 나란하다 —
+  // 발까지 따라 돌리면 발레처럼 보인다. 앞코가 +X 라 위에서 봐도 어느 쪽이 앞인지 읽힌다.
+  mesh.material('rubber');
+  // `[x(H 배), y(신발 높이 배)]` — 발목(정강이 끝)이 원점, 발바닥이 -1.
+  const shoe: [number, number][] = [
+    [-0.045, -1],
+    [0.098, -1],
+    [0.105, -0.73],
+    [0.09, -0.33],
+    [0.04, 0],
+    [0, 0.13],
+    [-0.035, 0.13],
+    [-0.047, -0.33],
+  ];
+  for (const foot of feet) {
+    mesh.extrude(
+      shoe.map(([x, y]) => [x * H, y * shoeH] as [number, number]),
+      0.062 * H,
+      {at: foot}
+    );
+  }
+  // 허리띠 — 허리와 골반이 만나는 이음매를 두르는 납작한 고리. 단면은 몸통과 같은 경기장꼴이라 모서리가 튀지 않는다.
+  const beltY = 0.556 * H;
+  const beltH = (outfit.toolBelt ? 0.032 : 0.022) * H;
+  const beltR = Math.max(
+    torsoRadiusAt(torso, beltY) + 0.004 * H,
+    pelvisD / 2 + 0.003 * H
+  );
+  const beltA = Math.max(torso.axisZ, hipW / 2 + 0.003 * H - beltR);
+  mesh.extrude(stadium(beltA, beltR), beltH, {
+    at: [0, beltY, 0],
+    rotation: {x: Math.PI / 2},
+  });
+  if (outfit.toolBelt) {
+    // 공구 벨트 — 양 허리의 파우치와 오른쪽 뒤의 망치 고리. 정비하는 사람으로 읽히는 소품이다.
+    for (const sideSign of [1, -1]) {
+      mesh.box(0.05 * H, 0.075 * H, 0.03 * H, {
+        at: [torsoD * 0.12, hipY + 0.005 * H, sideSign * (hipW / 2 + 0.019 * H)],
+      });
+    }
+    mesh.box(0.03 * H, 0.05 * H, 0.03 * H, {
+      at: [-torsoD * 0.32, hipY + 0.015 * H, hipW / 2 + 0.012 * H],
     });
   }
 
-  // ── 몸통. 가슴은 어깨 너비, 배는 엉덩이 너비로 갈라 실루엣에 허리를 만든다.
-  const chestH = 0.17 * H;
-  const bellyH = shoulderY - hipY - chestH;
-  const chestY = shoulderY - chestH / 2;
-  const bellyY = hipY + bellyH / 2;
-  mesh.material(outfit.torso);
-  mesh.box(torsoD, chestH, shoulderW, {at: [0, chestY, 0]});
-  mesh.box(torsoD * 0.92, bellyH + 0.01 * H, (shoulderW + hipW) / 2, {
-    at: [0, bellyY + 0.005 * H, 0],
-  });
-  // 엉덩이. 바지 색으로 그려 상의와 하의 경계가 허리에 생긴다.
-  mesh
-    .material(outfit.legs)
-    .box(torsoD * 0.9, 0.08 * H, hipW, {at: [0, hipY + 0.02 * H, 0]});
+  // ── 몸통. 허리에서 넓어져 가슴에서 가장 넓고, 어깨에서 목으로 비스듬히 내려앉는다.
+  // 조끼를 입으면 조끼 아래로 보이는 허리 토막만 그린다 — 덮인 겹은 정점만 먹는다.
+  const vestBottom = 0.585 * H;
+  const torsoTop = torso.profile[torso.profile.length - 1][1];
+  torsoSection(
+    mesh,
+    torso,
+    torso.baseY,
+    vest ? vestBottom + 0.01 * H : torsoTop,
+    0,
+    outfit.torso
+  );
 
-  // ── 팔. 어깨 관절은 몸통 옆에 약간 붙여 둔다.
+  // ── 팔. 어깨 관절은 몸통 옆에 약간 붙여 둔다. 어깨 머리(삼각근)는 구로 덮는다.
   const upperLen = 0.19 * H;
   const foreLen = 0.16 * H;
   const armR = 0.033 * H;
   const shoulderZ = shoulderW / 2 + armR * 0.6;
+  const upperProfile: LimbProfile = [
+    [0.034 * H, -0.012 * H],
+    [0.036 * H, 0],
+    [0.029 * H, upperLen - 0.01 * H],
+    [0.022 * H, upperLen + 0.012 * H],
+    [0, upperLen + 0.018 * H],
+  ];
+  const foreProfile: LimbProfile = [
+    [0, -0.022 * H],
+    [0.024 * H, -0.012 * H],
+    [0.029 * H, 0.035 * H],
+    [0.021 * H, foreLen],
+    [0, foreLen + 0.004 * H],
+  ];
   const hands: Segment[] = [];
-  for (const [side, angles] of [
+  for (const [sideSign, angles] of [
     [-1, pose.armL],
     [1, pose.armR],
   ] as const) {
-    const shoulder: Vec3 = [0, shoulderY - 0.02 * H, side * shoulderZ];
-    // 어깨 관절. 몸통과 위팔 사이의 틈을 덮는다.
-    mesh.material(outfit.sleeves).cylinder(armR * 1.15, armR * 1.15, armR * 1.6, {
-      at: shoulder,
-      rotation: {x: Math.PI / 2},
-      segments: 10,
-    });
+    const shoulder: Vec3 = [0, shoulderY - 0.02 * H, sideSign * shoulderZ];
     const upper = limb(
       mesh,
       shoulder,
       upperLen,
-      armR,
-      armR * 0.85,
+      upperProfile,
       angles.upper,
-      side * angles.roll,
+      sideSign * angles.roll,
       outfit.sleeves
     );
     const fore = limb(
       mesh,
       upper.end,
       foreLen,
-      armR * 0.85,
-      armR * 0.7,
+      foreProfile,
       angles.fore,
-      side * angles.roll,
+      sideSign * angles.roll,
       outfit.sleeves
     );
     hands.push(fore);
+    // 어깨 머리(삼각근). 팔을 어느 쪽으로 들어도 몸통 어깨선과 위팔 사이를 둥글게 잇는다.
+    mesh.sphere(0.037 * H, {
+      at: [0, shoulder[1], sideSign * (shoulderZ - 0.004 * H)],
+      segments: LIMB_SEGMENTS,
+      rings: 5,
+    });
   }
-  // 손은 살색이라 팔과 갈라 한 그룹으로 그린다.
+
+  // ── 살갗 — 손 · 목 · 머리 · 코 · 귀. 같은 재질이라 한 그룹으로 그린다.
+  // 손바닥은 몸 쪽(Z)을 보고, 엄지는 앞(+X)에 붙는다. 마디 좌표계를 따르므로 작업 자세에서는 손바닥끼리 마주 본다.
   mesh.material('skin');
   for (const hand of hands) {
-    mesh.box(0.035 * H, 0.08 * H, 0.045 * H, {
-      at: add(hand.end, hand.dir, 0.035 * H),
+    mesh.bevelBox(0.046 * H, 0.072 * H, 0.026 * H, {
+      at: add(hand.end, hand.dir, 0.042 * H),
+      rotation: hand.rotation,
+      bevel: 0.009 * H,
+    });
+    mesh.box(0.014 * H, 0.034 * H, 0.016 * H, {
+      at: add(hand.end, turn([0.024 * H, -0.024 * H, 0], hand.rotation)),
       rotation: hand.rotation,
     });
   }
-
-  // ── 목·머리. 머리는 모서리를 깎은 상자를 Z 로 압출한 것이다 — 원기둥은 깡통,
-  // 상자는 로봇으로 읽힌다. 눈높이(0.93H)가 머리 중심에 오도록 높이를 잡았다.
-  mesh.cylinder(0.03 * H, 0.032 * H, neckTop - shoulderY + 0.02 * H, {
-    at: [0, (shoulderY + neckTop) / 2, 0],
-    segments: 10,
+  mesh.cylinder(0.026 * H, 0.029 * H, 0.07 * H, {
+    at: [0, 0.855 * H, 0],
+    segments: LIMB_SEGMENTS,
+    caps: false,
   });
-  const headH = 0.13 * H;
-  const headD = 0.11 * H;
-  const headW = 0.095 * H;
-  const headY = neckTop + headH / 2;
-  const c = 0.028 * H;
-  const hx = headD / 2;
-  const hy = headH / 2;
+  // 머리. 턱이 좁고 정수리가 둥근 달걀꼴 회전체를 조금 앞으로 내어, 뒤통수 · 목덜미 쪽이 머리카락 · 안전모에
+  // 덮이고 얼굴이 앞(+X)에 선다. 정수리가 정확히 키(1.0H)에 닿는다 — 키 파라미터가 곧 신장이다.
+  const chin = neckTop - 0.004 * H;
+  const faceX = 0.004 * H;
+  mesh.lathe(
+    [
+      [0, chin],
+      [0.03 * H, chin + 0.006 * H],
+      [0.045 * H, chin + 0.03 * H],
+      [0.05 * H, chin + 0.07 * H],
+      [0.046 * H, chin + 0.105 * H],
+      [0.03 * H, chin + 0.126 * H],
+      [0, 0.998 * H],
+    ],
+    {at: [faceX, 0, 0], segments: HEAD_SEGMENTS}
+  );
+  // 코 — 얼굴 가운데의 쐐기. 머리 방향을 가장 싸게 말해 주는 파트다.
   mesh.extrude(
     [
-      [-hx + c, -hy],
-      [hx - c, -hy],
-      [hx, -hy + c],
-      [hx, hy - c],
-      [hx - c, hy],
-      [-hx + c, hy],
-      [-hx, hy - c],
-      [-hx, -hy + c],
+      [0.046 * H, 0.9 * H],
+      [0.064 * H, 0.905 * H],
+      [0.047 * H, 0.928 * H],
     ],
-    headW,
-    {at: [0, headY, 0]}
+    0.016 * H
   );
+  for (const sideSign of [1, -1]) {
+    mesh.box(0.018 * H, 0.03 * H, 0.012 * H, {
+      at: [-0.002 * H, 0.92 * H, sideSign * 0.049 * H],
+    });
+  }
 
-  // ── 머리 위. 안전모가 있으면 머리카락을 그리지 않는다 — 모자 속은 안 보인다.
-  const crown = neckTop + headH;
+  // ── 눈 · 머리카락. 안전모가 있으면 머리카락을 그리지 않는다 — 모자 속은 안 보인다.
+  mesh.material('rubber');
+  for (const sideSign of [1, -1]) {
+    mesh.box(0.006 * H, 0.008 * H, 0.011 * H, {
+      at: [0.0485 * H, 0.932 * H, sideSign * 0.018 * H],
+    });
+  }
+  if (!helmet) {
+    // 정수리를 덮는 둥근 모자꼴을 뒤로 물려, 앞은 이마 위에서 멈추고 뒤 · 옆은 귀 위까지 내려온다.
+    mesh.lathe(
+      [
+        [0.054 * H, 0.948 * H],
+        [0.056 * H, 0.962 * H],
+        [0.049 * H, 0.984 * H],
+        [0.03 * H, 0.997 * H],
+        [0, H],
+      ],
+      {at: [-0.009 * H, 0, 0], segments: HEAD_SEGMENTS}
+    );
+    mesh.bevelBox(0.024 * H, 0.036 * H, 0.07 * H, {
+      at: [-0.037 * H, 0.934 * H, 0],
+      bevel: 0.009 * H,
+    });
+  }
+
+  // ── 안전모. 둥근 갓 + 둘레 챙 + 앞챙. 앞챙이 얼굴 쪽으로만 길게 나와, 위에서 봐도 어느 쪽이 앞인지 읽힌다.
   if (helmet) {
-    // 안전모. 머리보다 조금 큰 원뿔대 + 챙. 정면(+X)에 짧은 앞챙을 더 붙여 어느
-    // 쪽이 얼굴인지 위에서 봐도 읽히게 한다.
     mesh.material(outfit.helmet);
-    mesh.cylinder(0.05 * H, 0.078 * H, 0.06 * H, {
-      at: [0, crown - 0.005 * H + 0.03 * H, 0],
-      segments: 14,
-    });
-    mesh.cylinder(0.088 * H, 0.088 * H, 0.008 * H, {
-      at: [0, crown - 0.006 * H, 0],
-      segments: 14,
-    });
-    mesh.box(0.045 * H, 0.008 * H, 0.09 * H, {at: [0.095 * H, crown - 0.006 * H, 0]});
-  } else {
-    mesh.material('rubber').box(headD * 0.95, headH * 0.32, headW * 1.04, {
-      at: [-0.008 * H, crown - headH * 0.16, 0],
-    });
+    const base = 0.952 * H;
+    const cx = -0.006 * H;
+    mesh.lathe(
+      [
+        [0.06 * H, base - 0.002 * H],
+        [0.061 * H, base + 0.018 * H],
+        [0.056 * H, base + 0.044 * H],
+        [0.044 * H, base + 0.066 * H],
+        [0.024 * H, base + 0.08 * H],
+        [0, base + 0.085 * H],
+      ],
+      {at: [cx, 0, 0], segments: 12}
+    );
+    // 둘레 챙 — 쐐기 단면을 반시계로 돌아 닫은 고리. 바깥으로 갈수록 얇게 처진다.
+    mesh.lathe(
+      [
+        [0.058 * H, base - 0.004 * H],
+        [0.073 * H, base - 0.009 * H],
+        [0.06 * H, base + 0.004 * H],
+        [0.058 * H, base - 0.004 * H],
+      ],
+      {at: [cx, 0, 0], segments: 12}
+    );
+    // 앞챙. 위에서 본 반달꼴을 눕혀 압출한다(로컬 y → 월드 z).
+    mesh.extrude(
+      [
+        [0.03 * H, -0.062 * H],
+        [0.075 * H, -0.054 * H],
+        [0.106 * H, -0.034 * H],
+        [0.12 * H, 0],
+        [0.106 * H, 0.034 * H],
+        [0.075 * H, 0.054 * H],
+        [0.03 * H, 0.062 * H],
+      ],
+      0.006 * H,
+      {at: [0, base - 0.007 * H, 0], rotation: {x: Math.PI / 2}}
+    );
   }
 
-  // ── 안전 조끼. 가슴 앞뒤에 얇게 덧대고, 반사 띠는 금속색으로 한 줄.
+  // ── 안전 조끼. 몸통을 감싸는 겹으로 허리 위부터 어깨까지 덮고, 앞은 V 자로 트여 셔츠가 보인다. 반사띠는
+  // 허리를 두 줄로 두르고 앞뒤로 어깨를 향해 두 줄씩 올라간다 — 형광 조끼의 실물 배치다.
   if (vest) {
-    const vestH = chestH * 0.95;
-    const vestW = shoulderW * 0.92;
-    mesh.material(outfit.vest);
-    for (const x of [torsoD / 2 + 0.006 * H, -torsoD / 2 - 0.006 * H]) {
-      mesh.box(0.012 * H, vestH, vestW, {at: [x, chestY, 0]});
+    const vestGrow = 0.008 * H;
+    torsoSection(mesh, torso, vestBottom, torsoTop, vestGrow, outfit.vest);
+    // 앞섶의 V 트임. 어깨에서 목으로 눕는 앞면을 따라 뒤로 젖혀 붙인다(로컬 y 가 앞면의 기울기를 따른다).
+    // 앞면은 위로 갈수록 꺾여 눕는다. 한 평면으로 붙이므로 꺾이는 곳(0.83H) 아래에서 멈춰야 면 안으로 묻히지
+    // 않는다 — 그 위는 목둘레를 감싼 조끼 깃이다.
+    const vTip = 0.795 * H;
+    const vTop = 0.83 * H;
+    const tipX = torsoRadiusAt(torso, vTip) + vestGrow;
+    const topX = torsoRadiusAt(torso, vTop) + vestGrow;
+    const lean = Math.atan2(tipX - topX, vTop - vTip);
+    const vLength = Math.hypot(tipX - topX, vTop - vTip);
+    mesh.extrude(
+      [
+        [0, 0],
+        [0.034 * H, vLength],
+        [-0.034 * H, vLength],
+      ],
+      0.003 * H,
+      {
+        at: [tipX + 0.0015 * H, vTip, 0],
+        rotation: {y: Math.PI / 2, x: -lean},
+        material: outfit.torso,
+      }
+    );
+    mesh.material('paint');
+    const stripe = 0.018 * H;
+    for (const y of [0.615 * H, 0.675 * H]) {
+      torsoSection(
+        mesh,
+        torso,
+        y - stripe / 2,
+        y + stripe / 2,
+        vestGrow + 0.003 * H,
+        'paint'
+      );
     }
-    // 어깨 위를 넘어가는 띠. 앞뒤 판을 잇는다.
-    for (const z of [vestW * 0.3, -vestW * 0.3]) {
-      mesh.box(torsoD + 0.024 * H, 0.012 * H, 0.05 * H, {
-        at: [0, shoulderY + 0.002 * H, z],
-      });
-    }
-    mesh.material('metal');
-    for (const x of [torsoD / 2 + 0.013 * H, -torsoD / 2 - 0.013 * H]) {
-      mesh.box(0.004 * H, 0.02 * H, vestW * 0.95, {at: [x, chestY - 0.02 * H, 0]});
+    // 세로 띠 — 가슴 앞뒤로 두 줄씩. 몸통 앞면의 불룩함을 따라 아래 · 위 끝을 잇는다.
+    const riseBottom = 0.675 * H + stripe / 2;
+    const riseTop = 0.79 * H;
+    const x0 = torsoRadiusAt(torso, riseBottom) + vestGrow + 0.002 * H;
+    const x1 = torsoRadiusAt(torso, riseTop) + vestGrow + 0.002 * H;
+    const riseLength = Math.hypot(x1 - x0, riseTop - riseBottom);
+    for (const face of [1, -1]) {
+      for (const z of [0.048 * H, -0.048 * H]) {
+        mesh.box(0.005 * H, riseLength, stripe, {
+          at: [(face * (x0 + x1)) / 2, (riseBottom + riseTop) / 2, z],
+          rotation: {z: Math.atan2(-face * (x1 - x0), riseTop - riseBottom)},
+        });
+      }
     }
   }
 
-  // ── 공구 벨트. 허리를 두르는 띠와 오른쪽 앞의 파우치.
-  if (outfit.toolBelt) {
-    mesh.material('rubber');
-    mesh.box(torsoD * 0.95 + 0.012 * H, 0.03 * H, hipW + 0.012 * H, {
-      at: [0, hipY + 0.045 * H, 0],
-    });
-    mesh.box(0.05 * H, 0.08 * H, 0.07 * H, {
-      at: [torsoD / 2 + 0.015 * H, hipY - 0.01 * H, hipW * 0.3],
-    });
-  }
-
-  // ── 손에 든 것. 태블릿은 왼손 끝에 아래팔 방향으로 얹는다.
+  // ── 손에 든 것. 태블릿은 왼손 끝에 아래팔 방향으로 쥔다 — 파란 범퍼 케이스와 앞(+X)을 보는 검은 화면.
   if (outfit.handheld === 'tablet') {
     const hand = hands[0];
-    mesh.material('accent').box(0.012 * H, 0.14 * H, 0.1 * H, {
-      at: add(hand.end, hand.dir, 0.05 * H),
+    const at = add(hand.end, hand.dir, 0.05 * H);
+    mesh.box(0.012 * H, 0.14 * H, 0.1 * H, {
+      at,
       rotation: hand.rotation,
+      material: 'accent',
+    });
+    mesh.box(0.002 * H, 0.122 * H, 0.084 * H, {
+      at: add(at, turn([0.0065 * H, 0, 0], hand.rotation)),
+      rotation: hand.rotation,
+      material: 'screen',
     });
   }
 }

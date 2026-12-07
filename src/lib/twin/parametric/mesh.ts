@@ -458,6 +458,338 @@ export class MeshBuilder {
     return this;
   }
 
+  /**
+   * 세 점의 삼각형 하나. 감김 방향은 **법선을 보고 맞춘다** — 법선 쪽에서 반시계가 되게 뒤집는다. 손으로 순서를 맞추는
+   * 일이 모서리 깎기 · 회전체에서 실수가 가장 잦은 곳이라, 법선만 옳으면 앞면이 밖을 보게 둔다.
+   */
+  private triangle(
+    a: readonly number[],
+    b: readonly number[],
+    c: readonly number[],
+    na: readonly number[],
+    nb: readonly number[] = na,
+    nc: readonly number[] = na
+  ): void {
+    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cross = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const facing =
+      cross[0] * (na[0] + nb[0] + nc[0]) +
+      cross[1] * (na[1] + nb[1] + nc[1]) +
+      cross[2] * (na[2] + nb[2] + nc[2]);
+    if (facing < 0) {
+      this.vertex(a, na);
+      this.vertex(c, nc);
+      this.vertex(b, nb);
+    } else {
+      this.vertex(a, na);
+      this.vertex(b, nb);
+      this.vertex(c, nc);
+    }
+  }
+
+  /**
+   * 모서리를 깎은 상자. `at` 이 중심이고 `bevel` 이 깎는 폭(m)이다.
+   *
+   * 실물의 판금 · 주물은 모서리가 둥글어 빛이 모서리에서 한 줄 맺힌다. 날 선 상자만으로 쌓으면 그 선이 없어 설비가
+   * 종이 모형처럼 읽힌다. 깎은 면의 정점은 이웃한 큰 면의 법선을 받아, 한 단만 깎아도 둥근 모서리처럼 빛이
+   * 번진다. 정점은 132개로 상자(36개)의 네 배 가량이니 큰 덮개 · 몸체에 쓰고 볼트 · 가는 부재에는 `box` 를 쓴다.
+   */
+  bevelBox(
+    width: number,
+    height: number,
+    depth: number,
+    options: PartOptions & {bevel?: number} = {}
+  ): this {
+    const {at = [0, 0, 0] as Vec3, rotation} = options;
+    const half = [width / 2, height / 2, depth / 2];
+    const limit = Math.min(half[0], half[1], half[2]);
+    const bevel = Math.min(Math.max(0, options.bevel ?? limit * 0.12), limit * 0.95);
+    if (bevel <= 1e-5) {
+      return this.box(width, height, depth, options);
+    }
+    const m = rotationMatrix(rotation);
+    const place = (p: readonly number[]) => {
+      const q = apply(m, p[0], p[1], p[2]);
+      return [q[0] + at[0], q[1] + at[1], q[2] + at[2]];
+    };
+    const dir = (n: readonly number[]) => {
+      const length = Math.hypot(n[0], n[1], n[2]) || 1;
+      return apply(m, n[0] / length, n[1] / length, n[2] / length);
+    };
+    const inner = half.map(h => h - bevel);
+    const axisNormal = (axis: number, sign: number) => {
+      const n = [0, 0, 0];
+      n[axis] = sign;
+      return dir(n);
+    };
+
+    this.withMaterial(options.material, () => {
+      // 큰 면 여섯.
+      for (let axis = 0; axis < 3; axis++) {
+        const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+        for (const sign of [1, -1]) {
+          const corner = (su: number, sv: number) => {
+            const p = [0, 0, 0];
+            p[axis] = sign * half[axis];
+            p[u] = su * inner[u];
+            p[v] = sv * inner[v];
+            return place(p);
+          };
+          const n = axisNormal(axis, sign);
+          const [p0, p1, p2, p3] = [
+            corner(-1, -1),
+            corner(1, -1),
+            corner(1, 1),
+            corner(-1, 1),
+          ];
+          this.triangle(p0, p1, p2, n);
+          this.triangle(p0, p2, p3, n);
+        }
+      }
+      // 모서리 띠 열둘. 띠의 양 가장자리는 이웃 큰 면의 법선을 받는다.
+      for (let along = 0; along < 3; along++) {
+        const [a, b] = [(along + 1) % 3, (along + 2) % 3];
+        for (const sa of [1, -1]) {
+          for (const sb of [1, -1]) {
+            const point = (end: number, onA: boolean) => {
+              const p = [0, 0, 0];
+              p[along] = end * inner[along];
+              p[a] = sa * (onA ? half[a] : inner[a]);
+              p[b] = sb * (onA ? inner[b] : half[b]);
+              return place(p);
+            };
+            const na = axisNormal(a, sa);
+            const nb = axisNormal(b, sb);
+            const [a0, a1, b0, b1] = [
+              point(-1, true),
+              point(1, true),
+              point(-1, false),
+              point(1, false),
+            ];
+            this.triangle(a0, a1, b1, na, na, nb);
+            this.triangle(a0, b1, b0, na, nb, nb);
+          }
+        }
+      }
+      // 꼭짓점 세모 여덟.
+      for (const sx of [1, -1]) {
+        for (const sy of [1, -1]) {
+          for (const sz of [1, -1]) {
+            const s = [sx, sy, sz];
+            const tip = (axis: number) => {
+              const p = s.map((sign, k) => sign * (k === axis ? half[k] : inner[k]));
+              return place(p);
+            };
+            this.triangle(
+              tip(0),
+              tip(1),
+              tip(2),
+              axisNormal(0, sx),
+              axisNormal(1, sy),
+              axisNormal(2, sz)
+            );
+          }
+        }
+      }
+    });
+    return this;
+  }
+
+  /**
+   * 회전체. `profile` 은 `[반지름, 높이]` 점들이고 Y 축을 돌아 감긴다(`at` 이 축의 원점). 탱크의 접시 머리 · 노즐 ·
+   * 모터 하우징 · 손잡이처럼 원기둥 몇 개로는 단이 지는 것들을 한 번에 만든다.
+   *
+   * 둘레 방향은 늘 부드럽게, 단면 방향은 `crease`(도)보다 덜 꺾인 곳만 부드럽게 잇는다 — 접시 머리는 매끈하게,
+   * 플랜지의 턱은 날 서게 남는다. 반지름 0 인 점은 축 위의 꼭짓점(막힌 끝)이다.
+   *
+   * 단면은 **아래에서 위로** 잇는다(진행 방향의 오른쪽이 바깥이다). 거꾸로 이으면 법선이 안을 보아 파트가 속이 빈
+   * 껍질로 그려진다 — 내림차순으로 만든 단면은 뒤집어서 넘긴다.
+   */
+  lathe(
+    profile: readonly (readonly [number, number])[],
+    options: PartOptions & {segments?: number; crease?: number} = {}
+  ): this {
+    if (profile.length < 2) {
+      return this;
+    }
+    const {at = [0, 0, 0] as Vec3, rotation, segments = 20} = options;
+    const crease = Math.cos(((options.crease ?? 40) * Math.PI) / 180);
+    const m = rotationMatrix(rotation);
+
+    // 단면 선분마다 (dr, dy) 의 바깥 법선. 길이 0 인 선분은 건너뛴다.
+    const spans: {i: number; nr: number; ny: number}[] = [];
+    for (let i = 0; i < profile.length - 1; i++) {
+      const dr = profile[i + 1][0] - profile[i][0];
+      const dy = profile[i + 1][1] - profile[i][1];
+      const length = Math.hypot(dr, dy);
+      if (length < 1e-9) {
+        continue;
+      }
+      // 위로 올라가며 바깥(+r)을 보는 법선은 (dy, -dr). 단면이 아래로 내려가면 부호가 뒤집혀 안을 본다 — 그래서
+      // 감김은 `triangle` 이 법선에 맞춘다.
+      spans.push({i, nr: dy / length, ny: -dr / length});
+    }
+
+    // 꺾임이 작으면 이웃 선분과 법선을 나눈다.
+    const endNormal = (k: number, end: 0 | 1): [number, number] => {
+      const span = spans[k];
+      const neighbor = spans[end === 0 ? k - 1 : k + 1];
+      const joined =
+        neighbor &&
+        (end === 0 ? neighbor.i + 1 === span.i : span.i + 1 === neighbor.i) &&
+        span.nr * neighbor.nr + span.ny * neighbor.ny >= crease;
+      if (!joined) {
+        return [span.nr, span.ny];
+      }
+      const [r, y] = [span.nr + neighbor.nr, span.ny + neighbor.ny];
+      const length = Math.hypot(r, y) || 1;
+      return [r / length, y / length];
+    };
+
+    const place = (r: number, y: number, angle: number) => {
+      const p = apply(m, Math.cos(angle) * r, y, Math.sin(angle) * r);
+      return [p[0] + at[0], p[1] + at[1], p[2] + at[2]];
+    };
+    const normal = (nr: number, ny: number, angle: number) =>
+      apply(m, Math.cos(angle) * nr, ny, Math.sin(angle) * nr);
+
+    this.withMaterial(options.material, () => {
+      spans.forEach((span, k) => {
+        const [r0, y0] = profile[span.i];
+        const [r1, y1] = profile[span.i + 1];
+        const n0 = endNormal(k, 0);
+        const n1 = endNormal(k, 1);
+        for (let s = 0; s < segments; s++) {
+          const a0 = (s / segments) * Math.PI * 2;
+          const a1 = ((s + 1) / segments) * Math.PI * 2;
+          const p00 = place(r0, y0, a0);
+          const p01 = place(r0, y0, a1);
+          const p10 = place(r1, y1, a0);
+          const p11 = place(r1, y1, a1);
+          const q00 = normal(n0[0], n0[1], a0);
+          const q01 = normal(n0[0], n0[1], a1);
+          const q10 = normal(n1[0], n1[1], a0);
+          const q11 = normal(n1[0], n1[1], a1);
+          if (r0 > 1e-9) {
+            this.triangle(p00, p01, p11, q00, q01, q11);
+          }
+          if (r1 > 1e-9) {
+            this.triangle(p00, p11, p10, q00, q11, q10);
+          }
+        }
+      });
+    });
+    return this;
+  }
+
+  /** 구. `at` 이 중심이다. 손잡이 머리 · 관절 덮개 · 경광등 갓에 쓴다. */
+  sphere(
+    radius: number,
+    options: PartOptions & {segments?: number; rings?: number} = {}
+  ): this {
+    const rings = Math.max(3, options.rings ?? 10);
+    const profile: [number, number][] = [];
+    for (let i = 0; i <= rings; i++) {
+      const t = -Math.PI / 2 + (i / rings) * Math.PI;
+      profile.push([Math.cos(t) * radius, Math.sin(t) * radius]);
+    }
+    profile[0] = [0, -radius];
+    profile[rings] = [0, radius];
+    return this.lathe(profile, {
+      ...options,
+      segments: options.segments ?? 16,
+      crease: 90,
+    });
+  }
+
+  /**
+   * 도넛(토러스). XZ 평면에 눕고 Y 축을 돈다(`at` 이 중심). 핸드휠 · 타이어 · 호스 고리 · 케이블 감개처럼 둥근
+   * 고리를 만든다. `arc`(도)를 주면 그만큼만 돈다(엘보).
+   */
+  torus(
+    radius: number,
+    tube: number,
+    options: PartOptions & {segments?: number; tubeSegments?: number; arc?: number} = {}
+  ): this {
+    const {at = [0, 0, 0] as Vec3, rotation} = options;
+    const segments = Math.max(3, options.segments ?? 24);
+    const sides = Math.max(3, options.tubeSegments ?? 10);
+    const sweep = ((options.arc ?? 360) * Math.PI) / 180;
+    const m = rotationMatrix(rotation);
+    const point = (u: number, v: number) => {
+      const [cu, su, cv, sv] = [Math.cos(u), Math.sin(u), Math.cos(v), Math.sin(v)];
+      const r = radius + tube * cv;
+      const p = apply(m, cu * r, tube * sv, su * r);
+      return {
+        p: [p[0] + at[0], p[1] + at[1], p[2] + at[2]],
+        n: apply(m, cu * cv, sv, su * cv),
+      };
+    };
+    this.withMaterial(options.material, () => {
+      for (let i = 0; i < segments; i++) {
+        const u0 = (i / segments) * sweep;
+        const u1 = ((i + 1) / segments) * sweep;
+        for (let j = 0; j < sides; j++) {
+          const v0 = (j / sides) * Math.PI * 2;
+          const v1 = ((j + 1) / sides) * Math.PI * 2;
+          const [a, b, c, d] = [
+            point(u0, v0),
+            point(u1, v0),
+            point(u1, v1),
+            point(u0, v1),
+          ];
+          this.triangle(a.p, b.p, c.p, a.n, b.n, c.n);
+          this.triangle(a.p, c.p, d.p, a.n, c.n, d.n);
+        }
+      }
+    });
+    return this;
+  }
+
+  /**
+   * 두 점을 잇는 원기둥(파이프 · 봉 · 실린더 로드 · 사선 브레이스). 회전을 손으로 구하지 않아도 된다.
+   * `radiusEnd` 를 주면 `to` 쪽 반지름이 달라진다(원뿔대).
+   */
+  cylinderBetween(
+    from: Vec3,
+    to: Vec3,
+    radius: number,
+    options: Omit<PartOptions, 'at' | 'rotation'> & {
+      segments?: number;
+      caps?: boolean;
+      radiusEnd?: number;
+    } = {}
+  ): this {
+    const placed = between(from, to);
+    if (!placed) {
+      return this;
+    }
+    return this.cylinder(options.radiusEnd ?? radius, radius, placed.length, {
+      ...options,
+      at: placed.at,
+      rotation: placed.rotation,
+    });
+  }
+
+  /** 두 점을 잇는 각재(사각 단면). 트러스 · 브레이스 · 손잡이 봉에 쓴다. `depth` 를 생략하면 정사각 단면이다. */
+  beam(
+    from: Vec3,
+    to: Vec3,
+    width: number,
+    options: Omit<PartOptions, 'at' | 'rotation'> & {depth?: number} = {}
+  ): this {
+    const placed = between(from, to);
+    if (!placed) {
+      return this;
+    }
+    return this.box(width, placed.length, options.depth ?? width, {
+      material: options.material,
+      at: placed.at,
+      rotation: placed.rotation,
+    });
+  }
+
   /** 기준점을 둔다. 같은 이름이면 마지막 것이 남는다. */
   anchor(name: string, at: Vec3, forward: Vec3): this {
     const length = Math.hypot(forward[0], forward[1], forward[2]) || 1;
@@ -487,6 +819,30 @@ export class MeshBuilder {
     }
     return out;
   }
+}
+
+/**
+ * Y 축을 `from → to` 로 돌리는 회전과 중점 · 길이. 길이가 0 이면 null 이다.
+ *
+ * 회전 순서가 Ry·Rx·Rz 라 z 를 0 으로 두면 Y 축은 `(sin y · sin x, cos x, cos y · sin x)` 로 간다 — x 로 눕히고 y 로
+ * 방위를 돌리면 된다.
+ */
+export function between(
+  from: Vec3,
+  to: Vec3
+): {at: Vec3; rotation: Rotation; length: number} | null {
+  const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const length = Math.hypot(d[0], d[1], d[2]);
+  if (!(length > 1e-9)) {
+    return null;
+  }
+  const tilt = Math.acos(Math.min(1, Math.max(-1, d[1] / length)));
+  const heading = Math.hypot(d[0], d[2]) > 1e-9 ? Math.atan2(d[0], d[2]) : 0;
+  return {
+    at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2],
+    rotation: {x: tilt, y: heading},
+    length,
+  };
 }
 
 /** 축 정렬 경계 상자. 카탈로그의 `bbox` 와 에디터 스냅이 같은 값을 쓴다. */

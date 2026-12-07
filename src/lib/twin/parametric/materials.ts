@@ -27,6 +27,14 @@ export const MATERIAL_COLORS: Record<MaterialKey, string> = {
   lamp: '#fef3c7',
   foliage: '#3f6f3a',
   paint: '#e5e7eb',
+  steel: '#3b4554',
+  chrome: '#dfe5ec',
+  housing: '#c9ced2',
+  safety: '#ea6a1a',
+  signal: '#d42a2a',
+  wood: '#b48a58',
+  concrete: '#9c9fa1',
+  led: '#22c55e',
 };
 
 /** 재질별 거칠기·금속성. 산업 설비가 플라스틱처럼 보이지 않게 하는 최소값이다. */
@@ -49,4 +57,30 @@ export const MATERIAL_SURFACE: Record<
   lamp: {metalness: 0.0, roughness: 0.6},
   foliage: {metalness: 0.0, roughness: 1.0},
   paint: {metalness: 0.0, roughness: 0.8},
+  steel: {metalness: 0.6, roughness: 0.45},
+  chrome: {metalness: 1.0, roughness: 0.16},
+  // 분체 도장 판금. 금속성을 낮게 두어야 밝은 회색이 은색 금속이 아니라 칠한 면으로 읽힌다.
+  housing: {metalness: 0.1, roughness: 0.42},
+  safety: {metalness: 0.2, roughness: 0.48},
+  signal: {metalness: 0.1, roughness: 0.4},
+  wood: {metalness: 0.0, roughness: 0.85},
+  concrete: {metalness: 0.0, roughness: 0.95},
+  led: {metalness: 0.0, roughness: 0.4},
+};
+
+/**
+ * 스스로 빛나는 재질과 세기. 상태색(알람의 붉은 기운)은 이 재질들을 덮지 않는다 — 알람마다 실내 조명과 표시등이
+ * 꺼졌다 켜지면 무엇이 알람인지 읽히지 않는다.
+ */
+export const MATERIAL_EMISSIVE: Partial<Record<MaterialKey, number>> = {
+  lamp: 1.2,
+  led: 1.4,
+};
+
+/**
+ * 비쳐 보이는 재질과 불투명도. 창 · 캐빈 유리가 불투명한 하늘색 판이면 벽처럼 읽혀, 운전석 · 감시실 안이 보이지
+ * 않는다.
+ */
+export const MATERIAL_OPACITY: Partial<Record<MaterialKey, number>> = {
+  glass: 0.45,
 };

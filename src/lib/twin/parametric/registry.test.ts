@@ -42,6 +42,14 @@ const MATERIALS = new Set([
   'lamp',
   'foliage',
   'paint',
+  'steel',
+  'chrome',
+  'housing',
+  'safety',
+  'signal',
+  'wood',
+  'concrete',
+  'led',
 ]);
 
 /** 파라미터 정의의 극단값 조합. 상한·하한에서 지오메트리에 이상이 생기는지 본다. */

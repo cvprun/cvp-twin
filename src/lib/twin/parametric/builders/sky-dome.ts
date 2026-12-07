@@ -17,6 +17,10 @@ import {bool, num, pick} from '@/lib/twin/parametric/builders/shared';
  * **태양 방향 기즈모** — 구 하나와 화살대다. 하늘은 셰이더고 그림자는 광원이라
  * 정점으로 표현할 수 없지만, 에디터에서 "빛이 어디서 오는가" 가 보이지 않으면
  * 슬라이더 두 개를 눈 감고 조작하는 셈이 된다. 기즈모는 뷰어·몰입에서 숨는다.
+ *
+ * 기즈모는 받침 위 기둥에서 태양 쪽으로 뻗은 팔, 팔 끝의 빛나는 태양 구슬과 고리, 그리고
+ * 태양 아래 바닥 점까지 떨어지는 점선과 그 점을 잇는 바닥 방위선이다 — 위에서 보면 방위가,
+ * 옆에서 보면 고도가 읽힌다.
  */
 export const SKY_DOME_ID = 'sky-dome';
 
@@ -32,6 +36,7 @@ export const SKY_PRESET_OPTIONS = [
 const GIZMO_BASE = 2.2;
 /** 태양 구슬까지의 팔 길이(m). */
 const GIZMO_ARM = 1.6;
+/** 태양 표시의 바깥 반지름(고리 끝까지). */
 const GIZMO_SUN_R = 0.22;
 const GIZMO_ROD = 0.05;
 
@@ -86,7 +91,7 @@ const skyDome: ParametricBuilder = {
     const sunAzimuth = num(params.sunAzimuth, 135);
     const b = new MeshBuilder();
 
-    // 기즈모. 밑동에서 태양 방향으로 뻗은 팔 끝에 구슬이 앉는다 — 슬라이더를 움직이면
+    // 기즈모. 밑동에서 태양 방향으로 뻗은 팔 끝에 태양 구슬이 앉는다 — 슬라이더를 움직이면
     // 구슬이 돌고, 그 반대쪽으로 그림자가 진다.
     const dir = sunDirection(sunElevation, sunAzimuth);
     const tip: Vec3 = [
@@ -94,36 +99,44 @@ const skyDome: ParametricBuilder = {
       GIZMO_BASE + dir[1] * GIZMO_ARM,
       dir[2] * GIZMO_ARM,
     ];
+    const pivot: Vec3 = [0, GIZMO_BASE, 0];
 
-    // 밑동 기둥.
-    b.material('metal').cylinder(GIZMO_ROD, GIZMO_ROD, GIZMO_BASE, {
-      at: [0, GIZMO_BASE / 2, 0],
+    // 받침 · 기둥. 받침 반지름은 이전의 기둥 굵기에서 크게 벗어나지 않는다 — 기즈모의 경계도
+    // 에디터 선택 상자가 기대는 값이다.
+    b.material('steel').cylinder(0.075, 0.08, 0.03, {at: [0, 0.015, 0], segments: 10});
+    b.material('metal').cylinder(GIZMO_ROD * 0.7, GIZMO_ROD, GIZMO_BASE - 0.03, {
+      at: [0, 0.03 + (GIZMO_BASE - 0.03) / 2, 0],
       segments: 8,
+      caps: false,
     });
-    // 팔은 밑동과 구슬 사이를 잇는 가는 상자다. 회전 순서는 빌더 규약(Ry·Rx·Rz)이라
-    // 방위를 먼저 주고 고도를 얹으면 +Z 로 뻗은 막대가 태양 쪽을 가리킨다.
-    const armLength = Math.hypot(tip[0], tip[1] - GIZMO_BASE, tip[2]);
-    const armRotation = {
-      x: -Math.asin((tip[1] - GIZMO_BASE) / Math.max(armLength, 1e-6)),
-      y: Math.atan2(tip[0], tip[2]),
-    };
-    b.material('accent').box(GIZMO_ROD, GIZMO_ROD, armLength, {
-      at: [tip[0] / 2, (GIZMO_BASE + tip[1]) / 2, tip[2] / 2],
-      rotation: armRotation,
-    });
-    // 태양 표시는 원뿔 둘을 맞붙인 마름모다. `MeshBuilder` 에 구가 없고, 이 크기에서
-    // 마름모와 구는 실루엣이 같다.
-    b.material('warning')
-      .cylinder(0, GIZMO_SUN_R, GIZMO_SUN_R, {
-        at: [tip[0], tip[1] + GIZMO_SUN_R / 2, tip[2]],
-        segments: 10,
-        caps: false,
-      })
-      .cylinder(GIZMO_SUN_R, 0, GIZMO_SUN_R, {
-        at: [tip[0], tip[1] - GIZMO_SUN_R / 2, tip[2]],
-        segments: 10,
+    // 고도 읽기 — 태양에서 바닥으로 떨어지는 점선. 팔의 기울기만으로는 30° 와 45° 가 잘
+    // 구별되지 않지만, 바닥 점과 수직선이 있으면 높이와 거리가 한눈에 비교된다.
+    const dashes = 5;
+    const drop = tip[1] - GIZMO_SUN_R;
+    for (let i = 0; i < dashes; i++) {
+      const y0 = (drop * (i + 0.2)) / dashes;
+      const y1 = (drop * (i + 0.7)) / dashes;
+      b.cylinderBetween([tip[0], y0, tip[2]], [tip[0], y1, tip[2]], 0.008, {
+        segments: 4,
         caps: false,
       });
+    }
+
+    // 팔과 바닥의 방위선 — 같은 색이라 "팔이 가리키는 방향 = 바닥 선의 방향" 으로 읽힌다.
+    b.material('accent');
+    b.cylinderBetween(pivot, tip, GIZMO_ROD * 0.45, {segments: 8, caps: false});
+    b.cylinder(GIZMO_ROD * 0.75, GIZMO_ROD * 0.75, 0.05, {at: pivot, segments: 8});
+    b.beam([0, 0.004, 0], [tip[0], 0.004, tip[2]], 0.025, {depth: 0.006});
+    b.cylinder(0.05, 0.05, 0.006, {at: [tip[0], 0.004, tip[2]], segments: 10});
+
+    // 태양 — 스스로 빛나는 구슬과 수평 고리. 고리는 구슬 반지름 안쪽 높이라 맨 위 점은 늘
+    // 구슬 꼭대기다(태양 위치를 읽는 시험이 거기 기댄다).
+    b.material('lamp').sphere(GIZMO_SUN_R * 0.72, {at: tip, segments: 10, rings: 6});
+    b.material('warning').torus(GIZMO_SUN_R * 0.9, GIZMO_SUN_R * 0.09, {
+      at: tip,
+      segments: 16,
+      tubeSegments: 4,
+    });
 
     return b
       .environment({

@@ -17,10 +17,10 @@ describe('floor-markings', () => {
     expect(new Set(sizes).size).toBe(4);
   });
 
-  it('흰색은 도료, 노랑·빨강은 경고 재질을 쓴다', () => {
+  it('흰색은 도료, 노랑은 경고, 빨강은 신호 적색 재질을 쓴다', () => {
     expect(materialOrder(build({color: 'white'}))).toEqual(['paint']);
     expect(materialOrder(build({color: 'yellow'}))).toEqual(['warning']);
-    expect(materialOrder(build({color: 'red'}))).toEqual(['warning']);
+    expect(materialOrder(build({color: 'red'}))).toEqual(['signal']);
   });
 
   // 바닥(`ground-plane`)이 y = −0.01 에 깔린다. 도색이 그보다 낮거나 두꺼우면

@@ -20,8 +20,11 @@ import {
   defaultParams,
   getParametricBuilder,
 } from '@/lib/twin/parametric';
-import {materialOrder, toBufferGeometry} from '@/lib/twin/parametric/geometry';
-import {MATERIAL_COLORS, MATERIAL_SURFACE} from '@/lib/twin/parametric/materials';
+import {
+  materialOrder,
+  parametricMaterial,
+  toBufferGeometry,
+} from '@/lib/twin/parametric/geometry';
 import type {TwinAsset, TwinAssetBBox, TwinAssetThumbnailStatus} from '@/types/twin';
 
 import type * as TThree from 'three';
@@ -237,14 +240,7 @@ export async function createThumbnailSession(
         return null;
       }
       const geometry = toBufferGeometry(THREE, mesh);
-      const materials = materialOrder(mesh).map(key => {
-        const surface = MATERIAL_SURFACE[key];
-        return new THREE.MeshStandardMaterial({
-          color: MATERIAL_COLORS[key],
-          metalness: surface.metalness,
-          roughness: surface.roughness,
-        });
-      });
+      const materials = materialOrder(mesh).map(key => parametricMaterial(THREE, key));
       return new THREE.Mesh(geometry, materials);
     }
 

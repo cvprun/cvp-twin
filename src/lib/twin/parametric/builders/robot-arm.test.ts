@@ -5,6 +5,13 @@ import {meshBounds} from '@/lib/twin/parametric/mesh';
 
 import robotArm from '@/lib/twin/parametric/builders/robot-arm';
 
+/**
+ * 관절 극단 스윕은 메시를 수백 번 짓는다. 주물 외형(모서리 깎은 상자 · 회전체)으로
+ * 정점이 늘어 병렬 시험 부하에서는 기본 5 초를 넘길 수 있다 — 단언은 그대로 두고
+ * 시간 한도만 늘린다.
+ */
+const SWEEP_TIMEOUT = 30_000;
+
 describe('robot-arm', () => {
   it('여섯 관절 전부를 joint 채널로 선언한다', () => {
     const names = (robotArm.anim ?? []).map(channel => channel.name);
@@ -33,35 +40,39 @@ describe('robot-arm', () => {
   // 바닥 리밋 2단(J3 접기 + 손목 굽힘 접기)의 실측 검증. 관절 극단 조합을
   // 스윕해도 최저점이 바닥 아래로 내려가면 안 된다. j1 은 Y 축 선회라 높이에
   // 영향이 없고, j6 은 도구 축 롤이라 마찬가지다.
-  it('관절 극단 조합에서도 바닥을 뚫지 않는다', () => {
-    for (const reach of [1.4, 3.5]) {
-      for (const j2 of [-90, -45, 0, 45, 90]) {
-        for (const j3 of [-160, -80, 0, 80, 160]) {
-          for (const j4 of [-180, -90, 0, 90]) {
-            for (const j5 of [-120, -60, 0, 60, 120]) {
-              const bounds = meshBounds(
-                robotArm.build({
-                  reach,
-                  baseRadius: 0.28,
-                  j1: 0,
-                  j2,
-                  j3,
-                  j4,
-                  j5,
-                  j6: 0,
-                  tool: 'gripper',
-                })
-              );
-              expect(
-                bounds.min[1],
-                `reach=${reach} j2=${j2} j3=${j3} j4=${j4} j5=${j5}`
-              ).toBeGreaterThan(-0.05);
+  it(
+    '관절 극단 조합에서도 바닥을 뚫지 않는다',
+    () => {
+      for (const reach of [1.4, 3.5]) {
+        for (const j2 of [-90, -45, 0, 45, 90]) {
+          for (const j3 of [-160, -80, 0, 80, 160]) {
+            for (const j4 of [-180, -90, 0, 90]) {
+              for (const j5 of [-120, -60, 0, 60, 120]) {
+                const bounds = meshBounds(
+                  robotArm.build({
+                    reach,
+                    baseRadius: 0.28,
+                    j1: 0,
+                    j2,
+                    j3,
+                    j4,
+                    j5,
+                    j6: 0,
+                    tool: 'gripper',
+                  })
+                );
+                expect(
+                  bounds.min[1],
+                  `reach=${reach} j2=${j2} j3=${j3} j4=${j4} j5=${j5}`
+                ).toBeGreaterThan(-0.05);
+              }
             }
           }
         }
       }
-    }
-  });
+    },
+    SWEEP_TIMEOUT
+  );
 
   // 곧게 편 자세(모든 관절 0)에서 팔 끝이 어깨 오프셋 + 링크 합 = reach 근방에
   // 닿아야 한다. 링크 비율을 고치다 합이 1 에서 어긋나면 여기서 잡힌다.

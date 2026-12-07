@@ -45,6 +45,8 @@ export interface ScreenPanelOptions {
   housingDepth?: number;
   bezelMaterial?: MaterialKey;
   housingMaterial?: MaterialKey;
+  /** 베젤 아랫단의 전원 표시등과 명판. 기본은 켠다. */
+  badge?: boolean;
 }
 
 /** 베젤 두께(m). 화면 상자(0.02)보다 두꺼워 화면이 베젤 안에 앉은 것으로 읽힌다. */
@@ -75,6 +77,10 @@ export function panelRotation(options: ScreenPanelOptions): {x: number; y: numbe
 /**
  * 베젤 + 하우징 + 화면. 화면 앞면은 로컬 z = +0.01 (상자 두께의 절반), 베젤 앞면은
  * z = 0 — 화면이 베젤보다 1 cm 앞이라 비스듬히 봐도 유리가 프레임에 묻히지 않는다.
+ *
+ * 베젤과 하우징은 모서리를 깎아 빛이 테두리에 한 줄 맺히게 한다 — 날 선 상자 둘이면 화면이 종이 판으로 읽힌다.
+ * 하우징 뒷면 위쪽에 통풍 슬릿을, 베젤 아랫단에 전원 표시등과 명판을 둔다. 실물 디스플레이에 늘 있는 것들이라
+ * 뒤에서 봐도 앞에서 봐도 "켜지는 물건" 으로 읽힌다.
  */
 export function screenPanel(mesh: MeshBuilder, options: ScreenPanelOptions): void {
   const {
@@ -84,19 +90,50 @@ export function screenPanel(mesh: MeshBuilder, options: ScreenPanelOptions): voi
     housingDepth = 0.06,
     bezelMaterial = 'rubber',
     housingMaterial = 'frame',
+    badge = true,
   } = options;
   const rotation = panelRotation(options);
 
-  mesh.box(width + bezel * 2, height + bezel * 2, BEZEL_DEPTH, {
+  mesh.bevelBox(width + bezel * 2, height + bezel * 2, BEZEL_DEPTH, {
     at: panelPlace(options, [0, 0, -BEZEL_DEPTH / 2]),
     rotation,
+    // 깎는 폭은 베젤 폭의 절반까지 — 넘으면 둥근 모서리가 화면 가장자리를 먹는다.
+    bevel: Math.min(bezel * 0.5, 0.012),
     material: bezelMaterial,
   });
   if (housingDepth > 0) {
-    mesh.box(width * 0.92, height * 0.92, housingDepth, {
+    const housingW = width * 0.92;
+    const housingH = height * 0.92;
+    mesh.bevelBox(housingW, housingH, housingDepth, {
       at: panelPlace(options, [0, 0, -BEZEL_DEPTH - housingDepth / 2]),
       rotation,
+      bevel: Math.min(housingDepth * 0.4, 0.03),
       material: housingMaterial,
+    });
+    // 통풍 슬릿 — 뒷면 위쪽에 가로 세 줄. 뒷면에서 1 mm 띄워 같은 평면에 겹치지 않게 한다.
+    const backZ = -BEZEL_DEPTH - housingDepth - 0.001;
+    const slitW = Math.min(housingW * 0.55, 1.2);
+    for (let i = 0; i < 3; i++) {
+      const y = housingH / 2 - Math.min(0.08, housingH * 0.12) - i * 0.022;
+      mesh.box(slitW, 0.008, 0.002, {
+        at: panelPlace(options, [0, y, backZ]),
+        rotation,
+        material: 'rubber',
+      });
+    }
+  }
+  if (badge) {
+    // 전원 표시등(오른쪽 아래)과 명판(가운데 아래). 베젤 앞면에서 살짝 튀어나온다.
+    const y = -height / 2 - bezel / 2;
+    mesh.box(Math.min(0.01, bezel * 0.4), Math.min(0.005, bezel * 0.25), 0.003, {
+      at: panelPlace(options, [width / 2 - 0.03, y, 0.0015]),
+      rotation,
+      material: 'led',
+    });
+    mesh.box(Math.min(0.08, width * 0.12), Math.min(0.01, bezel * 0.4), 0.002, {
+      at: panelPlace(options, [0, y, 0.001]),
+      rotation,
+      material: 'metal',
     });
   }
   mesh.screen(width, height, {

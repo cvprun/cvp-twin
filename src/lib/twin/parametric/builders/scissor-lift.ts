@@ -78,78 +78,133 @@ const scissorLift: ParametricBuilder = {
     const linkT = 0.05;
     const linkW = 0.1;
     const railZ = width / 2 - 0.12;
+    const hl = length / 2;
+    const hw = width / 2;
 
     const mesh = new MeshBuilder();
 
-    // 베이스 프레임.
-    mesh.material('frame');
-    mesh.box(length, baseH, width, {at: [0, baseH / 2, 0]});
-    mesh.material('metal');
-    for (const sx of [1, -1]) {
-      mesh.box(0.1, 0.03, width * 0.9, {
-        at: [sx * (length / 2 - 0.08), 0.015, 0],
+    // 베이스 프레임 — 속이 빈 ㄷ 형강 테두리. 통짜 상자로 두면 링크가 판 위에 얹힌 장난감처럼 보인다. 앞뒤를 잇는
+    // 가로대 둘과 링크 롤러가 구르는 레일이 안에 보인다.
+    const chan = Math.min(0.1, width * 0.1);
+    mesh.material('steel');
+    for (const sz of [1, -1]) {
+      mesh.bevelBox(length, baseH, chan, {
+        at: [0, baseH / 2, sz * (hw - chan / 2)],
+        bevel: 0.01,
       });
     }
+    for (const sx of [1, -1]) {
+      mesh.box(chan, baseH * 0.8, width - chan * 2, {
+        at: [sx * (hl - chan / 2), baseH * 0.4, 0],
+      });
+    }
+    mesh.box(length - chan * 2, 0.03, width - chan * 2, {at: [0, 0.015, 0]});
+    for (const z of [railZ, -railZ]) {
+      mesh.box(length * 0.9, 0.02, 0.07, {at: [0, baseH - 0.01, z], material: 'metal'});
+    }
+    // 유압 동력 장치 — 베이스 한쪽 끝, 링크가 내려와도 닿지 않는 가운데에 작은 함과 모터.
+    const packW = Math.min(0.3, width * 0.3);
+    mesh.box(Math.min(0.22, length * 0.12), baseH * 0.6, packW, {
+      at: [-hl + chan + Math.min(0.11, length * 0.06), baseH * 0.3 + 0.03, 0],
+      material: 'housing',
+    });
 
     // X 링크 두 단 × 양쪽. 한 단마다 바 둘이 중점에서 교차한다.
-    mesh.material('accent');
     for (let stageIndex = 0; stageIndex < 2; stageIndex++) {
       const y0 = baseH + stageIndex * stage;
       for (const z of [railZ, -railZ]) {
+        // 안쪽 바와 바깥쪽 바가 같은 평면에 있으면 겹쳐 하나로 보인다. 두께만큼 비켜 둔다.
         for (const sign of [1, -1]) {
           mesh.box(linkLen, linkW, linkT, {
-            at: [0, y0 + stage / 2, z],
+            at: [0, y0 + stage / 2, z + sign * Math.sign(z) * linkT * 0.55],
             rotation: {z: sign * linkAngle},
+            material: 'accent',
           });
         }
         // 교차 피벗.
-        mesh.material('metal');
-        mesh.cylinder(0.03, 0.03, linkT * 2.4, {
+        mesh.cylinder(0.03, 0.03, linkT * 3, {
           at: [0, y0 + stage / 2, z],
           rotation: {x: Math.PI / 2},
           segments: 8,
+          material: 'chrome',
         });
-        mesh.material('accent');
       }
-      // 좌우 링크를 잇는 가로 축 — 아래·위 피벗 자리에.
-      mesh.material('metal');
-      for (const [x, y] of [
-        [-halfSpan, y0],
-        [halfSpan, y0],
-      ] as const) {
-        mesh.cylinder(0.025, 0.025, railZ * 2 + linkT, {
-          at: [x, y, 0],
+    }
+    // 좌우 링크를 잇는 가로 축 — 단과 단이 만나는 피벗 자리마다. 맨 아래 축 끝의 롤러가 레일 위를 구른다.
+    for (let level = 0; level <= 2; level++) {
+      for (const x of [-halfSpan, halfSpan]) {
+        mesh.cylinder(0.025, 0.025, railZ * 2 + linkT * 2.4, {
+          at: [x, baseH + level * stage, 0],
           rotation: {x: Math.PI / 2},
           segments: 8,
+          caps: false,
+          material: 'steel',
         });
       }
-      mesh.material('accent');
+    }
+    for (const sz of [1, -1]) {
+      mesh.cylinder(0.04, 0.04, 0.03, {
+        at: [halfSpan, baseH + 0.01, sz * (railZ - linkT * 1.6)],
+        rotation: {x: Math.PI / 2},
+        segments: 10,
+        material: 'rubber',
+      });
     }
 
     // 유압 실린더 — 아래 단 안쪽에 비스듬히 걸린다. 시저 리프트가 무엇으로
-    // 올라가는지 보여 주는 파트다.
-    const cylLen = Math.hypot(halfSpan * 1.2, stage * 0.8);
-    mesh.material('metal');
-    mesh.cylinder(0.045, 0.055, cylLen, {
-      at: [-halfSpan * 0.1, baseH + stage * 0.45, 0],
-      rotation: {z: Math.PI / 2 - Math.atan2(stage * 0.8, halfSpan * 1.2)},
+    // 올라가는지 보여 주는 파트다. 굵은 통과 가는 크롬 로드로 나눠야 실린더로 읽힌다.
+    const cylFrom: [number, number, number] = [-halfSpan * 0.7, baseH + 0.04, 0];
+    const cylTo: [number, number, number] = [halfSpan * 0.5, baseH + stage * 0.85, 0];
+    const cylMid: [number, number, number] = [
+      cylFrom[0] + (cylTo[0] - cylFrom[0]) * 0.55,
+      cylFrom[1] + (cylTo[1] - cylFrom[1]) * 0.55,
+      0,
+    ];
+    mesh.cylinderBetween(cylFrom, cylMid, 0.055, {segments: 12, material: 'steel'});
+    mesh.cylinderBetween(cylMid, cylTo, 0.028, {
       segments: 10,
+      caps: false,
+      material: 'chrome',
     });
 
-    // 상판과 그 아래 레일.
-    mesh.material('frame');
-    mesh.box(length, deckT, width, {at: [0, deckY + deckT / 2, 0]});
-    mesh.material('metal');
+    // 상판 — 짙은 틀 위의 줄무늬 철판, 그 아래 레일. 가장자리는 노랑/검정 경고 띠를 두른다 — 손발이 끼는
+    // 자리라 현장에서도 칠해져 있다. 상판 안쪽으로 정확히 맞춰, 발자국이 상판 치수를 넘지 않게 한다.
+    const deckTop = deckY + deckT;
+    mesh.bevelBox(length - 0.008, deckT * 0.75, width - 0.008, {
+      at: [0, deckY + deckT * 0.375, 0],
+      bevel: 0.012,
+      material: 'steel',
+    });
+    mesh.box(length - 0.03, deckT * 0.25, width - 0.03, {
+      at: [0, deckTop - deckT * 0.125, 0],
+      material: 'metal',
+    });
     for (const z of [railZ, -railZ]) {
-      mesh.box(length * 0.96, 0.05, 0.06, {at: [0, deckY - 0.025, z]});
-    }
-    // 상판 가장자리 경고 띠 — 손이 끼는 자리라 현장에서도 칠해져 있다.
-    // 상판 안쪽으로 정확히 맞춰, 발자국이 상판 치수를 넘지 않게 한다.
-    mesh.material('warning');
-    for (const sx of [1, -1]) {
-      mesh.box(0.05, deckT * 0.5, width, {
-        at: [sx * (length / 2 - 0.025), deckY + deckT / 2, 0],
+      mesh.box(length * 0.96, 0.05, 0.06, {
+        at: [0, deckY - 0.025, z],
+        material: 'steel',
       });
+    }
+    const stripeH = deckT * 0.4;
+    const stripeY = deckY + deckT * 0.35;
+    for (const [axis, span, sign] of [
+      ['x', width, 1],
+      ['x', width, -1],
+      ['z', length, 1],
+      ['z', length, -1],
+    ] as const) {
+      const count = Math.max(3, Math.round(span / 0.2));
+      const w = (span - 0.06) / count;
+      for (let i = 0; i < count; i++) {
+        const t = -(span - 0.06) / 2 + w * (i + 0.5);
+        mesh.box(axis === 'x' ? 0.004 : w, stripeH, axis === 'x' ? w : 0.004, {
+          at:
+            axis === 'x'
+              ? [sign * (hl - 0.002), stripeY, t]
+              : [t, stripeY, sign * (hw - 0.002)],
+          material: i % 2 ? 'rubber' : 'warning',
+        });
+      }
     }
 
     return mesh.finish();

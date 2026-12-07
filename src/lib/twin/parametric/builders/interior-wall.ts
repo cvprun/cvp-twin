@@ -127,7 +127,8 @@ const interiorWall: ParametricBuilder = {
       : 0;
     const head = sill + openHeight;
 
-    const wallMaterial = finish === 'panel' ? 'frame' : 'metal';
+    // 도장 마감은 밝은 회색 칠(경량 칸막이), 패널 마감은 짙은 슬레이트 판이다.
+    const wallMaterial = finish === 'panel' ? 'frame' : 'housing';
 
     /** `spans` 구간에만 y0..y1 띠를 세운다. */
     const band = (y0: number, y1: number, spans: readonly [number, number][]) => {
@@ -152,16 +153,24 @@ const interiorWall: ParametricBuilder = {
         ]
       : full;
 
+    // 유리 마감은 상부를 통유리로 바꾼다(회의실 파티션). 개구부가 있으면 그 위쪽만 유리다. 벽 띠를 유리 아래에서
+    // 멈춰야 유리가 벽 속에 묻히지 않는다.
+    const glassBottom = Math.max(has ? head + 0.1 : 0.9, 0.9);
+    const glassTop = height - 0.05;
+    const glazed = finish === 'glass' && glassTop - glassBottom > 0.25;
+    // 맨 위 3 cm 는 마감대가 덮는다. 벽 윗면과 마감대 윗면이 같은 높이면 깊이값을 다툰다.
+    const solidTop = glazed ? glassBottom : height - 0.03;
+
     mesh.material(wallMaterial);
     if (!has) {
-      band(0, height, full);
+      band(0, solidTop, full);
     } else if (isWindow) {
       band(0, sill, full); // 창대 아래는 벽이 이어진다
       band(sill, head, sides);
-      band(head, height, full);
+      band(head, solidTop, full);
     } else {
       band(0, head, sides); // 문·통로는 바닥까지 뚫린다
-      band(head, height, full);
+      band(head, solidTop, full);
     }
 
     if (has && isWindow) {
@@ -170,17 +179,22 @@ const interiorWall: ParametricBuilder = {
         at: [openX, (sill + head) / 2, 0],
       });
 
-      // 창대·인방을 벽면보다 두껍게 내민다. 유리 끝단을 물어 같은 평면이 겹치는
+      // 창틀 — 창대 · 인방 · 양옆 문설주를 벽면보다 두껍게 내민다. 유리 끝단을 물어 같은 평면이 겹치는
       // 것(z-fighting)을 막는 역할이 크다.
-      mesh.material('frame');
+      mesh.material('metal');
       mesh.box(openWidth + 0.1, 0.06, thickness + 0.06, {at: [openX, sill - 0.03, 0]});
-      mesh.box(openWidth + 0.1, 0.08, thickness + 0.05, {at: [openX, head + 0.04, 0]});
+      mesh.box(openWidth + 0.1, 0.06, thickness + 0.04, {at: [openX, head + 0.03, 0]});
+      for (const side of [-1, 1]) {
+        mesh.box(0.05, openHeight, thickness + 0.04, {
+          at: [openX + side * (openWidth / 2 + 0.015), (sill + head) / 2, 0],
+        });
+      }
 
       // 멀리언. 유리 한 장으로 두면 창이 얼마나 큰지 읽히지 않아 축척이 사라진다.
       const mullions = Math.min(6, Math.max(0, Math.round(openWidth / 1.2) - 1));
       for (let i = 1; i <= mullions; i++) {
         const x = openX - openWidth / 2 + (openWidth * i) / (mullions + 1);
-        mesh.box(0.05, openHeight, thickness + 0.02, {
+        mesh.box(0.04, openHeight, thickness + 0.02, {
           at: [x, (sill + head) / 2, 0],
         });
       }
@@ -192,7 +206,7 @@ const interiorWall: ParametricBuilder = {
       const jamb = 0.05;
       for (const side of [-1, 1]) {
         mesh.box(jamb, head, thickness + 0.03, {
-          at: [openX + side * (openWidth / 2 + jamb / 2), head / 2, 0],
+          at: [openX + side * (openWidth / 2 + jamb / 2 - 0.01), head / 2, 0],
         });
       }
       mesh.box(openWidth + jamb * 2, jamb, thickness + 0.03, {
@@ -201,20 +215,35 @@ const interiorWall: ParametricBuilder = {
 
       // 닫힌 문짝. 열림 애니메이션은 두지 않았다 — `lift`·`joint` 채널의 뜻이
       // 회전문에 맞지 않고, 문이 열리는 트윈은 아직 요구된 적이 없다.
-      mesh.material('accent');
       const leaves = opening === 'doubleDoor' ? 2 : 1;
       const leaf = (openWidth - 0.02 * (leaves + 1)) / leaves;
+      const leafX = (i: number) =>
+        openX - openWidth / 2 + 0.02 * (i + 1) + leaf * (i + 0.5);
+      mesh.material('accent');
       for (let i = 0; i < leaves; i++) {
-        const x = openX - openWidth / 2 + 0.02 * (i + 1) + leaf * (i + 0.5);
-        mesh.box(leaf, head - 0.04, 0.04, {at: [x, (head - 0.04) / 2, 0]});
+        mesh.box(leaf, head - 0.04, 0.04, {at: [leafX(i), (head - 0.04) / 2, 0]});
       }
-      // 손잡이. 문이 어느 쪽으로 열리는지 읽히게 바깥쪽에 둔다.
+      // 발판 보호판과 경첩 — 문짝 아랫단의 금속판이 실내 문을 사무실 문으로 읽게 한다.
       mesh.material('metal');
+      for (let i = 0; i < leaves; i++) {
+        mesh.box(leaf - 0.04, Math.min(0.2, head * 0.1), 0.046, {
+          at: [leafX(i), 0.02 + Math.min(0.2, head * 0.1) / 2, 0],
+        });
+      }
+      // 레버 손잡이 — 양면. 문이 어느 쪽으로 열리는지 읽히게 바깥쪽 끝에 둔다.
+      mesh.material('chrome');
       for (let i = 0; i < leaves; i++) {
         const dir = leaves === 1 ? 1 : i === 0 ? 1 : -1;
         const edge =
-          openX - openWidth / 2 + 0.02 * (i + 1) + leaf * (i + (dir > 0 ? 0.92 : 0.08));
-        mesh.box(0.1, 0.03, 0.03, {at: [edge, 1.05, 0.035]});
+          openX - openWidth / 2 + 0.02 * (i + 1) + leaf * (i + (dir > 0 ? 0.9 : 0.1));
+        for (const sz of [1, -1]) {
+          mesh.box(0.03, 0.08, 0.012, {
+            at: [edge, Math.min(1.05, head * 0.5), sz * 0.026],
+          });
+          mesh.box(0.12, 0.022, 0.022, {
+            at: [edge - dir * 0.05, Math.min(1.05, head * 0.5), sz * 0.04],
+          });
+        }
       }
     }
 
@@ -241,17 +270,28 @@ const interiorWall: ParametricBuilder = {
       }
     }
 
-    // 유리 마감은 상부 2/3 을 통유리로 바꾼다(회의실 파티션). 개구부가 있으면
-    // 그 위쪽만 유리다.
-    if (finish === 'glass') {
-      const glassBottom = Math.max(has && !isWindow ? head + 0.1 : 0.9, 0.9);
-      if (height - glassBottom > 0.3) {
-        mesh.material('glass');
-        mesh.box(length - 0.1, height - glassBottom - 0.05, thickness * 0.35, {
-          at: [0, (glassBottom + height - 0.05) / 2, 0],
+    // 유리 마감의 알루미늄 틀 — 아래 · 위 가로대와 세로 멀리언이 유리를 나눈다.
+    if (glazed) {
+      mesh.material('glass');
+      mesh.box(length - 0.1, glassTop - glassBottom, thickness * 0.35, {
+        at: [0, (glassBottom + glassTop) / 2, 0],
+      });
+      mesh.material('metal');
+      for (const y of [glassBottom, glassTop]) {
+        mesh.box(length - 0.06, 0.05, thickness + 0.02, {at: [0, y, 0]});
+      }
+      const posts = Math.min(24, Math.max(0, Math.round(length / 1.2) - 1));
+      for (let i = 1; i <= posts; i++) {
+        const x = -half + (length * i) / (posts + 1);
+        mesh.box(0.04, glassTop - glassBottom, thickness * 0.35 + 0.02, {
+          at: [x, (glassBottom + glassTop) / 2, 0],
         });
       }
     }
+
+    // 상부 마감대 — 칸막이 윗단을 덮는 얇은 캡. 벽이 잘린 판이 아니라 마감된 칸막이로 읽힌다.
+    mesh.material('metal');
+    mesh.box(length, 0.03, thickness + 0.01, {at: [0, height - 0.015, 0]});
 
     return mesh.finish();
   },

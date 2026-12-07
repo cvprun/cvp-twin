@@ -9,7 +9,7 @@ function build(params: Record<string, number | string | boolean> = {}) {
   return skyDome.build({...defaultParams(skyDome), ...params});
 }
 
-/** 태양 표시(마름모)의 중심 — 원점에서 가장 먼 정점 쪽 무게중심으로 잡는다. */
+/** 태양 표시의 맨 위 점 — 구슬 꼭대기라 태양 중심 바로 위다. */
 function highestPoint(positions: Float32Array): [number, number, number] {
   let best: [number, number, number] = [0, -Infinity, 0];
   for (let i = 0; i < positions.length; i += 3) {

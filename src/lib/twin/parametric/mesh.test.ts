@@ -260,3 +260,73 @@ describe('MeshBuilder.environment', () => {
     expect(() => builder.environment({gizmo: false})).toThrow();
   });
 });
+
+describe('MeshBuilder 의 둥근 파트', () => {
+  const cases = {
+    bevelBox: () =>
+      new MeshBuilder().bevelBox(2, 1, 3, {bevel: 0.1, rotation: {y: 0.4}}),
+    lathe: () =>
+      new MeshBuilder().lathe(
+        [
+          [0, 0],
+          [0.5, 0],
+          [0.5, 1],
+          [0.6, 1],
+          [0.6, 1.1],
+          [0, 1.4],
+        ],
+        {rotation: {x: 0.3}}
+      ),
+    sphere: () => new MeshBuilder().sphere(0.5, {at: [1, 2, 3]}),
+    torus: () => new MeshBuilder().torus(1, 0.2, {rotation: {z: Math.PI / 2}}),
+    cylinderBetween: () =>
+      new MeshBuilder().cylinderBetween([0, 0, 0], [1, 2, -1], 0.1),
+    beam: () => new MeshBuilder().beam([0, 0, 0], [-1, 1, 2], 0.1),
+  };
+
+  for (const [name, make] of Object.entries(cases)) {
+    it(`${name}: 법선이 단위이고 면이 바깥을 향한다`, () => {
+      const mesh = make().finish();
+      expect(mesh.positions.length).toBeGreaterThan(0);
+      expect(normalsAreUnit(mesh.normals)).toBe(true);
+      expect(windingMatchesNormals(mesh)).toBe(true);
+    });
+  }
+
+  it('bevelBox 는 상자와 같은 경계를 갖는다', () => {
+    const bounds = meshBounds(
+      new MeshBuilder().bevelBox(2, 1, 3, {at: [0, 0.5, 0]}).finish()
+    );
+    expect(bounds.w).toBeCloseTo(2);
+    expect(bounds.h).toBeCloseTo(1);
+    expect(bounds.d).toBeCloseTo(3);
+    expect(bounds.min[1]).toBeCloseTo(0);
+  });
+
+  it('bevel 이 0 이면 상자 하나다', () => {
+    const mesh = new MeshBuilder().bevelBox(1, 1, 1, {bevel: 0}).finish();
+    expect(mesh.positions.length / 3).toBe(36);
+  });
+
+  it('cylinderBetween 은 두 점 사이에 놓인다', () => {
+    const bounds = meshBounds(
+      new MeshBuilder().cylinderBetween([0, 1, 0], [0, 1, 4], 0.1).finish()
+    );
+    expect(bounds.d).toBeCloseTo(4);
+    expect(bounds.min[2]).toBeCloseTo(0);
+    expect(bounds.min[1]).toBeCloseTo(0.9);
+  });
+
+  it('beam 은 두 점이 같으면 아무것도 그리지 않는다', () => {
+    const mesh = new MeshBuilder().beam([1, 1, 1], [1, 1, 1], 0.1).finish();
+    expect(mesh.positions.length).toBe(0);
+  });
+
+  it('sphere 는 지름만큼의 경계를 갖는다', () => {
+    const bounds = meshBounds(
+      new MeshBuilder().sphere(0.5, {at: [0, 0.5, 0]}).finish()
+    );
+    expect(bounds.h).toBeCloseTo(1);
+    expect(bounds.min[1]).toBeCloseTo(0);
+  });
+});

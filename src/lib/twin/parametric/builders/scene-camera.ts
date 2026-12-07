@@ -80,31 +80,58 @@ const sceneCamera: ParametricBuilder = {
     // FOV 를 바꿀 때마다 씬에서 카메라의 크기가 들썩이지 않는다.
     const [, eyeY] = SCENE_CAMERA_EYE;
     const mesh = new MeshBuilder();
+    const front = BODY_W / 2;
+    const toFront = {z: -Math.PI / 2};
+    const toBack = {z: Math.PI / 2};
 
-    // 발판 + 페데스탈. 원점이 발밑이라는 것을 실루엣이 말해 준다.
-    mesh.material('metal');
-    mesh.box(0.12, 0.01, 0.12, {at: [0, 0.005, 0]});
-    mesh.cylinder(0.02, 0.025, eyeY - BODY_H / 2 - 0.01, {
-      at: [0, (eyeY - BODY_H / 2 + 0.01) / 2, 0],
+    // 발판 + 짧은 기둥 + 헤드 판. 원점이 발밑이라는 것을 실루엣이 말해 준다.
+    mesh.material('steel');
+    mesh.bevelBox(0.12, 0.012, 0.12, {at: [0, 0.006, 0], bevel: 0.004});
+    mesh.cylinder(0.016, 0.022, eyeY - BODY_H / 2 - 0.02, {
+      at: [0, (eyeY - BODY_H / 2 + 0.004) / 2, 0],
       segments: 12,
+      material: 'chrome',
     });
+    mesh.box(0.1, 0.008, 0.08, {at: [0, eyeY - BODY_H / 2 - 0.004, 0]});
 
-    // 본체. 광학 중심이 상자 중심이다.
-    mesh.material('frame');
-    mesh.box(BODY_W, BODY_H, BODY_D, {at: [0, eyeY, 0]});
+    // 본체 — 모서리를 굴린 몸통과 옆구리의 고무 그립. 광학 중심이 몸통 중심이다.
+    mesh.bevelBox(BODY_W, BODY_H, BODY_D, {
+      at: [0, eyeY, 0],
+      bevel: 0.018,
+      material: 'frame',
+    });
+    mesh.material('rubber');
+    for (const s of [-1, 1]) {
+      mesh.box(BODY_W * 0.6, BODY_H * 0.55, 0.002, {
+        at: [-0.02, eyeY - 0.015, s * (BODY_D / 2 + 0.001)],
+      });
+    }
 
-    // 렌즈. +X 가 조준선 — 회전만 주면 렌즈가 향하는 곳이 곧 시점이 된다.
-    mesh.cylinder(0.055, 0.06, 0.08, {
-      at: [BODY_W / 2 + 0.04, eyeY, 0],
-      rotation: {z: -Math.PI / 2},
-      segments: 20,
+    // 렌즈. +X 가 조준선 — 회전만 주면 렌즈가 향하는 곳이 곧 시점이 된다. 경통의 단(마운트 · 포커스 링 ·
+    // 후드)이 있어야 상자에 꽂힌 원통이 아니라 렌즈로 읽힌다.
+    mesh.lathe(
+      [
+        [0.05, 0],
+        [0.05, 0.012],
+        [0.054, 0.014],
+        [0.054, 0.05],
+        [0.06, 0.054],
+        [0.06, 0.08],
+        [0.05, 0.083],
+      ],
+      {at: [front, eyeY, 0], rotation: toFront, segments: 18, crease: 50}
+    );
+    mesh.cylinder(0.0555, 0.0555, 0.024, {
+      at: [front + 0.03, eyeY, 0],
+      rotation: toFront,
+      segments: 18,
       caps: false,
-      material: 'metal',
+      material: 'chrome',
     });
-    mesh.cylinder(0.045, 0.045, 0.006, {
-      at: [BODY_W / 2 + 0.08, eyeY, 0],
-      rotation: {z: -Math.PI / 2},
-      segments: 20,
+    mesh.cylinder(0.048, 0.048, 0.004, {
+      at: [front + 0.079, eyeY, 0],
+      rotation: toFront,
+      segments: 18,
       material: 'glass',
     });
 
@@ -118,11 +145,32 @@ const sceneCamera: ParametricBuilder = {
       0.03,
       {at: [0, eyeY + BODY_H / 2, 0], material: 'accent'}
     );
+    // 탤리 램프 — 앞면 윗모서리의 작은 붉은 등. 카메라가 "지금 이 시점" 임을 알리는 실물의 표식이다.
+    mesh.box(0.016, 0.012, 0.016, {
+      at: [front + 0.002, eyeY + BODY_H / 2 - 0.03, BODY_D / 2 - 0.03],
+      material: 'signal',
+    });
 
-    // 뒤쪽 뷰파인더 돌기. 앞뒤가 한눈에 갈린다.
-    mesh.box(0.04, 0.05, 0.05, {
-      at: [-BODY_W / 2 - 0.02, eyeY + 0.03, 0],
-      material: 'rubber',
+    // 뒤쪽 아이컵과 작은 모니터. 앞뒤가 한눈에 갈린다.
+    mesh.lathe(
+      [
+        [0.018, 0],
+        [0.018, 0.016],
+        [0.024, 0.026],
+        [0.03, 0.038],
+        [0.022, 0.04],
+        [0, 0.034],
+      ],
+      {
+        at: [-front, eyeY + 0.045, 0.03],
+        rotation: toBack,
+        segments: 12,
+        material: 'rubber',
+      }
+    );
+    mesh.box(0.003, BODY_H * 0.42, BODY_D * 0.55, {
+      at: [-front - 0.0015, eyeY - 0.035, -0.01],
+      material: 'screen',
     });
 
     return mesh.finish();

@@ -76,7 +76,23 @@ const videoWall: ParametricBuilder = {
     const backZ = panelBackZ(panel);
 
     const mesh = new MeshBuilder();
-    screenPanel(mesh, panel);
+    // 하우징은 공용 패널 대신 타일마다 따로 그린다 — 뒤에서 보면 비디오 월은 한 장의 판이 아니라 모니터 함
+    // 여러 개를 맞붙인 것이다.
+    screenPanel(mesh, {...panel, housingDepth: 0});
+    const cabinetDepth = panel.housingDepth ?? 0.08;
+    mesh.material('steel');
+    for (let c = 0; c < columns; c++) {
+      for (let r = 0; r < rows; r++) {
+        mesh.bevelBox(tileWidth - 0.02, tileHeight - 0.02, cabinetDepth, {
+          at: [
+            -width / 2 + (c + 0.5) * tileWidth,
+            elevation + (r + 0.5) * tileHeight,
+            backZ + cabinetDepth / 2,
+          ],
+          bevel: Math.min(0.012, tileHeight * 0.1),
+        });
+      }
+    }
 
     // 타일 이음매. 화면 평면(z = 0.012)보다 앞에 두어 영상 위로 격자가 보인다.
     mesh.material('frame');
@@ -90,24 +106,63 @@ const videoWall: ParametricBuilder = {
       mesh.box(width, 0.008, 0.006, {at: [0, y, seamZ]});
     }
 
-    // 뒤쪽 지지 프레임 — 가로 레일 둘과 열마다의 세로 포스트.
+    // 뒤쪽 지지 프레임 — 가로 레일 둘과 열마다의 세로 포스트. 레일과 포스트가 만나는 곳마다 위아래로 죔쇠를
+    // 물리고, 아래 레일 위 가운데에 전원 · 신호 분배함을 단다.
     const railZ = backZ - 0.03;
     const postCount = Math.max(2, columns + 1);
+    const railYs = [-0.35, 0.35].map(dy => centerY + height * dy);
     mesh.material('frame');
-    for (const dy of [-0.35, 0.35]) {
-      mesh.box(width + 0.1, 0.06, 0.06, {at: [0, centerY + height * dy, railZ]});
+    for (const y of railYs) {
+      mesh.box(width + 0.1, 0.06, 0.06, {at: [0, y, railZ]});
     }
     const postBottom = mount === 'stand' ? 0 : elevation - 0.05;
     const postTop = centerY + height / 2 + 0.05;
+    const postXs: number[] = [];
     for (let i = 0; i < postCount; i++) {
-      const x = -width / 2 + (width * i) / (postCount - 1);
-      const y0 = Math.max(0, postBottom);
+      postXs.push(-width / 2 + (width * i) / (postCount - 1));
+    }
+    const y0 = Math.max(0, postBottom);
+    for (const x of postXs) {
       mesh.box(0.06, postTop - y0, 0.06, {at: [x, (y0 + postTop) / 2, railZ]});
     }
+    mesh.material('metal');
+    for (const x of postXs) {
+      for (const y of railYs) {
+        for (const side of [-1, 1]) {
+          mesh.box(0.1, 0.012, 0.064, {at: [x, y + side * 0.036, railZ]});
+        }
+      }
+    }
+    const boxH = Math.min(0.15, height * 0.2);
+    mesh.bevelBox(Math.min(0.4, width * 0.3), boxH, 0.05, {
+      at: [
+        postXs.length > 2 ? (postXs[0] + postXs[1]) / 2 : 0,
+        railYs[0] + 0.03 + 0.012 + boxH / 2,
+        railZ,
+      ],
+      bevel: 0.008,
+      material: 'housing',
+    });
     if (mount === 'stand') {
-      mesh.material('metal');
+      // 바닥 발 둘 — 받침판, 뒤에서 끝 포스트를 잡는 사선 버팀대, 레벨링 패드.
       for (const sx of [-1, 1]) {
-        mesh.box(0.4, 0.03, 0.7, {at: [sx * (width / 2 - 0.2), 0.015, railZ + 0.1]});
+        const footX = sx * (width / 2 - 0.2);
+        const footZ = railZ + 0.1;
+        mesh.material('steel');
+        mesh.bevelBox(0.4, 0.03, 0.7, {at: [footX, 0.027, footZ], bevel: 0.008});
+        mesh.material('frame');
+        mesh.beam(
+          [sx * (width / 2), 0.04, footZ - 0.32],
+          [sx * (width / 2), 0.5, railZ - 0.03],
+          0.04
+        );
+        mesh.material('rubber');
+        for (const dz of [-0.3, 0.3]) {
+          mesh.cylinder(0.025, 0.03, 0.012, {
+            at: [footX, 0.006, footZ + dz],
+            segments: 10,
+          });
+        }
       }
     }
 

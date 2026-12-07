@@ -33,8 +33,11 @@ import {
   cameraAspectFromParams,
   cameraAspectRatio,
 } from '@/lib/twin/parametric/builders/scene-camera';
-import {materialOrder, toBufferGeometry} from '@/lib/twin/parametric/geometry';
-import {MATERIAL_COLORS, MATERIAL_SURFACE} from '@/lib/twin/parametric/materials';
+import {
+  materialOrder,
+  parametricMaterial,
+  toBufferGeometry,
+} from '@/lib/twin/parametric/geometry';
 import type {ScreenRect} from '@/lib/twin/parametric/types';
 import type {TwinScreenMedia} from '@/lib/twin/screen-media';
 import {loadScreenTexture, mediaKey} from '@/lib/twin/screen-texture';
@@ -1562,22 +1565,7 @@ async function populate(
     }
     const geometry = toBufferGeometry(THREE, mesh);
     const order = materialOrder(mesh);
-    const materials = order.map(key => {
-      const surface = MATERIAL_SURFACE[key];
-      const material = new THREE.MeshStandardMaterial({
-        color: MATERIAL_COLORS[key],
-        metalness: surface.metalness,
-        roughness: surface.roughness,
-      });
-      if (key === 'lamp') {
-        // 켜진 등기구. 상태색(`setEmissive`)이 이 재질을 덮으면 실내 조명이 알람마다
-        // 꺼졌다 켜지므로, 표시를 남겨 그쪽에서 건너뛴다.
-        material.emissive.set(MATERIAL_COLORS.lamp);
-        material.emissiveIntensity = 1.2;
-        material.userData.lamp = true;
-      }
-      return material;
-    });
+    const materials = order.map(key => parametricMaterial(THREE, key));
     const built = new THREE.Mesh(geometry, materials);
     built.castShadow = true;
     built.receiveShadow = true;

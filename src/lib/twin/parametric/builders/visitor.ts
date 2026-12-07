@@ -21,7 +21,7 @@ const visitor: ParametricBuilder = {
   build(params: ParamValues) {
     const mesh = new MeshBuilder();
     buildHumanoid(mesh, params, {
-      helmet: 'metal',
+      helmet: 'paint',
       vest: 'warning',
       torso: 'frame',
       sleeves: 'frame',

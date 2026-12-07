@@ -78,22 +78,28 @@ const floorZone: ParametricBuilder = {
     }
 
     if (hatched) {
-      // 45도 코너 빗금. 구역 안쪽으로만 들어가므로 테두리선과 절대 만나지 않는다.
+      // 45도 코너 빗금. 모서리 안쪽 직각삼각형을 빗변과 나란한 띠로 채운다. 띠의 양 끝은
+      // 테두리의 안쪽 가장자리에서 잘려 테두리에 맞닿는다 — 같은 재질 · 같은 높이라 맞닿아
+      // 겹친 자리는 보이지 않고, 끝이 허공에서 끊긴 띠보다 칠한 자국으로 읽힌다.
       const zone = Math.min(0.9, Math.min(length, width) * 0.3 - stripe);
       if (zone > 0.12) {
+        const bars = Math.max(2, Math.floor(zone / 0.16));
+        const bar = 0.05;
+        // 띠 끝은 45° 로 테두리를 만나므로, 끝면 전체가 테두리에 묻히게 띠 반 폭만큼 더
+        // 늘인다(가는 테두리를 뚫고 나가지 않는 한에서).
+        const reachOut = Math.min(bar / 2, stripe * 0.7) / Math.SQRT2;
         for (const sx of [-1, 1]) {
           for (const sz of [-1, 1]) {
-            const cx = sx * (length / 2 - stripe - 0.04);
-            const cz = sz * (width / 2 - stripe - 0.04);
-            // 빗금은 모서리를 향한 대각선에 직각이다. 상자의 길이축(X)이 그 방향을
-            // 보도록 돌린다.
-            const angle = Math.atan2(sx, sz);
-            for (const step of [0.35, 0.65, 0.95]) {
-              const depth = step * zone;
-              mesh.box(depth * 1.3, paint, 0.05, {
-                at: [cx - (sx * depth) / 2, paintY, cz - (sz * depth) / 2],
-                rotation: {y: angle},
-              });
+            const cx = sx * (length / 2 - stripe);
+            const cz = sz * (width / 2 - stripe);
+            for (let i = 0; i < bars; i++) {
+              const reach = zone * ((i + 1) / bars);
+              mesh.beam(
+                [cx - sx * (reach + reachOut), paintY, cz + sz * reachOut],
+                [cx + sx * reachOut, paintY, cz - sz * (reach + reachOut)],
+                bar,
+                {depth: paint}
+              );
             }
           }
         }

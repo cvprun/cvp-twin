@@ -34,6 +34,10 @@ function onFace(origin: Vec3, b: Basis, u: number, v: number, w: number): Vec3 {
  *
  * 페데스탈을 테이블 **옆**(-Z)에 세운 이유: 아래에 두면 90° 기울였을 때 테이블이
  * 제 기둥을 파고든다. 실물 헤드형 포지셔너도 같은 이유로 트러니언이 옆에 있다.
+ *
+ * 부위는 세 덩어리로 나뉜다 — 바닥에 남는 것(베이스 · 페데스탈 · 조작반 · 틸트 구동 · 섹터 기어),
+ * 기울기만 따르는 것(틸트 암 · 회전 구동), 기울기와 회전을 다 따르는 것(페이스플레이트 · T 슬롯 ·
+ * 척 · 영점 표시). `warning` 은 영점 표시에만 쓴다 — 시험이 그 무게중심으로 회전을 읽는다.
  */
 const weldingPositioner: ParametricBuilder = {
   id: 'welding-positioner',
@@ -102,87 +106,191 @@ const weldingPositioner: ParametricBuilder = {
     // 축) 둘레라 축을 +X 쪽으로 눕히고, rollBasis 는 그렇게 기운 +Y 둘레를 돈다.
     const tilted = spinBasis(IDENTITY, -tilt);
     const table = rollBasis(tilted, rotate);
+    const tiltRot = eulerOf(tilted);
     const faceRot = eulerOf(table);
     const pivot: Vec3 = [0, pivotY, 0];
+    const pedFace = pedZ + 0.35;
 
-    // 베이스 — 페데스탈과 그 발판.
-    mesh.material('frame');
-    mesh.box(0.9, 0.12, 1.1, {at: [0, 0.06, pedZ]});
-    mesh.box(0.62, pivotY - 0.12, 0.7, {at: [0, (pivotY + 0.12) / 2 - 0.06, pedZ]});
-    mesh.material('metal');
-    mesh.box(0.7, 0.14, 0.78, {at: [0, pivotY - 0.07, pedZ]});
+    // 베이스 — 앵커 볼트로 바닥에 박힌 강판.
+    mesh.material('steel');
+    mesh.bevelBox(0.9, 0.12, 1.1, {at: [0, 0.06, pedZ], bevel: 0.02});
+    mesh.material('chrome');
+    for (const sx of [1, -1]) {
+      for (const sz of [1, -1]) {
+        mesh.cylinder(0.025, 0.025, 0.03, {
+          at: [sx * 0.37, 0.135, pedZ + sz * 0.47],
+          segments: 6,
+        });
+      }
+    }
 
-    // 트러니언 — 페데스탈에서 피벗까지 뻗은 축과 베어링 하우징.
+    // 페데스탈 — 모서리를 깎은 기둥과 머리 캡. 옆(+X)에 조작반, 뒤(-Z)에 틸트 구동 전동기.
     mesh.material('accent');
-    mesh.cylinder(0.13, 0.13, Math.abs(pedZ) + 0.1, {
-      at: [0, pivotY, pedZ / 2 + 0.05],
-      rotation: {x: Math.PI / 2},
-      segments: 14,
+    mesh.bevelBox(0.62, pivotY - 0.12, 0.7, {
+      at: [0, (pivotY + 0.12) / 2 - 0.06, pedZ],
+      bevel: 0.03,
     });
-    mesh.material('metal');
-    mesh.cylinder(0.19, 0.19, 0.16, {
-      at: [0, pivotY, pedZ + 0.24],
-      rotation: {x: Math.PI / 2},
-      segments: 14,
+    mesh.material('steel');
+    mesh.bevelBox(0.7, 0.14, 0.78, {at: [0, pivotY - 0.07, pedZ], bevel: 0.02});
+    // 점검 덮개 — 옆면의 볼트 박힌 판.
+    mesh.material('accent');
+    mesh.box(0.008, (pivotY - 0.12) * 0.5, 0.44, {
+      at: [-0.314, 0.12 + (pivotY - 0.12) * 0.4, pedZ],
     });
+    // 조작반 — 표시등과 비상정지.
+    const panelY = Math.min(pivotY - 0.3, 0.75);
+    mesh.material('housing');
+    mesh.box(0.04, 0.2, 0.26, {at: [0.33, panelY, pedZ]});
+    mesh.material('led');
+    mesh.box(0.01, 0.025, 0.025, {at: [0.354, panelY + 0.05, pedZ - 0.06]});
+    mesh.material('signal');
+    mesh.cylinder(0.03, 0.026, 0.03, {
+      at: [0.365, panelY - 0.03, pedZ + 0.05],
+      rotation: {z: Math.PI / 2},
+      segments: 10,
+    });
+    // 틸트 구동 — 페데스탈 뒤에 눕힌 전동기와 감속기.
+    const driveY = Math.max(0.3, pivotY * 0.55);
+    mesh.material('steel');
+    mesh.bevelBox(0.3, 0.26, 0.12, {at: [0, driveY, pedZ - 0.41], bevel: 0.02});
+    mesh.material('housing');
+    mesh.lathe(
+      [
+        [0, -0.13],
+        [0.08, -0.13],
+        [0.085, -0.11],
+        [0.085, 0.11],
+        [0.07, 0.14],
+        [0, 0.14],
+      ],
+      {at: [0.06, driveY + 0.25, pedZ - 0.41], segments: 14}
+    );
 
-    // 틸트 구동 섹터 기어 — 각도가 어디까지 열리는지 눈에 남는 부품이다.
-    mesh.material('frame');
-    mesh.arcBand(r * 0.5, r * 0.66, 0.07, 135, {
-      at: [0, pivotY, pedZ + 0.34],
+    // 트러니언 — 페데스탈 앞면의 베어링 하우징과 그 안을 지나는 축.
+    mesh.material('steel');
+    mesh.cylinder(0.2, 0.2, 0.08, {
+      at: [0, pivotY, pedFace + 0.04],
+      rotation: {x: Math.PI / 2},
+      segments: 18,
+    });
+    mesh.material('chrome');
+    mesh.cylinder(0.11, 0.11, Math.abs(pedFace) + 0.02, {
+      at: [0, pivotY, pedFace / 2],
       rotation: {x: Math.PI / 2},
       segments: 12,
     });
 
+    // 틸트 구동 섹터 기어 — 각도가 어디까지 열리는지 눈에 남는 부품이다.
+    mesh.material('steel');
+    mesh.arcBand(r * 0.5, r * 0.66, 0.06, 135, {
+      at: [0, pivotY, pedFace + 0.11],
+      rotation: {x: Math.PI / 2},
+      segments: 12,
+    });
+
+    // 틸트 암 — 트러니언에서 테이블 밑으로 뻗어 회전 구동부를 받는다. 기울기만 따르고 테이블
+    // 회전은 따르지 않는다.
+    const armU = Math.max(0.3, r * 0.5);
+    const armW = Math.max(0.2, r * 0.3);
+    const armFrom = pedFace + 0.08;
+    const armLen = Math.max(0.06, -armFrom + armU * 0.4);
+    mesh.material('accent');
+    mesh.bevelBox(armU, armW, armLen, {
+      at: onFace(pivot, tilted, 0, armFrom + armLen / 2, -0.06),
+      rotation: tiltRot,
+      bevel: 0.02,
+    });
+    // 회전 구동 — 허브 뒤의 감속기와 나란히 붙은 전동기.
+    mesh.material('steel');
+    mesh.cylinder(armU * 0.36, armU * 0.36, 0.1, {
+      at: onFace(pivot, tilted, 0, 0, -0.06 - armW / 2 - 0.05),
+      rotation: tiltRot,
+      segments: 14,
+    });
+    mesh.material('housing');
+    mesh.cylinder(0.06, 0.06, 0.16, {
+      at: onFace(pivot, tilted, armU * 0.3, armU * 0.2, -0.06 - armW / 2 - 0.08),
+      rotation: tiltRot,
+      segments: 12,
+    });
+
     // 허브 → 페이스플레이트. 축 방향 깊이(w)만 다른 같은 좌표계 위에 얹는다.
-    mesh.material('metal');
+    mesh.material('steel');
     mesh.cylinder(r * 0.34, r * 0.4, 0.22, {
       at: onFace(pivot, table, 0, 0, 0.11),
       rotation: faceRot,
       segments: 16,
     });
-    mesh.material('accent');
-    mesh.cylinder(r, r, plateT, {
+    // 페이스플레이트 — 가공면(metal)과 브랜드색 테두리. 테두리는 가공면보다 살짝 낮게 둘러 윗면이
+    // 겹치지 않는다.
+    mesh.material('metal');
+    mesh.cylinder(r - 0.012, r - 0.012, plateT, {
       at: onFace(pivot, table, 0, 0, 0.22 + plateT / 2),
       rotation: faceRot,
-      segments: 26,
+      segments: 28,
+    });
+    mesh.material('accent');
+    mesh.cylinder(r, r, plateT * 0.8, {
+      at: onFace(pivot, table, 0, 0, 0.22 + plateT * 0.4),
+      rotation: faceRot,
+      segments: 28,
     });
 
     const faceW = 0.22 + plateT;
 
     // T 슬롯 — 면 위 좌표로만 잡으면 회전각이 저절로 따라온다. 상자는 앞뒤가
-    // 같으므로 0°/90° 둘이면 십자가 다 그려진다(180°를 더 그리면 같은 면이 겹쳐
-    // z-fighting 이 난다).
-    mesh.material('frame');
-    for (let i = 0; i < 2; i++) {
-      const slotRot = eulerOf(rollBasis(table, (i * Math.PI) / 2));
-      mesh.box(r * 0.14, 0.02, r * 1.7, {
-        at: onFace(pivot, table, 0, 0, faceW + 0.01),
+    // 같으므로 0°/60°/120° 셋이면 여섯 갈래가 다 그려진다(180°를 더 그리면 같은 면이
+    // 겹쳐 z-fighting 이 난다).
+    mesh.material('steel');
+    for (let i = 0; i < 3; i++) {
+      const slotRot = eulerOf(rollBasis(table, (i * Math.PI) / 3));
+      mesh.box(r * 0.08, 0.008, r * 1.76, {
+        at: onFace(pivot, table, 0, 0, faceW + 0.002),
         rotation: slotRot,
       });
     }
 
     if (chuck) {
-      // 척 조 셋. 각 조는 제 각도만큼 더 돌린 기저를 쓰므로 날이 반지름 방향으로
-      // 선다 — 테이블 기저를 그대로 쓰면 조가 전부 같은 방향을 본다.
+      // 3조 척 — 가운데 몸통과 반지름 방향으로 선 계단형 조 셋. 각 조는 제 각도만큼 더 돌린 기저를
+      // 쓰므로 날이 반지름 방향으로 선다 — 테이블 기저를 그대로 쓰면 조가 전부 같은 방향을 본다.
       //
       // `rollBasis(b, a)` 의 **z 축**이 각 a 의 반지름 방향이다(x 축이 아니다).
       // 그래서 조의 긴 변은 로컬 Z 로 잡는다 — 헷갈려 X 로 잡으면 조가 접선
       // 방향으로 누워, 회전시켜도 도는 것처럼 보이지 않는다.
+      const bodyR = r * 0.44;
+      const bodyT = Math.max(0.06, r * 0.12);
+      mesh.material('steel');
+      mesh.cylinder(bodyR, bodyR, bodyT, {
+        at: onFace(pivot, table, 0, 0, faceW + bodyT / 2),
+        rotation: faceRot,
+        segments: 20,
+      });
+      mesh.material('chrome');
+      mesh.cylinder(bodyR * 0.3, bodyR * 0.3, bodyT + 0.01, {
+        at: onFace(pivot, table, 0, 0, faceW + bodyT / 2),
+        rotation: faceRot,
+        segments: 12,
+      });
+      const top = faceW + bodyT;
       for (let i = 0; i < 3; i++) {
         const angle = (i * Math.PI * 2) / 3;
         const jaw = rollBasis(table, angle);
         const jawRot = eulerOf(jaw);
-        const u = Math.cos(angle) * r * 0.66;
-        const v = Math.sin(angle) * r * 0.66;
-        mesh.material('metal');
-        mesh.box(r * 0.22, 0.12, r * 0.3, {
-          at: onFace(pivot, table, u, v, faceW + 0.06),
+        const radial = (k: number): [number, number] => [
+          Math.sin(angle) * r * k,
+          Math.cos(angle) * r * k,
+        ];
+        // rollBasis 의 z 축이 반지름 방향이라 onFace 의 (u, v) 로는 (sin, cos) 이 된다.
+        const [u0, v0] = radial(0.3);
+        const [u1, v1] = radial(0.35);
+        const jawT = Math.max(0.04, r * 0.08);
+        mesh.material('chrome');
+        mesh.box(r * 0.15, jawT, r * 0.3, {
+          at: onFace(pivot, table, u0, v0, top + jawT / 2),
           rotation: jawRot,
         });
-        mesh.material('warning');
-        mesh.box(r * 0.1, 0.13, r * 0.16, {
-          at: onFace(pivot, table, u * 0.82, v * 0.82, faceW + 0.07),
+        mesh.box(r * 0.15, jawT, r * 0.15, {
+          at: onFace(pivot, table, u1, v1, top + jawT * 1.5),
           rotation: jawRot,
         });
       }

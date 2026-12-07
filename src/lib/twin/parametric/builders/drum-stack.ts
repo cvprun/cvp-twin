@@ -1,6 +1,7 @@
 import {MeshBuilder} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder, ParamValues} from '@/lib/twin/parametric/types';
 
+import {euroPallet} from '@/lib/twin/parametric/builders/pallet';
 import {bool, int} from '@/lib/twin/parametric/builders/shared';
 
 /**
@@ -31,25 +32,31 @@ const drumStack: ParametricBuilder = {
     const mesh = new MeshBuilder();
 
     if (withPallet) {
-      const palletL = 1.2;
-      const palletW = 1;
-      const boardT = 0.022;
-      const blockH = palletH - boardT * 2;
-      mesh.material('frame');
-      for (let i = 0; i < 5; i++) {
-        const x = -palletL / 2 + 0.07 + (i * (palletL - 0.14)) / 4;
-        mesh.box(0.12, boardT, palletW, {at: [x, palletH - boardT / 2, 0]});
-      }
-      for (const z of [-(palletW / 2 - 0.06), 0, palletW / 2 - 0.06]) {
-        mesh.box(palletL, boardT, 0.12, {at: [0, boardT / 2, z]});
-      }
-      mesh.material('accent');
-      for (const z of [-(palletW / 2 - 0.06), 0, palletW / 2 - 0.06]) {
-        for (const x of [-(palletL / 2 - 0.07), 0, palletL / 2 - 0.07]) {
-          mesh.box(0.14, blockH, 0.11, {at: [x, boardT + blockH / 2, z]});
-        }
-      }
+      // 드럼은 1200 × 1000 산업용 팔레트에 넉 통이 실린다.
+      euroPallet(mesh, {length: 1.2, width: 1, height: palletH, deckBoards: 7});
     }
+
+    // 드럼 단면(반지름, 높이). 아래 · 위 말아 접은 테두리(chime), 몸통의 굴림띠 두 줄, 테두리보다 낮게 들어간
+    // 뚜껑까지 한 번의 회전체로 만든다 — 원통 몇 개를 겹치면 이음매마다 빛이 끊겨 장난감처럼 보인다.
+    const body = r - 0.006;
+    const hoop = (y: number): [number, number][] => [
+      [body, y - 0.024],
+      [r + 0.008, y],
+      [body, y + 0.024],
+    ];
+    const profile: [number, number][] = [
+      [0, 0.004],
+      [r - 0.01, 0],
+      [r, 0.012],
+      [body, 0.03],
+      ...hoop(h * 0.33),
+      ...hoop(h * 0.67),
+      [body, h - 0.03],
+      [r, h - 0.012],
+      [r - 0.008, h],
+      [r - 0.022, h - 0.012],
+      [0, h - 0.012],
+    ];
 
     // 팔레트 한 장에 넉 통, 넘치면 위로 쌓는다.
     for (let i = 0; i < count; i++) {
@@ -59,27 +66,36 @@ const drumStack: ParametricBuilder = {
       const z = (Math.floor(slot / 2) - 0.5) * spacing;
       const y0 = palletH + level * h;
 
-      mesh.material('accent');
-      mesh.cylinder(r, r, h, {at: [x, y0 + h / 2, z], segments: 18});
-      // 롤링 후프 두 줄 — 드럼을 굴려 옮길 때 닿는 부분이라 실물에 반드시 있고,
-      // 이것이 없으면 단순한 원통이다.
-      mesh.material('metal');
-      for (const t of [0.33, 0.67]) {
-        mesh.cylinder(r + 0.012, r + 0.012, 0.045, {
-          at: [x, y0 + h * t, z],
-          segments: 18,
-          caps: false,
+      mesh.lathe(profile, {
+        at: [x, y0, z],
+        segments: 16,
+        crease: 70,
+        material: 'accent',
+      });
+
+      // 뚜껑 마개 둘(2" 주입구 · ¾" 통기구) — 가장자리 가까이, 서로 마주 보게 놓는 것이 규격이다.
+      // 드럼마다 바깥쪽을 보게 돌려 마개가 위에서 내려다볼 때 보이게 한다.
+      const out = Math.atan2(z, x);
+      const lid = y0 + h - 0.012;
+      for (const [d, rr] of [
+        [r * 0.62, 0.032],
+        [-r * 0.62, 0.02],
+      ] as const) {
+        mesh.cylinder(rr, rr, 0.016, {
+          at: [x + Math.cos(out) * d, lid + 0.008, z + Math.sin(out) * d],
+          segments: 8,
+          material: 'steel',
         });
       }
-      // 뚜껑 링과 마개.
-      mesh.cylinder(r + 0.008, r + 0.008, 0.03, {
-        at: [x, y0 + h - 0.015, z],
-        segments: 18,
-      });
-      mesh.material('warning');
-      mesh.cylinder(0.035, 0.035, 0.02, {
-        at: [x + r * 0.5, y0 + h + 0.005, z],
-        segments: 8,
+      // 위험물 표지 — 바깥쪽 몸통에 마름모 라벨 하나. 곡면에 붙는 평판이라 작게 잡아 뜨는 틈을 줄인다.
+      mesh.box(0.09, 0.09, 0.003, {
+        at: [
+          x + Math.cos(out) * (body + 0.002),
+          y0 + h * 0.5,
+          z + Math.sin(out) * (body + 0.002),
+        ],
+        rotation: {y: Math.PI / 2 - out, z: Math.PI / 4},
+        material: 'paint',
       });
     }
 

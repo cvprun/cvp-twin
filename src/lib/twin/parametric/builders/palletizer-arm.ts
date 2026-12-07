@@ -1,10 +1,11 @@
-import {MeshBuilder, type Rotation} from '@/lib/twin/parametric/mesh';
+import {MeshBuilder} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder, ParamValues} from '@/lib/twin/parametric/types';
 
 import {
   eulerOf,
   mid,
   planeDir,
+  planeLateral,
   planeNormal,
   step,
   type P3,
@@ -27,6 +28,9 @@ const RAD = Math.PI / 180;
  * 그래서 6축 팔들의 2단 굽힘 클램프가 필요 없고, 바닥 리밋은 "손목이 도구
  * 길이만큼 바닥 위에 있을 것" 하나로 끝난다. 평행 로드 두 벌(상완 뒤·전완 위)이
  * 그 구조를 화면에 드러낸다.
+ *
+ * 외형은 대형 팔레타이저의 말씨다 — 경고 노랑 주물 몸체 · 어깨 양옆의 J2·J3 모터 ·
+ * 짙은 강철 카운터웨이트 · 크롬 평행 로드와 로드 아이.
  */
 const palletizerArm: ParametricBuilder = {
   id: 'palletizer-arm',
@@ -111,7 +115,6 @@ const palletizerArm: ParametricBuilder = {
     const dir = (angle: number): P3 => planeDir(j1, angle);
     const normal = (angle: number): P3 => planeNormal(j1, angle);
     const linkYaw = j1 + Math.PI / 2;
-    const axle: Rotation = {x: Math.PI / 2, y: j1};
 
     const a2 = -j2;
 
@@ -136,96 +139,197 @@ const palletizerArm: ParametricBuilder = {
     const wrist = step(elbow, foreDir, foreArm);
 
     const mesh = new MeshBuilder();
+    const lateral = planeLateral(j1);
+    const forward: P3 = [Math.cos(j1), 0, -Math.sin(j1)];
+    /** 관절 축(좌우)을 따라 놓인 원통. 축 위의 [a, b] 구간을 채운다. */
+    const axleSpan = (
+      centre: P3,
+      a: number,
+      b: number,
+      radius: number,
+      segments = 18
+    ) => {
+      mesh.cylinderBetween(step(centre, lateral, a), step(centre, lateral, b), radius, {
+        segments,
+      });
+    };
 
-    // 바닥 플레이트 — 팔레타이저는 각진 대형 베이스가 실물이다.
-    mesh.material('frame');
-    mesh.box(0.55 * reach, plateH, 0.55 * reach, {at: [0, plateH / 2, 0]});
-    mesh.material('metal');
+    // 바닥 플레이트 — 팔레타이저는 각진 대형 베이스가 실물이다. 모서리 러그마다 앵커 볼트.
+    mesh.material('steel');
+    mesh.bevelBox(0.55 * reach, plateH, 0.55 * reach, {
+      at: [0, plateH / 2, 0],
+      bevel: plateH * 0.3,
+    });
     for (const [sx, sz] of [
       [1, 1],
       [1, -1],
       [-1, 1],
       [-1, -1],
     ] as const) {
-      mesh.box(0.08 * reach, 0.03, 0.08 * reach, {
-        at: [sx * 0.24 * reach, plateH + 0.015, sz * 0.24 * reach],
+      const [x, z] = [sx * 0.24 * reach, sz * 0.24 * reach];
+      mesh.material('steel');
+      mesh.box(0.08 * reach, 0.03, 0.08 * reach, {at: [x, plateH + 0.015, z]});
+      mesh.material('metal');
+      mesh.cylinder(0.018 * reach, 0.018 * reach, 0.02, {
+        at: [x, plateH + 0.04, z],
+        segments: 6,
       });
     }
 
-    // 페데스탈(고정) + 터릿(j1 과 함께 돈다).
-    mesh.material('frame');
-    mesh.box(0.42 * reach, pedestalH, 0.4 * reach, {
+    // 페데스탈(고정 주물) — 뒤(-X) 면에 커넥터 판과 글랜드.
+    mesh.material('warning');
+    mesh.bevelBox(0.42 * reach, pedestalH, 0.4 * reach, {
       at: [0, plateH + pedestalH / 2, 0],
+      bevel: 0.025 * reach,
     });
-    mesh.material('accent');
-    mesh.cylinder(0.2 * reach, 0.24 * reach, turretH, {
-      at: [0, plateH + pedestalH + turretH / 2, 0],
-      segments: 18,
+    mesh.material('metal');
+    mesh.box(0.008 * reach, pedestalH * 0.45, 0.22 * reach, {
+      at: [-0.214 * reach, plateH + pedestalH * 0.5, 0],
+    });
+    mesh.material('rubber');
+    for (const z of [-0.05 * reach, 0.05 * reach]) {
+      mesh.cylinderBetween(
+        [-0.218 * reach, plateH + pedestalH * 0.45, z],
+        [-0.25 * reach, plateH + pedestalH * 0.45, z],
+        0.02 * reach,
+        {segments: 10}
+      );
+    }
+
+    // 터릿(j1 과 함께 돈다) — 선회 이음매(검은 띠) 위에 닫힌 회전체. 뚜껑 없는 원통은
+    // 안쪽 면이 비쳐 깨진 껍데기처럼 보인다.
+    const turretBase = plateH + pedestalH;
+    mesh.material('steel');
+    mesh.cylinder(0.22 * reach, 0.22 * reach, 0.012 * reach, {
+      at: [0, turretBase + 0.006 * reach, 0],
+      segments: 24,
       caps: false,
     });
-
-    // 어깨 축과 카운터웨이트 — 팔레트째 드는 기계라 뒤가 무겁다.
-    mesh.material('metal');
-    mesh.cylinder(0.1 * reach, 0.1 * reach, 0.3 * reach, {
-      at: shoulder,
-      rotation: axle,
+    mesh.material('warning');
+    mesh.lathe(
+      [
+        [0.24 * reach, turretBase + 0.012 * reach],
+        [0.24 * reach, turretBase + turretH * 0.55],
+        [0.2 * reach, shoulderY - 0.01 * reach],
+        [0, shoulderY - 0.01 * reach],
+      ],
+      {segments: 20, crease: 30}
+    );
+    // J1 모터 — 터릿 뒤에 세로로 선다.
+    const j1Motor = step([0, 0, 0], forward, -0.15 * reach);
+    mesh.material('steel');
+    mesh.cylinder(0.045 * reach, 0.045 * reach, 0.1 * reach, {
+      at: [j1Motor[0], shoulderY + 0.04 * reach, j1Motor[2]],
       segments: 16,
     });
-    mesh.box(0.24 * reach, 0.2 * reach, 0.26 * reach, {
+
+    // 어깨 요크 — 터릿에서 솟은 두 뺨과 그 바깥의 J2·J3 모터. 팔레타이저는 두 모터가
+    // 모두 어깨 양옆에 붙는다(평행 링크가 J3 를 어깨까지 끌어온다).
+    const cheekR = 0.12 * reach;
+    const cheekIn = 0.085 * reach;
+    const cheekOut = 0.135 * reach;
+    mesh.material('warning');
+    for (const side of [1, -1]) {
+      axleSpan(shoulder, side * cheekIn, side * cheekOut, cheekR);
+      const c = step(shoulder, lateral, ((cheekIn + cheekOut) / 2) * side);
+      const boxH = shoulder[1] - (shoulderY - 0.01 * reach);
+      mesh.bevelBox(cheekR * 2, boxH, cheekOut - cheekIn, {
+        at: [c[0], shoulderY - 0.01 * reach + boxH / 2, c[2]],
+        rotation: {y: j1},
+        bevel: 0.01 * reach,
+      });
+      axleSpan(shoulder, side * cheekOut, side * 0.17 * reach, 0.09 * reach);
+      mesh.material('steel');
+      axleSpan(shoulder, side * 0.17 * reach, side * 0.235 * reach, 0.06 * reach);
+      mesh.material('rubber');
+      axleSpan(shoulder, side * 0.235 * reach, side * 0.25 * reach, 0.045 * reach, 14);
+      mesh.material('warning');
+    }
+    mesh.material('metal');
+    axleSpan(
+      shoulder,
+      -cheekOut - 0.004 * reach,
+      cheekOut + 0.004 * reach,
+      0.05 * reach,
+      16
+    );
+
+    // 카운터웨이트 — 팔레트째 드는 기계라 뒤가 무겁다. 짙은 강철 덩어리로 칠해야
+    // 팔의 일부가 아니라 추로 읽힌다.
+    mesh.material('steel');
+    mesh.bevelBox(0.24 * reach, 0.2 * reach, 0.16 * reach, {
       at: step(shoulder, armDir, -0.16 * reach),
       rotation: {y: linkYaw, x: a2},
+      bevel: 0.02 * reach,
     });
 
-    // 상완 + 뒤쪽 평행 로드(첫 번째 평행 링크).
-    mesh.material('accent');
-    mesh.box(0.13 * reach, upperArm, 0.16 * reach, {
+    // 상완 + 어깨 허브.
+    const upperRot = {y: linkYaw, x: a2};
+    mesh.material('warning');
+    mesh.bevelBox(0.13 * reach, upperArm, 0.16 * reach, {
       at: mid(shoulder, elbow),
-      rotation: {y: linkYaw, x: a2},
+      rotation: upperRot,
+      bevel: 0.016 * reach,
     });
-    mesh.material('metal');
-    mesh.cylinder(0.028 * reach, 0.028 * reach, upperArm * 0.98, {
-      at: step(mid(shoulder, elbow), normal(a2), -0.11 * reach),
-      rotation: {y: linkYaw, x: a2},
-      segments: 10,
-    });
+    axleSpan(shoulder, -0.065 * reach, 0.065 * reach, 0.1 * reach);
 
-    // 팔꿈치 축.
-    mesh.cylinder(0.085 * reach, 0.085 * reach, 0.26 * reach, {
-      at: elbow,
-      rotation: axle,
-      segments: 16,
-    });
+    /** 평행 로드 — 크롬 봉과 양끝 로드 아이(관절 축 방향 원통). */
+    const rod = (from: P3, to: P3, radius: number): void => {
+      mesh.cylinderBetween(from, to, radius, {segments: 12, material: 'chrome'});
+      for (const end of [from, to]) {
+        mesh.material('metal');
+        axleSpan(end, -radius * 1.3, radius * 1.3, radius * 1.45, 12);
+      }
+    };
+    // 뒤쪽 평행 로드(첫 번째 평행 링크).
+    const rodA = step(mid(shoulder, elbow), normal(a2), -0.11 * reach);
+    rod(
+      step(rodA, armDir, -upperArm * 0.49),
+      step(rodA, armDir, upperArm * 0.49),
+      0.028 * reach
+    );
+
+    // 팔꿈치 축 — 허브와 양끝 베어링 캡.
+    mesh.material('warning');
+    axleSpan(elbow, -0.1 * reach, 0.1 * reach, 0.085 * reach);
+    mesh.material('steel');
+    axleSpan(elbow, -0.13 * reach, 0.13 * reach, 0.05 * reach, 16);
 
     // 전완 + 위쪽 평행 로드(두 번째 평행 링크 — 손목을 수평으로 잡아 두는 쪽).
-    mesh.material('accent');
-    mesh.box(0.11 * reach, foreArm, 0.13 * reach, {
+    mesh.material('warning');
+    mesh.bevelBox(0.11 * reach, foreArm, 0.13 * reach, {
       at: mid(elbow, wrist),
       rotation: {y: linkYaw, x: a3},
+      bevel: 0.014 * reach,
     });
-    mesh.material('metal');
-    mesh.cylinder(0.024 * reach, 0.024 * reach, foreArm * 0.9, {
-      // 로드는 전완의 등쪽(−normal, 위)이다 — 굽는 쪽에 두면 깊은 자세에서
-      // 손목 아래로 늘어져 도구보다 먼저 바닥에 닿는다.
-      at: step(mid(elbow, wrist), normal(a3), -0.09 * reach),
-      rotation: {y: linkYaw, x: a3},
-      segments: 10,
-    });
+    // 로드는 전완의 등쪽(−normal, 위)이다 — 굽는 쪽에 두면 깊은 자세에서
+    // 손목 아래로 늘어져 도구보다 먼저 바닥에 닿는다.
+    const rodB = step(mid(elbow, wrist), normal(a3), -0.09 * reach);
+    rod(
+      step(rodB, foreDir, -foreArm * 0.45),
+      step(rodB, foreDir, foreArm * 0.45),
+      0.024 * reach
+    );
+    // 전완 옆구리를 따라가는 케이블.
+    mesh.cylinderBetween(
+      step(step(elbow, foreDir, foreArm * 0.12), lateral, -0.07 * reach),
+      step(step(wrist, foreDir, -foreArm * 0.15), lateral, -0.07 * reach),
+      0.016 * reach,
+      {segments: 10, material: 'rubber'}
+    );
 
     // 손목 — 평행 링크 덕에 여기서부터는 자세가 각도와 무관하게 수직이다.
-    mesh.cylinder(0.07 * reach, 0.07 * reach, 0.16 * reach, {
-      at: wrist,
-      rotation: axle,
-      segments: 14,
-    });
+    mesh.material('warning');
+    axleSpan(wrist, -0.08 * reach, 0.08 * reach, 0.07 * reach);
     mesh.cylinder(0.05 * reach, 0.055 * reach, wristDrop, {
       at: [wrist[0], wrist[1] - wristDrop / 2, wrist[2]],
-      segments: 14,
+      segments: 20,
     });
     // 손목 요(4축) 플레이트.
-    mesh.material('accent');
+    mesh.material('steel');
     mesh.cylinder(0.09 * reach, 0.09 * reach, 0.025 * reach, {
       at: [wrist[0], wrist[1] - wristDrop - 0.0125 * reach, wrist[2]],
-      segments: 16,
+      segments: 24,
     });
 
     // 도구는 수직 아래. lateral 이 wrist 요를 따라 돌아 4축이 화면에 드러난다.

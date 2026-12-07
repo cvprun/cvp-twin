@@ -33,6 +33,7 @@ export const GROUND_TINT_OPTIONS = ['neutral', 'warm', 'cool'] as const;
 /** 견본 타일 한 변(m)과 두께. 얇은 판이라 카드에서 위에서 내려다보인다. */
 const SAMPLE = 4;
 const SAMPLE_H = 0.04;
+const PAINT_T = 0.003;
 
 const groundPlane: ParametricBuilder = {
   id: GROUND_PLANE_ID,
@@ -89,16 +90,19 @@ const groundPlane: ParametricBuilder = {
     };
 
     // 견본 타일. `floor` 재질이라 뷰어 팔레트를 그대로 쓴다 — 표면별 색은 텍스처가
-    // 정하고, 견본은 "여기가 바닥이다" 만 말한다.
+    // 정하고, 견본은 "여기가 바닥이다" 만 말한다. 모서리를 깎아 판의 두께가 빛으로 읽히게 한다.
     const b = new MeshBuilder()
       .material('floor')
-      .box(SAMPLE, SAMPLE_H, SAMPLE, {at: [0, SAMPLE_H / 2, 0]});
+      .bevelBox(SAMPLE, SAMPLE_H, SAMPLE, {at: [0, SAMPLE_H / 2, 0], bevel: 0.012});
 
-    // 통로선을 켜면 견본에도 노랑 두 줄이 보인다 — 카드만 보고 고를 수 있어야 한다.
+    // 통로선을 켜면 견본에도 노랑 두 줄이 보인다 — 카드만 보고 고를 수 있어야 한다. 선은 타일 위에
+    // 1 mm 띄운 얇은 칠이다(상자 높이로 솟은 띠는 칠이 아니라 레일처럼 보인다). 깎은 모서리에
+    // 걸리지 않게 양 끝을 조금 들인다.
     if (spec.walkways) {
+      const y = SAMPLE_H + 0.001 + PAINT_T / 2;
       b.material('warning')
-        .box(0.12, SAMPLE_H * 1.2, SAMPLE, {at: [-0.6, SAMPLE_H * 0.6, 0]})
-        .box(0.12, SAMPLE_H * 1.2, SAMPLE, {at: [0.6, SAMPLE_H * 0.6, 0]});
+        .box(0.12, PAINT_T, SAMPLE - 0.04, {at: [-0.6, y, 0]})
+        .box(0.12, PAINT_T, SAMPLE - 0.04, {at: [0.6, y, 0]});
     }
 
     return b

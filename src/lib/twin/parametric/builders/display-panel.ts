@@ -1,5 +1,5 @@
 import {MeshBuilder} from '@/lib/twin/parametric/mesh';
-import type {ParametricBuilder, ParamValues} from '@/lib/twin/parametric/types';
+import type {ParametricBuilder, ParamValues, Vec3} from '@/lib/twin/parametric/types';
 
 import {
   ASPECT_OPTIONS,
@@ -88,6 +88,7 @@ const displayPanel: ParametricBuilder = {
       tilt,
       bezel,
       housingDepth: 0.06,
+      housingMaterial: 'steel',
     };
     const backZ = panelBackZ(panel);
 
@@ -96,39 +97,118 @@ const displayPanel: ParametricBuilder = {
 
     switch (mount) {
       case 'wall': {
-        // 틸팅 브래킷 — 패널을 따라 젖혀지는 판과, 벽에 붙어 서 있는 판.
+        // 틸팅 브래킷. 패널 뒤의 VESA 세로 레일 둘(패널을 따라 젖혀짐) · 벽에 붙는 판 · 둘을 잇는 팔 넷. 벽판은
+        // 앵커 볼트 넷으로 박혀 있다.
+        const railX = Math.min(width * 0.16, 0.3);
+        const railH = height * 0.55;
         mesh.material('metal');
-        mesh.box(width * 0.35, height * 0.45, 0.02, {
-          at: panelPlace(panel, [0, 0, backZ - 0.01]),
-          rotation: {x: -tilt},
-        });
+        for (const sx of [-1, 1]) {
+          mesh.bevelBox(0.04, railH, 0.02, {
+            at: panelPlace(panel, [sx * railX, 0, backZ - 0.01]),
+            rotation: {x: -tilt},
+            bevel: 0.006,
+          });
+        }
         const wallZ = panelPlace(panel, [0, 0, backZ - 0.08])[2];
-        mesh.box(width * 0.3, height * 0.3, 0.02, {at: [0, panel.center[1], wallZ]});
+        const plateW = width * 0.3;
+        const plateH = height * 0.3;
+        const centerY = panel.center[1];
+        for (const sx of [-1, 1]) {
+          for (const dy of [-0.3, 0.3]) {
+            const from: Vec3 = [sx * railX, centerY + plateH * dy, wallZ + 0.01];
+            const to = panelPlace(panel, [sx * railX, railH * dy * 0.6, backZ - 0.02]);
+            mesh.beam(from, to, 0.025, {depth: 0.012});
+          }
+        }
+        mesh.bevelBox(plateW, plateH, 0.02, {at: [0, centerY, wallZ], bevel: 0.005});
+        mesh.material('steel');
+        for (const sx of [-1, 1]) {
+          for (const sy of [-1, 1]) {
+            mesh.cylinder(0.012, 0.012, 0.008, {
+              at: [
+                sx * (plateW / 2 - 0.03),
+                centerY + sy * (plateH / 2 - 0.03),
+                wallZ + 0.013,
+              ],
+              rotation: {x: Math.PI / 2},
+              segments: 6,
+            });
+          }
+        }
         break;
       }
       case 'stand': {
-        // 바닥 스탠드. 화면 폭에 비례하는 받침과 기둥 둘 — 큰 화면일수록 넓게 선다.
+        // 바닥 스탠드. 레벨링 발 넷 위의 받침판, 기둥 둘, 패널을 거는 VESA 가로대와 아래 보강대 — 큰 화면일수록
+        // 넓게 선다.
         const postZ = panelPlace(panel, [0, 0, backZ - 0.03])[2];
         const postTop = panel.center[1] + height * 0.3;
-        mesh.material('metal');
-        mesh.box(width * 0.7, 0.03, 0.55, {at: [0, 0.015, postZ]});
+        const baseW = width * 0.7;
+        const footH = 0.012;
+        mesh.material('rubber');
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            mesh.cylinder(0.022, 0.026, footH, {
+              at: [sx * (baseW / 2 - 0.05), footH / 2, postZ + sz * 0.22],
+              segments: 10,
+            });
+          }
+        }
+        mesh.material('steel');
+        mesh.bevelBox(baseW, 0.03, 0.55, {at: [0, footH + 0.015, postZ], bevel: 0.01});
         mesh.material('frame');
         for (const sx of [-1, 1]) {
-          mesh.box(0.05, postTop, 0.05, {at: [sx * width * 0.25, postTop / 2, postZ]});
+          mesh.bevelBox(0.06, postTop - footH - 0.03, 0.05, {
+            at: [sx * width * 0.25, (postTop + footH + 0.03) / 2, postZ],
+            bevel: 0.012,
+          });
+          // 기둥 밑동의 삼각 보강판.
+          mesh.extrude(
+            [
+              [-0.04, 0],
+              [0.04, 0],
+              [0, 0.12],
+            ],
+            0.01,
+            {
+              at: [sx * width * 0.25, footH + 0.03, postZ],
+              rotation: {y: Math.PI / 2},
+            }
+          );
         }
-        mesh.box(width * 0.5 + 0.05, 0.05, 0.05, {at: [0, panel.center[1], postZ]});
+        mesh.material('metal');
+        mesh.bevelBox(width * 0.5 + 0.06, 0.06, 0.03, {
+          at: [0, panel.center[1], postZ],
+          bevel: 0.008,
+        });
+        mesh.box(width * 0.5, 0.03, 0.025, {
+          at: [0, Math.min(0.35, postTop * 0.3), postZ],
+        });
         break;
       }
       case 'ceiling': {
-        // 행거 두 가닥. 하우징 윗면에서 곧게 올라가 천장 판에 닿는다.
-        mesh.material('metal');
+        // 행거 두 가닥. 하우징 윗면의 고정쇠에서 굵은 바깥관 · 가는 안쪽관(높이 조절)으로 곧게 올라가 둥근 천장
+        // 플랜지에 닿는다.
         for (const sx of [-1, 1]) {
           const foot = panelPlace(panel, [sx * width * 0.3, height / 2 + bezel, -0.05]);
+          const top = foot[1] + hangerLength;
+          mesh.material('metal');
+          mesh.bevelBox(0.05, 0.03, 0.05, {
+            at: [foot[0], foot[1] + 0.015, foot[2]],
+            bevel: 0.006,
+          });
+          mesh.material('chrome');
           mesh.cylinder(0.012, 0.012, hangerLength, {
             at: [foot[0], foot[1] + hangerLength / 2, foot[2]],
             segments: 10,
           });
-          mesh.box(0.12, 0.02, 0.12, {at: [foot[0], foot[1] + hangerLength, foot[2]]});
+          mesh.material('steel');
+          const sleeve = Math.min(0.5, hangerLength * 0.5);
+          mesh.cylinder(0.018, 0.018, sleeve, {
+            at: [foot[0], top - 0.01 - sleeve / 2, foot[2]],
+            segments: 10,
+          });
+          mesh.material('metal');
+          mesh.cylinder(0.06, 0.06, 0.02, {at: [foot[0], top, foot[2]], segments: 16});
         }
         break;
       }

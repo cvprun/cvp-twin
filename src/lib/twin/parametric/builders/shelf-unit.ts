@@ -73,7 +73,7 @@ const shelfUnit: ParametricBuilder = {
 
     // 앵글 기둥. 날개 둘을 얇은 상자로 세우면 슬롯 앵글 특유의 ㄱ자 단면이
     // 나오고, 모서리마다 두 면 중 하나만 보여 골조가 가벼워 보인다.
-    mesh.material('frame');
+    mesh.material('accent');
     for (const [sx, sz] of corners) {
       const ox = (sx * width) / 2;
       const oz = (sz * depth) / 2;
@@ -85,6 +85,15 @@ const shelfUnit: ParametricBuilder = {
       });
     }
 
+    // 부품함 — 단마다 앞이 낮게 트인 피킹 빈을 늘어놓는다. 빈 선반만 서 있으면 랙의 축소판처럼 보이고, 빈이
+    // 줄지어 있어야 "부품 선반" 으로 읽힌다. 단 간격이 빈보다 좁으면 넣지 않는다.
+    const binH = Math.min(0.2, step * 0.5);
+    const binCount = Math.min(6, Math.max(1, Math.floor(boardW / 0.32)));
+    const binPitch = boardW / binCount;
+    const binW = Math.min(0.26, binPitch - 0.04);
+    const binD = Math.min(0.4, boardD - 0.06);
+    const withBins = binH >= 0.07 && binW >= 0.08 && binD >= 0.1;
+
     for (let i = 0; i < shelves; i++) {
       const y = baseY + step * i;
       mesh.material('metal');
@@ -95,15 +104,53 @@ const shelfUnit: ParametricBuilder = {
         mesh.box(boardW, 0.03, 0.01, {at: [0, y - 0.007, (sz * (boardD - 0.01)) / 2]});
       }
       // 기둥에 판을 물리는 클립. 단 높이를 바꿔 끼우는 선반이라는 표시다.
-      mesh.material('accent');
+      mesh.material('steel');
       for (const [sx, sz] of corners) {
         mesh.box(0.05, 0.028, 0.05, {
           at: [sx * (width / 2 - 0.045), y - 0.022, sz * (depth / 2 - 0.045)],
         });
       }
+
+      if (!withBins || i === shelves - 1) {
+        continue;
+      }
+      const binY = y + 0.008;
+      const binZ = boardD / 2 - binD / 2 - 0.02;
+      for (let b = 0; b < binCount; b++) {
+        const x = -boardW / 2 + binPitch * (b + 0.5);
+        mesh.material('accent');
+        mesh.extrude(
+          [
+            [-binD / 2, 0],
+            [binD / 2, 0],
+            [binD / 2, binH * 0.55],
+            [-binD / 2, binH],
+          ],
+          binW,
+          {at: [x, binY, binZ], rotation: {y: -Math.PI / 2}}
+        );
+        // 트인 윗면 — 비탈진 윗면에 어두운 판을 테두리만 남기고 얹어, 속이 찬 쐐기가 아니라 속이 빈 통으로
+        // 읽히게 한다. 면에서 띄워 z-fight 를 피한다.
+        const slope = Math.atan2(-binH * 0.45, binD);
+        const wall = Math.min(0.012, binW * 0.1);
+        mesh.box(binW - wall * 2, 0.002, Math.hypot(binD, binH * 0.45) - wall * 2, {
+          at: [
+            x,
+            binY + binH * 0.775 + Math.cos(slope) * 0.0015,
+            binZ - Math.sin(slope) * 0.0015,
+          ],
+          rotation: {x: -slope},
+          material: 'steel',
+        });
+        // 앞면 라벨 홀더 — 빈마다 부품 번호를 붙이는 자리.
+        mesh.material('paint');
+        mesh.box(binW * 0.5, binH * 0.16, 0.004, {
+          at: [x, binY + binH * 0.3, binZ + binD / 2 + 0.002],
+        });
+      }
     }
 
-    mesh.material('metal');
+    mesh.material('steel');
     if (backPanel) {
       // 뒤판은 최상단 판재보다 위로 올라가지 않게 잡는다. 기둥 밖으로 삐져나온
       // 얇은 판은 멀리서 보면 잘못 배치된 벽처럼 읽힌다.

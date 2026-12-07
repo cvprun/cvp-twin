@@ -1,6 +1,7 @@
 import {MeshBuilder} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder, ParamValues} from '@/lib/twin/parametric/types';
 
+import {euroPallet} from '@/lib/twin/parametric/builders/pallet';
 import {bool, int, num} from '@/lib/twin/parametric/builders/shared';
 
 /**
@@ -67,27 +68,11 @@ const cratePallet: ParametricBuilder = {
     if (withPallet) {
       // 화물보다 작은 팔레트도 현장에는 있지만 씬에서는 상자가 허공에 뜬 것처럼
       // 보인다. 최소 EUR 규격을 지키고 화물보다 조금 크게 잡는다.
-      const palletL = Math.max(1.2, crateWidth + 0.08);
-      const palletW = Math.max(0.8, crateDepth + 0.08);
-      const boardT = 0.022;
-      // 스트링어 층은 상자에 완전히 가리므로 블록 높이에 흡수시킨다.
-      const blockH = palletH - boardT * 2;
-      const zRow = palletW / 2 - 0.06;
-
-      mesh.material('frame');
-      for (let i = 0; i < 5; i++) {
-        const x = -palletL / 2 + 0.07 + (i * (palletL - 0.14)) / 4;
-        mesh.box(0.12, boardT, palletW, {at: [x, palletH - boardT / 2, 0]});
-      }
-      for (const z of [-zRow, 0, zRow]) {
-        mesh.box(palletL, boardT, 0.12, {at: [0, boardT / 2, z]});
-      }
-      mesh.material('accent');
-      for (const z of [-zRow, 0, zRow]) {
-        for (const x of [-(palletL / 2 - 0.07), 0, palletL / 2 - 0.07]) {
-          mesh.box(0.14, blockH, 0.11, {at: [x, boardT + blockH / 2, z]});
-        }
-      }
+      euroPallet(mesh, {
+        length: Math.max(1.2, crateWidth + 0.08),
+        width: Math.max(0.8, crateDepth + 0.08),
+        height: palletH,
+      });
     }
 
     // 띠장 굵기는 작은 상자에서도 몸통을 삼키지 않도록 세 변 모두로 제한한다.
@@ -97,8 +82,9 @@ const cratePallet: ParametricBuilder = {
       crateWidth * 0.14,
       crateDepth * 0.14
     );
-    const labelH = Math.min(0.16, crateHeight * 0.4);
-    const labelD = Math.min(0.24, crateDepth * 0.4);
+    const battenT = 0.018;
+    const labelH = Math.min(0.14, crateHeight * 0.32);
+    const labelD = Math.min(0.2, crateDepth * 0.36);
 
     for (let i = 0; i < stack; i++) {
       const baseY = stackBase + crateHeight * i;
@@ -116,54 +102,90 @@ const cratePallet: ParametricBuilder = {
         oz - dx * s + dz * c,
       ];
       const rotation = {y: yaw};
+      const hw = crateWidth / 2;
+      const hd = crateDepth / 2;
 
-      mesh.material('accent');
-      mesh.box(crateWidth - 0.02, crateHeight - 0.01, crateDepth - 0.02, {
+      // 합판 몸통은 띠장 두께만큼 안으로 들인다 — 띠장이 면 위로 도드라져야 상자 모서리가 읽힌다.
+      mesh.material('wood');
+      mesh.box(crateWidth - battenT * 2, crateHeight - 0.01, crateDepth - battenT * 2, {
         at: at(0, crateHeight / 2, 0),
         rotation,
       });
 
       // 모서리 기둥과 위아래 테두리 띠장. 이 여덟 줄이 있어야 민짜 상자가 아니라
       // 목재 수송 상자로 읽힌다.
-      mesh.material('frame');
       for (const [sx, sz] of corners) {
         mesh.box(batten, crateHeight, batten, {
-          at: at(
-            sx * (crateWidth / 2 - batten / 2),
-            crateHeight / 2,
-            sz * (crateDepth / 2 - batten / 2)
-          ),
+          at: at(sx * (hw - batten / 2), crateHeight / 2, sz * (hd - batten / 2)),
           rotation,
         });
       }
       for (const ry of [batten / 2, crateHeight - batten / 2]) {
         for (const sz of [1, -1]) {
-          mesh.box(crateWidth, batten, batten, {
-            at: at(0, ry, sz * (crateDepth / 2 - batten / 2)),
+          mesh.box(crateWidth - batten * 2, batten, battenT, {
+            at: at(0, ry, sz * (hd - battenT / 2)),
             rotation,
           });
         }
         for (const sx of [1, -1]) {
-          mesh.box(batten, batten, crateDepth - batten * 2, {
-            at: at(sx * (crateWidth / 2 - batten / 2), ry, 0),
+          mesh.box(battenT, batten, crateDepth - batten * 2, {
+            at: at(sx * (hw - battenT / 2), ry, 0),
             rotation,
           });
         }
       }
 
-      mesh.material('warning');
-      mesh.box(0.006, labelH, labelD, {
-        at: at(crateWidth / 2 + 0.004, crateHeight * 0.55, 0),
+      // 면마다 사선 버팀대. 수송 상자를 크레이트로 알아보게 하는 Z 자 짜임이다. 모서리 띠장 안쪽 칸의 대각을
+      // 잇고, 몸통 면에 붙여 띠장과 같은 면에 서게 한다.
+      const spanW = crateWidth - batten * 2;
+      const spanD = crateDepth - batten * 2;
+      const spanH = crateHeight - batten * 2;
+      const brace = batten * 0.8;
+      // 긴 면의 버팀대는 정면에서 보면 몸통과 법선이 같아 묻힌다. 모서리를 깎아 빛이 맺히게 한다.
+      for (const sz of [1, -1]) {
+        const angle = Math.atan2(spanH, spanW);
+        mesh.bevelBox(Math.hypot(spanW, spanH) - brace * 0.5, brace, battenT * 1.4, {
+          at: at(0, crateHeight / 2, sz * (hd - battenT * 0.7)),
+          rotation: {y: yaw, z: sz * angle},
+          bevel: battenT * 0.5,
+        });
+      }
+      for (const sx of [1, -1]) {
+        const angle = Math.atan2(spanH, spanD);
+        mesh.box(battenT * 0.9, brace, Math.hypot(spanD, spanH) - brace * 0.5, {
+          at: at(sx * (hw - battenT / 2), crateHeight / 2, 0),
+          rotation: {y: yaw, x: sx * angle},
+        });
+      }
+
+      // 선적 라벨 — 흰 종이에 바코드 띠. 버팀대가 지나가지 않는 위쪽 칸에 붙인다.
+      const labelY = crateHeight - batten - labelH / 2 - 0.02;
+      const labelZ = Math.min(hd - batten - labelD / 2, spanD * 0.22);
+      mesh.material('paint');
+      mesh.box(0.004, labelH, labelD, {
+        at: at(hw - battenT + 0.002, labelY, labelZ),
+        rotation,
+      });
+      mesh.material('rubber');
+      mesh.box(0.004, labelH * 0.22, labelD * 0.7, {
+        at: at(hw - battenT + 0.003, labelY - labelH * 0.2, labelZ),
         rotation,
       });
 
       // 뚜껑은 맨 위 상자에만. 아래 상자의 뚜껑은 다음 상자 바닥에 완전히 가린다.
       if (i === stack - 1) {
-        mesh.material('frame');
+        mesh.material('wood');
         mesh.box(crateWidth + 0.02, 0.02, crateDepth + 0.02, {
           at: at(0, crateHeight + 0.01, 0),
           rotation,
         });
+        // 뚜껑을 누르는 가로 띠장 두 줄 — 위에서 내려다보는 창고 뷰에서 상자가 민판으로 보이지 않게 한다.
+        for (const sx of [1, -1]) {
+          mesh.box(batten, battenT, crateDepth, {
+            at: at(sx * crateWidth * 0.28, crateHeight + 0.02 + battenT / 2, 0),
+            rotation,
+          });
+        }
       }
     }
 

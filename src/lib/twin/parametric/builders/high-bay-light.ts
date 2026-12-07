@@ -16,9 +16,19 @@ import {int, num} from '@/lib/twin/parametric/builders/shared';
 export const HIGH_BAY_LIGHT_ID = 'high-bay-light';
 
 const LAMP_W = 0.26;
-const LAMP_H = 0.14;
 const LAMP_L = 1.3;
-const HANGER = 0.04;
+/** 갓 단면 — 아래가 넓고 위 모서리를 깎은 압출 알루미늄. 상자 하나보다 등기구로 읽히고 정점은 거의 같다. */
+const BODY: readonly (readonly [number, number])[] = [
+  [-LAMP_W / 2, -0.045],
+  [LAMP_W / 2, -0.045],
+  [LAMP_W / 2, 0],
+  [0.1, 0.035],
+  [-0.1, 0.035],
+  [-LAMP_W / 2, 0],
+];
+const LENS_H = 0.025;
+/** 천장에서 갓 윗면까지 늘어뜨린 와이어 길이(m). */
+const DROP = 0.5;
 /** 등 하나가 반구광에 얹는 세기. `factory-hall` 의 등기구와 같은 값이다. */
 const AMBIENT_PER_LIGHT = 0.04;
 
@@ -60,9 +70,26 @@ const highBayLight: ParametricBuilder = {
 
     for (let i = 0; i < count; i += 1) {
       const z = start + spacing * i;
-      // 행어. 등이 허공에 뜬 상자로 보이지 않으려면 매달린 것이 보여야 한다.
-      b.material('metal').box(HANGER, 0.5, HANGER, {at: [0, height + 0.25, z]});
-      b.material('lamp').box(LAMP_W, LAMP_H, LAMP_L, {at: [0, height, z]});
+      // 갓 — 압출 몸체와 그 아래 켜진 확산판. 확산판 아랫면이 이전의 등 상자 아랫면과 같은 높이다.
+      b.material('housing').extrude(BODY, LAMP_L, {at: [0, height, z]});
+      b.material('lamp').box(LAMP_W - 0.03, LENS_H, LAMP_L - 0.04, {
+        at: [0, height - 0.045 - LENS_H / 2, z],
+      });
+      // 방열핀 두 줄과 가운데 안정기 함. 위에서 내려다볼 때 납작한 판이 아니라 기구로 읽히게 한다.
+      b.material('metal');
+      for (const x of [-0.075, 0.075]) {
+        b.box(0.008, 0.03, LAMP_L - 0.2, {at: [x, height + 0.03, z]});
+      }
+      b.material('steel').box(0.1, 0.05, 0.34, {at: [0, height + 0.055, z]});
+      // 매달린 와이어 둘. 등이 허공에 뜬 상자로 보이지 않으려면 매달린 것이 보여야 한다.
+      b.material('metal');
+      for (const dz of [-LAMP_L * 0.38, LAMP_L * 0.38]) {
+        b.cylinder(0.004, 0.004, DROP - 0.03, {
+          at: [0, height + 0.03 + (DROP - 0.03) / 2, z + dz],
+          segments: 4,
+          caps: false,
+        });
+      }
     }
 
     return b.environment({interior: {ambient: count * AMBIENT_PER_LIGHT}}).finish();

@@ -5,12 +5,18 @@ import {bool, num, pick} from '@/lib/twin/parametric/builders/shared';
 
 const FINISHES = ['concrete', 'epoxy', 'tile', 'wood'] as const;
 
-/** 마감 → 재질. 재질 키가 열려 있지 않아 있는 것 중 결이 가까운 것을 고른다. */
+/**
+ * 마감 → 재질. 재질 키는 뷰어 팔레트라 마감마다 결이 가장 가까운 것을 고른다.
+ *
+ * 콘크리트가 `concrete` 가 아니라 `floor` 인 이유: 도면에서 세운 방은 모두 이 기본 마감으로 깔리는데, 밝은
+ * `concrete` 를 깔면 같은 밝은 회색인 벽 · 외함과 바닥의 경계가 사라진다. 바닥은 설비보다 한 톤 어두워야 그 위의
+ * 것이 읽힌다. 나무는 전용 키(`wood`)가 생겨 검은 고무 대신 그것을 쓴다.
+ */
 const FINISH_MATERIAL = {
   concrete: 'floor',
   epoxy: 'accent',
   tile: 'cloth',
-  wood: 'rubber',
+  wood: 'wood',
 } as const;
 
 /**

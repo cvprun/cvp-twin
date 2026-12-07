@@ -48,6 +48,12 @@
   들어온 카드만 한 장씩 굽고 올리지 않으며, host 가 주소를 주면 그 그림을 쓴다. GPU 없이 그리는 브라우저에서는
   굽지 않는다. `createThumbnailSession` 의 `render` 는 GPU 가 다 그릴 때까지 주 스레드를 놓고 기다린 뒤 읽고
   (곧바로 읽으면 그동안 화면이 멈춘다), 컨텍스트를 잃었으면 빈 그림 대신 던진다
+- **파라메트릭 에셋의 모습**: 빌더 전부의 지오메트리를 다시 다듬었다(실루엣 · 비율 · 2차 디테일 · 재질 배분).
+  파라미터 · 채널 · 기준점 · 화면 사각형 · 발자국은 그대로다. 재질 키에 `steel` · `chrome` · `housing` ·
+  `safety` · `signal` · `wood` · `concrete` · `led` 를 더했고, `MeshBuilder` 에 `bevelBox` · `lathe` · `sphere` ·
+  `torus` · `cylinderBetween` · `beam` 을 더했다. 재질은 뷰어와 썸네일이 같은 `parametricMaterial`
+  (`lib/twin/parametric/geometry.ts`)로 만든다 — `glass` 는 비쳐 보이고, `lamp` · `led` 는 스스로 빛나며 상태색이
+  덮지 않는다
 - **시드의 출처 주소**(`source_url`)를 이 저장소의 주소로 바꿨다. 앱의 주소는 비공개 저장소를 가리킨다
 - **`seed.test.ts`**: 생성한 SQL 을 앱의 커밋된 마이그레이션과 대조하던 건을 "SQL 과 내장 카탈로그가 같은 행을 낸다"
   로 바꿨다. 내장 카탈로그의 건(빌더마다 하나 · slug 가 겹치지 않음 · 한 번만 만듦)을 더했다

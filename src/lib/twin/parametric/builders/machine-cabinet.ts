@@ -1,6 +1,15 @@
 import {MeshBuilder} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder, ParamValues} from '@/lib/twin/parametric/types';
 
+import {
+  button,
+  emergencyStop,
+  face,
+  louvre,
+  plate,
+  pullHandle,
+  stackLight,
+} from '@/lib/twin/parametric/builders/machine-parts';
 import {bool, num} from '@/lib/twin/parametric/builders/shared';
 
 /**
@@ -60,73 +69,125 @@ const machineCabinet: ParametricBuilder = {
     // 놓인 상자로 보이고 기계로 읽히지 않는다.
     const plinth = Math.min(0.18, height * 0.14);
     const bodyH = Math.max(0.3, height - plinth);
-    const bodyY = plinth + bodyH / 2;
-    const post = 0.07;
+    const roofH = Math.min(0.06, bodyH * 0.05);
+    const shellH = bodyH - roofH;
+    const bevel = Math.min(0.04, depth * 0.03, width * 0.03);
 
     // 앵커 베이스 플레이트. y = 0 아래로는 아무것도 내려가지 않는다.
-    mesh.material('metal').box(depth + 0.08, 0.02, width + 0.08, {at: [0, 0.01, 0]});
+    mesh.box(depth + 0.08, 0.02, width + 0.08, {at: [0, 0.01, 0], material: 'steel'});
+    mesh.bevelBox(depth - 0.12, plinth - 0.02, width - 0.12, {
+      at: [0, 0.02 + (plinth - 0.02) / 2, 0],
+      bevel: 0.01,
+      material: 'steel',
+    });
 
-    mesh.material('frame');
-    mesh.box(depth - 0.12, plinth, width - 0.12, {at: [0, plinth / 2, 0]});
+    // 판금 외장 — 모서리 깎은 몸통 위에 한 치 내민 지붕판. 지붕 밑의 회사 띠가 몸통을 두른다.
+    mesh.bevelBox(depth, shellH, width, {
+      at: [0, plinth + shellH / 2, 0],
+      bevel,
+      material: 'housing',
+    });
+    mesh.bevelBox(depth + 0.04, roofH, width + 0.04, {
+      at: [0, height - roofH / 2, 0],
+      bevel: Math.min(0.02, roofH * 0.4),
+      material: 'housing',
+    });
+    const bandH = Math.min(0.05, shellH * 0.04);
+    mesh.box(depth + 0.004, bandH, width + 0.004, {
+      at: [0, height - roofH - bandH / 2 - 0.03, 0],
+      material: 'accent',
+    });
 
-    // 판금 외장 + 모서리 기둥. 기둥을 모서리에 걸쳐 반쯤 튀어나오게 두면 단색
-    // 상자에도 실루엣이 생긴다.
-    mesh.material('metal').box(depth, bodyH, width, {at: [0, bodyY, 0]});
-    mesh.material('frame');
-    for (const x of [-halfX, halfX]) {
-      for (const z of [-halfZ, halfZ]) {
-        mesh.box(post, bodyH, post, {at: [x, bodyY, z]});
-      }
-    }
-    mesh.box(depth + 0.05, 0.06, width + 0.05, {at: [0, height - 0.03, 0]});
-
-    // 정면 도어.
+    // 정면 도어 — 판문 · 경첩 · 손잡이 · 명판. 문 안쪽 판이 몸통에서 3 cm 떠 이음매가 그늘로 읽힌다.
     const doorW = width * 0.62;
     const doorH = bodyH * 0.84;
     const doorY = plinth + doorH / 2 + bodyH * 0.06;
-    mesh.material('metal').box(0.03, doorH, doorW, {at: [halfX + 0.015, doorY, 0]});
-    mesh.material('frame');
-    for (const z of [-doorW / 2, doorW / 2]) {
-      mesh.box(0.04, doorH, 0.03, {at: [halfX + 0.02, doorY, z]});
-    }
-    for (const y of [doorY - doorH / 2, doorY + doorH / 2]) {
-      mesh.box(0.04, 0.03, doorW, {at: [halfX + 0.02, y, 0]});
-    }
-
-    mesh.material('accent');
-    const handleZ = doorW / 2 - 0.12;
-    mesh.box(0.04, doorH * 0.42, 0.04, {at: [halfX + 0.09, doorY, handleZ]});
-    for (const y of [doorY - doorH * 0.21, doorY + doorH * 0.21]) {
-      mesh.box(0.07, 0.03, 0.03, {at: [halfX + 0.055, y, handleZ]});
-    }
-
-    if (hasWindow) {
-      const winW = width * 0.44;
-      const winH = bodyH * 0.36;
-      const winY = plinth + bodyH * 0.62;
-      mesh.material('glass').box(0.02, winH, winW, {at: [halfX + 0.032, winY, 0]});
-      mesh.material('frame');
-      for (const z of [-winW / 2 - 0.02, winW / 2 + 0.02]) {
-        mesh.box(0.03, winH + 0.08, 0.04, {at: [halfX + 0.03, winY, z]});
-      }
-      for (const y of [winY - winH / 2 - 0.02, winY + winH / 2 + 0.02]) {
-        mesh.box(0.03, 0.04, winW + 0.08, {at: [halfX + 0.03, y, 0]});
-      }
-    }
-
-    // 후면 흡배기 루버. 장수를 고정하면 낮은 캐비닛에서 몸체를 뚫고 나가므로
-    // 몸체 높이로 정하고 5 장을 상한으로 둔다.
-    mesh.material('frame');
-    const louvres = Math.max(2, Math.min(5, Math.floor(bodyH / 0.28)));
-    for (let i = 0; i < louvres; i++) {
-      mesh.box(0.02, 0.035, width * 0.5, {
-        at: [-halfX - 0.01, plinth + bodyH * 0.45 + i * 0.09, 0],
+    const front = face([halfX, doorY, 0], Math.PI / 2);
+    mesh.bevelBox(0.03, doorH, doorW, {
+      at: [halfX + 0.015, doorY, 0],
+      bevel: 0.008,
+      material: 'housing',
+    });
+    const door = face([halfX + 0.03, doorY, 0], Math.PI / 2);
+    // 경첩 — 문의 −Z 가장자리(정면에서 보아 오른쪽)에 세 마디.
+    for (const v of [-0.38, 0, 0.38]) {
+      mesh.cylinder(0.018, 0.018, Math.min(0.12, doorH * 0.1), {
+        at: front.at(doorW / 2 + 0.012, v * doorH, 0.03),
+        segments: 6,
+        material: 'steel',
       });
     }
+    const handleU = -(doorW / 2 - 0.12);
+    pullHandle(mesh, door, handleU, 0, doorH * 0.42);
+    button(mesh, door, handleU, -doorH * 0.28, 0.014, 'chrome');
+    plate(
+      mesh,
+      door,
+      0,
+      -doorH * 0.4,
+      Math.min(0.3, doorW * 0.4),
+      0.06,
+      0.004,
+      'metal'
+    );
 
-    // 받침 앞면 경고 띠 — 발이 걸리는 높이라 현장에서 반드시 칠하는 자리다.
-    mesh.material('warning');
-    mesh.box(0.02, plinth * 0.5, width - 0.2, {at: [halfX - 0.05, plinth / 2, 0]});
+    if (hasWindow) {
+      // 관측창 — 안쪽의 어두운 작업실과 그 위의 조명 띠가 유리 너머로 비친다.
+      const winW = width * 0.44;
+      const winH = bodyH * 0.36;
+      const winV = plinth + bodyH * 0.62 - doorY;
+      plate(mesh, door, 0, winV, winW + 0.08, winH + 0.08, 0.012, 'steel');
+      plate(mesh, door, 0, winV, winW, winH, 0.002, 'steel', 0.012);
+      plate(
+        mesh,
+        door,
+        0,
+        winV + winH * 0.42,
+        winW * 0.9,
+        Math.min(0.03, winH * 0.08),
+        0.002,
+        'lamp',
+        0.012
+      );
+      plate(mesh, door, 0, winV, winW, winH, 0.008, 'glass', 0.014);
+    }
+
+    // 후면 흡배기 루버. 날개 수는 몸체 높이로 정해 낮은 캐비닛에서 몸체를 뚫고 나가지 않게 한다.
+    const rear = face([-halfX, 0, 0], -Math.PI / 2);
+    louvre(
+      mesh,
+      rear,
+      0,
+      plinth + bodyH * 0.55,
+      width * 0.5,
+      Math.min(0.45, bodyH * 0.3)
+    );
+    // 옆면 점검판 — 큰 면에 이음매 하나와 열쇠 구멍을 둔다.
+    for (const [yaw, z] of [
+      [0, halfZ],
+      [Math.PI, -halfZ],
+    ] as const) {
+      const side = face([0, plinth, z], yaw);
+      plate(mesh, side, 0, shellH * 0.45, depth * 0.6, shellH * 0.7, 0.004, 'housing');
+      button(mesh, side, depth * 0.24, shellH * 0.45, 0.012, 'chrome', 0.004);
+    }
+
+    // 받침 앞면 경고 띠(노랑/검정) — 발이 걸리는 높이라 현장에서 반드시 칠하는 자리다.
+    const kick = face([halfX - 0.06, plinth / 2 + 0.01, 0], Math.PI / 2);
+    const stripes = Math.max(4, Math.min(16, Math.round((width - 0.2) / 0.18)));
+    const stripeW = (width - 0.2) / stripes;
+    for (let i = 0; i < stripes; i++) {
+      plate(
+        mesh,
+        kick,
+        -(width - 0.2) / 2 + stripeW * (i + 0.5),
+        0,
+        stripeW,
+        plinth * 0.5,
+        0.004,
+        i % 2 ? 'rubber' : 'warning'
+      );
+    }
 
     // 측면 펜던트(조작반). 스윙 암 끝에 매달린다. 치수를 몸체에 비례시키는 이유는,
     // 작은 캐비닛에 고정 크기 펜던트를 붙이면 기계보다 조작반이 커 보이기 때문이다.
@@ -134,49 +195,30 @@ const machineCabinet: ParametricBuilder = {
     const pendY = plinth + bodyH * 0.7;
     const pendW = Math.min(0.3, depth * 0.5);
     const pendH = Math.min(0.4, bodyH * 0.45);
-    mesh.material('frame');
-    mesh.cylinder(0.03, 0.03, 0.3, {
-      at: [pendX, pendY + pendH * 0.4, halfZ + 0.15],
+    mesh.box(0.08, 0.08, 0.02, {
+      at: [pendX, pendY + pendH * 0.4, halfZ + 0.01],
+      material: 'steel',
+    });
+    mesh.cylinder(0.025, 0.025, 0.27, {
+      at: [pendX, pendY + pendH * 0.4, halfZ + 0.155],
       rotation: {x: Math.PI / 2},
-      segments: 12,
+      segments: 8,
+      material: 'chrome',
     });
-    mesh.box(pendW, pendH, 0.08, {at: [pendX, pendY, halfZ + 0.34]});
-    mesh.material('accent');
-    mesh.box(pendW * 0.72, pendH * 0.4, 0.02, {
-      at: [pendX, pendY + pendH * 0.22, halfZ + 0.39],
+    mesh.bevelBox(pendW, pendH, 0.08, {
+      at: [pendX, pendY, halfZ + 0.33],
+      bevel: Math.min(0.015, pendW * 0.05),
+      material: 'housing',
     });
-    mesh.material('warning').cylinder(0.035, 0.035, 0.03, {
-      at: [pendX, pendY - pendH * 0.3, halfZ + 0.39],
-      rotation: {x: Math.PI / 2},
-      segments: 12,
-    });
+    const pend = face([pendX, pendY, halfZ + 0.37], 0);
+    plate(mesh, pend, 0, pendH * 0.18, pendW * 0.8, pendH * 0.44, 0.004, 'screen');
+    emergencyStop(mesh, pend, -pendW * 0.25, -pendH * 0.28);
+    button(mesh, pend, pendW * 0.08, -pendH * 0.28, 0.014, 'led');
+    button(mesh, pend, pendW * 0.28, -pendH * 0.28, 0.014, 'rubber');
 
     if (hasBeacon) {
-      // 타워램프. 램프 세 단의 재질을 일부러 갈라 놓는다 — 같은 재질로 쌓으면
-      // 멀리서 단순한 봉으로 보여, 밀폐형 기계를 알아보게 하는 실루엣이 사라진다.
-      // 크기는 파라미터를 따르지 않는다. 실물이 기계 크기와 무관한 규격품이다.
-      const bx = -depth * 0.22;
-      const bz = width * 0.28;
-      mesh.material('metal').cylinder(0.02, 0.02, 0.1, {
-        at: [bx, height + 0.05, bz],
-        segments: 12,
-      });
-      mesh.material('frame').cylinder(0.055, 0.065, 0.05, {
-        at: [bx, height + 0.125, bz],
-        segments: 12,
-      });
-      const lamps = ['glass', 'accent', 'warning'] as const;
-      lamps.forEach((lamp, i) => {
-        mesh.material(lamp).cylinder(0.05, 0.05, 0.07, {
-          at: [bx, height + 0.185 + i * 0.07, bz],
-          segments: 12,
-          caps: false,
-        });
-      });
-      mesh.material('frame').cylinder(0.045, 0.052, 0.03, {
-        at: [bx, height + 0.395, bz],
-        segments: 12,
-      });
+      // 타워램프. 크기는 파라미터를 따르지 않는다 — 실물이 기계 크기와 무관한 규격품이다.
+      stackLight(mesh, -depth * 0.22, height, width * 0.28, 1.4, 0.12);
     }
 
     return mesh.finish();

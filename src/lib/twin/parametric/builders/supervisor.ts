@@ -22,7 +22,7 @@ const supervisor: ParametricBuilder = {
   build(params: ParamValues) {
     const mesh = new MeshBuilder();
     buildHumanoid(mesh, params, {
-      helmet: 'metal',
+      helmet: 'paint',
       vest: 'accent',
       torso: 'cloth',
       sleeves: 'cloth',
