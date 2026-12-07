@@ -1,0 +1,18 @@
+import {FileUp} from 'lucide-react';
+import {useTranslation} from 'react-i18next';
+
+/** 씬이 없을 때의 화면: 놓는 곳 안내와 메모리에만 있다는 알림. */
+export default function EmptyState() {
+  const {t} = useTranslation();
+  return (
+    <div className="flex min-h-0 flex-1 overflow-y-auto p-8">
+      <div className="m-auto flex w-full max-w-4xl flex-col items-center gap-8">
+        <div className="flex w-full flex-col items-center gap-4 rounded-xl border-2 border-dashed p-10 text-center break-keep">
+          <FileUp className="size-10 text-muted-foreground" aria-hidden />
+          <p className="text-base font-medium">{t('empty.hint')}</p>
+          <p className="text-sm text-muted-foreground">{t('empty.memory')}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
