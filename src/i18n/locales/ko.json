@@ -1,4 +1,25 @@
 {
+  "binding": {
+    "value": {
+      "off": "꺼짐",
+      "on": "켜짐"
+    }
+  },
+  "common": {
+    "cancel": "취소",
+    "close": "닫기",
+    "delete": "삭제",
+    "loadError": {
+      "hint": "네트워크 연결을 확인한 뒤 다시 시도하세요.",
+      "title": "불러오지 못했습니다"
+    },
+    "loading": "불러오는 중…",
+    "retry": "다시 시도",
+    "save": "저장"
+  },
+  "editor": {
+    "notFound": "이 씬은 더 이상 존재하지 않습니다."
+  },
   "immersive": {
     "badge": "{{name}} 시점",
     "enterDesktop": "1인칭으로 들어가기",
@@ -6,6 +27,9 @@
     "exit": "현장에서 나가기",
     "follow": "캐릭터 따라가기",
     "followUnavailable": "이동 바인딩이 없는 캐릭터입니다.",
+    "label": {
+      "noReadings": "데이터 없음"
+    },
     "menu": "현장 들어가기",
     "origin": "씬 원점",
     "originBadge": "씬 원점 시점",
@@ -17,8 +41,91 @@
       "start": "클릭하면 시작합니다.",
       "title": "현장에 들어갑니다"
     },
+    "panel": {
+      "alarms": "알람 {{count}}",
+      "exit": "나가기",
+      "eyeLift": "시점 높이",
+      "eyeLiftAuto": "자동",
+      "follow": "따라가기",
+      "noAlarms": "알람 없음",
+      "shadows": "그림자",
+      "smooth": "스틱 이동",
+      "teleport": "텔레포트",
+      "title": "현장"
+    },
     "spawn": "시작 위치",
     "vrUnsupported": "이 브라우저에서는 VR 헤드셋을 쓸 수 없습니다."
+  },
+  "record": {
+    "start": "기록 시작",
+    "stop": "기록 중지 ({{count}})"
+  },
+  "replay": {
+    "delete": "이 기록 삭제",
+    "deleteDescription": "기록과 그 세그먼트를 지웁니다. 되돌릴 수 없습니다.",
+    "deleteTitle": "기록 삭제",
+    "deleting": "삭제 중…",
+    "enter": "되감기",
+    "exit": "실시간으로",
+    "loop": "반복",
+    "pause": "일시정지",
+    "pick": "기록 선택",
+    "play": "재생",
+    "position": "재생 위치",
+    "recordingNow": "기록 중",
+    "speed": "배속",
+    "unfinished": "끝나지 않음"
+  },
+  "scenario": {
+    "addEvent": "이벤트 추가",
+    "at": "시각(초)",
+    "delete": "이 각본 삭제",
+    "deleteDescription": "각본을 지웁니다. 되돌릴 수 없습니다.",
+    "deleteTitle": "각본 삭제",
+    "description": "실데이터 없이, 적어 둔 값으로 씬을 돌려 봅니다.",
+    "duration": "길이(초)",
+    "edit": "각본 편집",
+    "events": "이벤트 ({{count}})",
+    "key": "채널",
+    "kind": "종류",
+    "name": "이름",
+    "noEvents": "이벤트가 없습니다 — 씬은 초기값 그대로 있습니다.",
+    "noKeys": "먼저 오브젝트를 데이터에 연결하세요 — 각본은 그 채널을 적는 것입니다.",
+    "removeEvent": "이벤트 삭제",
+    "seed": "시드",
+    "title": "What-if 각본",
+    "fields": {
+      "value": "값",
+      "from": "시작",
+      "to": "끝",
+      "durationMs": "지속(ms)",
+      "center": "중심",
+      "amplitude": "진폭",
+      "periodMs": "주기(ms)"
+    },
+    "kinds": {
+      "set": "값 지정",
+      "ramp": "램프",
+      "noise": "잡음"
+    }
+  },
+  "simulation": {
+    "enter": "What-if",
+    "noBindings": "값을 읽는 바인딩이 없어 각본이 움직일 설비가 없습니다. 편집기에서 데이터를 연결하세요.",
+    "noScenarios": "아직 각본이 없습니다. 각본은 editor 이상이 만듭니다."
+  },
+  "values": {
+    "empty": "값 바인딩이 없습니다.",
+    "initial": "처음 값",
+    "readOnly": "값을 바꾸려면 editor 이상의 권한이 필요합니다.",
+    "rejected": "반영하지 못한 채널이 있습니다: {{keys}}",
+    "reset": "처음 값으로",
+    "saving": "쓰는 중",
+    "stale": "끊김",
+    "title": "채널 값",
+    "toggle": "채널 값",
+    "updated": "{{time}} 받음",
+    "writeFailed": "값을 쓰지 못했습니다. {{message}}"
   },
   "view": {
     "menu": "뷰",
@@ -39,23 +146,26 @@
   },
   "viewer": {
     "alarms": "주의 ({{count}})",
-    "staleList": "끊김 ({{count}})",
-    "issues": {
-      "loadFailed": "기록을 읽지 못했습니다.",
-      "valuesFailed": "값을 읽지 못했습니다.",
-      "stale": "끊긴 채널이 있습니다."
-    },
+    "close": "닫기",
+    "edit": "배치 편집",
     "modes": {
       "live": "실시간",
       "recorded": "리플레이",
       "simulated": "시뮬레이션"
     },
+    "noBindings": "이 오브젝트는 데이터를 읽지 않습니다.",
+    "staleList": "끊김 ({{count}})",
     "status": {
       "idle": "바인딩 없음",
       "connecting": "불러오는 중…",
       "ready": "동작 중",
       "degraded": "일부 값 누락",
       "error": "읽지 못함"
+    },
+    "issues": {
+      "loadFailed": "기록을 읽지 못했습니다.",
+      "valuesFailed": "값을 읽지 못했습니다.",
+      "stale": "끊긴 채널이 있습니다."
     }
   },
   "category": {

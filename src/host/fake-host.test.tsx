@@ -42,15 +42,15 @@ function hook<T>(host: TwinHost, run: () => T) {
 const BBOX = {w: 1, h: 2, d: 3, minY: 0};
 
 describe('createFakeHost — 필수 항목', () => {
-  it('씬을 읽고, 없는 씬은 오류다', async () => {
+  it('씬을 읽고, 없는 씬은 null 이다(읽기 실패가 아니다)', async () => {
     const host = createFakeHost();
     const found = hook(host, () => useScene('scene-1'));
     const missing = hook(host, () => useScene('nope'));
 
     expect(found.result.current.data?.name).toBe('Line 1');
     expect(found.result.current.isError).toBe(false);
-    expect(missing.result.current.data).toBeUndefined();
-    expect(missing.result.current.isError).toBe(true);
+    expect(missing.result.current.data).toBeNull();
+    expect(missing.result.current.isError).toBe(false);
     expect((await found.result.current.refetch()).data?.id).toBe('scene-1');
   });
 

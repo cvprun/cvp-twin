@@ -39,7 +39,7 @@ describe('TwinStatusOverlay', () => {
       'dateTime',
       '2026-11-17T09:00:00.000Z'
     );
-    // 시각은 사용자의 시간 형식 · 시간대로 보인다(docs/rules/datetime.md).
+    // 시각은 사용자의 시간 형식 · 시간대로 보인다.
     expect(screen.getByRole('time')).toHaveTextContent(
       `time:${Date.UTC(2026, 10, 17, 9)}`
     );

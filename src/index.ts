@@ -11,6 +11,9 @@ export {
   type TwinXrSession,
 } from '@/components/TwinCanvas';
 
+// 화면.
+export {default as TwinViewer, type TwinViewerProps} from '@/TwinViewer';
+
 // host 포트(docs/guides/host-port.md).
 export {
   default as TwinHostProvider,

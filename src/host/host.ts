@@ -41,8 +41,11 @@ export interface HostMutation<V, R = unknown> {
   isPending: boolean;
 }
 
-/** 씬 읽기. 실패와 다시 읽기(저장 충돌 뒤 "다시 불러오기")가 있다. */
-export interface TwinSceneQuery extends HostQuery<TwinSceneDetail> {
+/**
+ * 씬 읽기. `data` 는 받기 전이면 `undefined`, 없는 씬이면 `null` 이다(읽기 실패와 갈린다). 실패와 다시 읽기(저장
+ * 충돌 뒤 "다시 불러오기")가 있다.
+ */
+export interface TwinSceneQuery extends HostQuery<TwinSceneDetail | null> {
   isError: boolean;
   error: unknown;
   refetch(): Promise<{data?: TwinSceneDetail | null}>;

@@ -1,6 +1,5 @@
 import TwinStatusOverlay, {type TwinNodeReading} from '@/components/TwinStatusOverlay';
-import TwinHostProvider from '@/host/HostProvider';
-import {createFakeHost} from '@/host/fake-host';
+import {withHost} from '@/host/story';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 
@@ -10,20 +9,17 @@ const READINGS: TwinNodeReading[] = [
   {nodeId: 'valve', nodeName: 'Valve 3', slot: 'open', status: 'alarm', label: '0'},
 ];
 
-/** 갱신 시각의 표시는 host 의 `useFormatDateTime` 이다. */
-const host = createFakeHost();
-
 const meta = {
   title: 'components/twin/TwinStatusOverlay',
   component: TwinStatusOverlay,
   decorators: [
     Story => (
-      <TwinHostProvider host={host}>
-        <div className="relative h-80 w-[40rem] rounded-md bg-slate-200 p-3">
-          <Story />
-        </div>
-      </TwinHostProvider>
+      <div className="relative h-80 w-[40rem] rounded-md bg-slate-200 p-3">
+        <Story />
+      </div>
     ),
+    // 갱신 시각의 표시는 host 의 `useFormatDateTime` 이다.
+    withHost(),
   ],
   args: {mode: 'live', readings: READINGS, onFocusNode: () => {}},
 } satisfies Meta<typeof TwinStatusOverlay>;

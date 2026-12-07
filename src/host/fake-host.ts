@@ -193,10 +193,10 @@ export function createFakeHost(
       );
       return useMemo(
         () => ({
-          data: scene ?? undefined,
+          data: scene,
           isLoading: false,
-          isError: scene === null,
-          error: scene === null ? new FakeHostError('not_found') : null,
+          isError: false,
+          error: null,
           refetch: async () => ({data: sceneOf(sceneId)}),
         }),
         [scene, sceneId]

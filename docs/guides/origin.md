@@ -11,19 +11,25 @@
 
 ## 경로 대응
 
-| twin.cvp.run                               | 이 저장소                 |
-| ------------------------------------------ | ------------------------- |
-| `src/shared/types/twin.ts` · `users.ts`    | `src/types/`              |
-| `src/shared/schemas/twin.ts` · `common.ts` | `src/schemas/`            |
-| `src/shared/twin-noise.ts`                 | `src/lib/twin-noise.ts`   |
-| `src/react-app/lib/…`                      | `src/lib/…`               |
-| `src/react-app/lib/utils.ts`(`cn`)         | `src/ui/cn.ts`            |
-| `src/react-app/components/ui/…`            | `src/ui/…`                |
-| `src/react-app/components/vision/…`        | `src/components/…`        |
-| `src/react-app/components/twin/…`          | `src/components/…`        |
-| `src/react-app/stores/…`                   | `src/store/…`             |
-| `src/react-app/hooks/…`                    | `src/hooks/…`             |
-| `src/react-app/i18n/locales/*/twin.json`   | `src/i18n/locales/*.json` |
+| twin.cvp.run                                            | 이 저장소                                       |
+| ------------------------------------------------------- | ----------------------------------------------- |
+| `src/shared/types/twin.ts` · `users.ts`                 | `src/types/`                                    |
+| `src/shared/schemas/twin.ts` · `common.ts`              | `src/schemas/`                                  |
+| `src/shared/twin-noise.ts`                              | `src/lib/twin-noise.ts`                         |
+| `src/react-app/lib/…`                                   | `src/lib/…`                                     |
+| `src/react-app/lib/utils.ts`(`cn`)                      | `src/ui/cn.ts`                                  |
+| `src/react-app/components/ui/…`                         | `src/ui/…`                                      |
+| `src/react-app/components/feedback/…`                   | `src/ui/…`                                      |
+| `src/react-app/components/inputs/…`                     | `src/ui/…`                                      |
+| `src/react-app/components/storage/DeleteFileDialog.tsx` | `src/ui/DeleteFileDialog.tsx`                   |
+| `src/react-app/constants/twin.ts`                       | `src/constants/twin.ts`                         |
+| `src/react-app/components/vision/…`                     | `src/components/…`                              |
+| `src/react-app/components/twin/…`                       | `src/components/…`                              |
+| `src/react-app/stores/…`                                | `src/store/…`                                   |
+| `src/react-app/hooks/…`                                 | `src/hooks/…`                                   |
+| `src/react-app/i18n/locales/*/twin.json`                | `src/i18n/locales/*.json`                       |
+| `pages/(app)/proj/twin/[sceneId]/index.tsx`             | `src/TwinViewer.tsx`                            |
+| `pages/(app)/proj/twin/[sceneId]/_*.tsx`                | `src/components/viewer/*.tsx`(앞의 `_` 를 뗐다) |
 
 가져오기는 모두 `@/…` 로 바꿨다(`@shared/…` · 상대 경로 포함).
 
@@ -58,5 +64,21 @@
 - **값을 가른 자리**: `useTwinValues` · `useWriteTwinValues`(서버 호출 · 캐시 · 폴링 · 쓰기 묶기 · 낙관적 갱신)는
   host 의 것이라 옮기지 않았다. 포트의 `useValues` · `useWriteValues` 가 그 꼴(`offsetMs` 를 실은 스냅숏 ·
   `TwinValuesWriter`)을 그대로 받는다. 스냅숏 계산(`lib/twin/values.ts`)과 `useTwinLiveData` 는 라이브러리에 있다
-- **녹화 조각**: `recording-client.ts` 의 `putSegment`(Worker 경로)는 포트로 넘기고, `loadTimeline(getSegment,
-recordingId, segmentCount)` 만 남겼다. 없는 조각은 404 대신 `null` 이다
+- **녹화 조각**: `recording-client.ts` 의 `putSegment`(Worker 경로)는 포트로 넘기고 `loadTimeline` 만 남겼다
+  (`getSegment` · 기록 id · 조각 수를 받는다). 없는 조각은 404 대신 `null` 이다
+- **뷰어 페이지 → `TwinViewer`**: 주소 훅(`useProjectRoute` · `useResourceRoute`)은 `sceneId` prop 으로,
+  `useProjectRole().hasRoleAtLeast('editor')` 는 포트의 `useWritable` 로, 편집기로 가는 `navigate` 는
+  `onOpenEditor` 로 바꿨다. 앱의 페이지 머리(`ProjectPageHeader`: 프로젝트 빵부스러기 · 씬 이름 · 단추)는 뷰어가
+  그리는 제목 줄(씬 이름 · 화면의 단추)과 host 가 채우는 `headerStart`(빵부스러기 · 뒤로 가기) · `headerEnd`
+  (설정 등)로 갈랐다. 뷰어는 받은 영역을 채운다(`h-full`)
+- **선택 묶음에 따라 단추를 가린다**: 시나리오 묶음이 없으면 What-if, 녹화 묶음이 없으면 기록 · 되감기 단추가 없다
+- **기록 수 한도**: 앱은 기록을 시작하지 못한 까닭이 플랜 한도이면(`twinPlanLimitOf`) 한도 문구를 띠에 보였다.
+  한도는 host 의 일이라 뷰어는 host 의 `errorText` 를 띠에 보인다
+- **캔버스를 지연 로드하지 않는다**: 앱은 `lazy(() => import(TwinCanvas))` 로 페이지를 가볍게 했다. 라이브러리 안의
+  지연 로드는 번들러마다 다르게 쪼개지므로 `TwinViewer` 가 캔버스를 바로 가져온다. 가볍게 하려면 host 가
+  `TwinViewer` 를 지연 로드한다
+- **공용 문구**: 앱의 `useI18n`(공용 네임스페이스)의 `common.*` 키(불러오는 중 · 닫기 · 취소 · 삭제 · 저장 · 다시
+  시도 · 불러오기 실패)를 `cvpTwin` 의 `common.*` 로 옮겼다. `LoadErrorPanel` 과 시나리오 창이 `cvpTwin` 을 읽는다
+- **없는 씬**: 포트의 `useScene` 은 없는 씬을 `null` 로 준다(앱의 질의와 같다). 읽기 실패(`isError`)와 갈린다
+- **`CharCount`**: `ui/field` 의 `FieldDescription`(구분선 부품까지 끌어온다) 대신 같은 꼴의 `<p>` 를 그린다
+- **주석의 규칙 문서**: 앱의 `docs/rules/…` 를 가리키던 꼬리표는 이 저장소에 없는 문서라 지웠다

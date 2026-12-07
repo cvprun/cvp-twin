@@ -1,4 +1,25 @@
 {
+  "binding": {
+    "value": {
+      "off": "Off",
+      "on": "On"
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "loadError": {
+      "hint": "Check your network connection and try again.",
+      "title": "Could not load"
+    },
+    "loading": "Loading…",
+    "retry": "Try again",
+    "save": "Save"
+  },
+  "editor": {
+    "notFound": "This scene no longer exists."
+  },
   "immersive": {
     "badge": "Viewing as {{name}}",
     "enterDesktop": "Enter in first person",
@@ -6,6 +27,9 @@
     "exit": "Leave site",
     "follow": "Follow character",
     "followUnavailable": "This character has no travel binding",
+    "label": {
+      "noReadings": "No data"
+    },
     "menu": "Enter site",
     "origin": "Scene origin",
     "originBadge": "Viewing from scene origin",
@@ -17,8 +41,91 @@
       "start": "Click to start",
       "title": "Entering the site"
     },
+    "panel": {
+      "alarms": "{{count}} alarms",
+      "exit": "Leave",
+      "eyeLift": "Eye height",
+      "eyeLiftAuto": "Auto",
+      "follow": "Follow",
+      "noAlarms": "No alarms",
+      "shadows": "Shadows",
+      "smooth": "Stick move",
+      "teleport": "Teleport",
+      "title": "Site"
+    },
     "spawn": "Start at",
     "vrUnsupported": "VR headsets are not available in this browser"
+  },
+  "record": {
+    "start": "Record",
+    "stop": "Stop ({{count}})"
+  },
+  "replay": {
+    "delete": "Delete this recording",
+    "deleteDescription": "The recording and its segments are deleted. This cannot be undone.",
+    "deleteTitle": "Delete recording",
+    "deleting": "Deleting…",
+    "enter": "Replay",
+    "exit": "Back to live",
+    "loop": "Loop",
+    "pause": "Pause",
+    "pick": "Pick a recording",
+    "play": "Play",
+    "position": "Position",
+    "recordingNow": "Recording",
+    "speed": "Speed",
+    "unfinished": "Unfinished"
+  },
+  "scenario": {
+    "addEvent": "Add event",
+    "at": "At (s)",
+    "delete": "Delete this scenario",
+    "deleteDescription": "The scenario is deleted. This cannot be undone.",
+    "deleteTitle": "Delete scenario",
+    "description": "Play the scene against values you script, with no live data.",
+    "duration": "Length (s)",
+    "edit": "Edit scenario",
+    "events": "Events ({{count}})",
+    "key": "Channel",
+    "kind": "Kind",
+    "name": "Name",
+    "noEvents": "No events yet — the scene will sit at its initial values.",
+    "noKeys": "Bind some objects to data first; a scenario scripts those channels.",
+    "removeEvent": "Remove event",
+    "seed": "Seed",
+    "title": "What-if scenario",
+    "fields": {
+      "value": "Value",
+      "from": "From",
+      "to": "To",
+      "durationMs": "Over (ms)",
+      "center": "Centre",
+      "amplitude": "Amplitude",
+      "periodMs": "Period (ms)"
+    },
+    "kinds": {
+      "set": "Set value",
+      "ramp": "Ramp",
+      "noise": "Noise"
+    }
+  },
+  "simulation": {
+    "enter": "What-if",
+    "noBindings": "No value bindings for a scenario to drive. Connect data in the editor.",
+    "noScenarios": "No scenarios yet. Editors and above create them."
+  },
+  "values": {
+    "empty": "No value bindings.",
+    "initial": "Initial value",
+    "readOnly": "Changing values needs the editor role or higher.",
+    "rejected": "Some channels were not updated: {{keys}}",
+    "reset": "Reset",
+    "saving": "Saving",
+    "stale": "Stale",
+    "title": "Channel values",
+    "toggle": "Channel values",
+    "updated": "Received {{time}}",
+    "writeFailed": "Could not write the values. {{message}}"
   },
   "view": {
     "menu": "View",
@@ -39,23 +146,26 @@
   },
   "viewer": {
     "alarms": "Attention ({{count}})",
-    "staleList": "Stopped updating ({{count}})",
-    "issues": {
-      "loadFailed": "Could not read the recording",
-      "valuesFailed": "Could not read the values",
-      "stale": "Some channels stopped updating"
-    },
+    "close": "Close",
+    "edit": "Edit layout",
     "modes": {
       "live": "Live",
       "recorded": "Replay",
       "simulated": "Simulation"
     },
+    "noBindings": "This object reads no data.",
+    "staleList": "Stopped updating ({{count}})",
     "status": {
       "idle": "No bindings",
       "connecting": "Loading…",
       "ready": "Running",
       "degraded": "Partial data",
       "error": "Unavailable"
+    },
+    "issues": {
+      "loadFailed": "Could not read the recording",
+      "valuesFailed": "Could not read the values",
+      "stale": "Some channels stopped updating"
     }
   },
   "category": {

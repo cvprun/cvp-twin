@@ -33,7 +33,7 @@ export interface HostMutation<V, R = unknown> {
 
 | 항목                              | 뜻                                                                                                                                                          |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다                                           |
+| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다     |
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                               |
 | `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                    |
 | `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                   |
@@ -52,7 +52,8 @@ export interface HostMutation<V, R = unknown> {
 - 값 읽기의 캐시 · 다시 읽기(폴링 · 알림) · 쓰기 묶기(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게)는 host 의 일이다.
   쓰면 읽기에 먼저 반영해 화면이 곧바로 따라오게 하고, 실패 · 거절된 키는 되돌린다. 값을 스냅숏으로 바꾸고(값 키
   `nodeId::slot` 의 지도) 끊김을 재는 일은 라이브러리(`useTwinLiveData`)가 한다
-- 주소 · 제목 줄 · 불러오는 중 · 없는 씬 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등)
+- 주소 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등). 제목 줄의 앞 · 끝(`headerStart` ·
+  `headerEnd`)에 host 의 빵부스러기 · 단추를 둔다. 불러오는 중 · 읽기 실패 · 없는 씬은 화면이 그린다
 
 ## 선택 묶음
 
@@ -82,7 +83,8 @@ export interface HostMutation<V, R = unknown> {
 시험 · 스토리는 `src/host/fake-host.ts` 의 `createFakeHost(seed?, overrides?)` 를 쓴다. 씬 · 값 · 모델 · 화면 그림
 · 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다(쓰면 읽기에 곧바로 보인다). 선택 묶음은 모두 주고, 묶음을 빼려면
 `overrides` 에 `{recordings: undefined}` 처럼 준다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내
-낸다. `renderWithHost(ui, host)`(`src/host/testing.tsx`)가 Provider 로 감싸 그린다.
+낸다. `renderWithHost(ui, host)`(`src/host/testing.tsx`)가 Provider 로 감싸 그리고, 스토리는 데코레이터
+`withHost(host?)`(`src/host/story.tsx`)를 단다(`.storybook/` 은 공개 진입점만 가져오므로 기본 host 를 두지 않는다).
 
 ## twin.cvp.run 의 훅과의 대응
 
