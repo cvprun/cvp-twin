@@ -12,10 +12,10 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
 
 ## 두 결과물
 
-| 결과물     | 명령                | 폴더        | 쓰는 곳                                                              |
-| ---------- | ------------------- | ----------- | -------------------------------------------------------------------- |
-| 데모 앱    | `npm run build`     | `dist/`     | Cloudflare Pages(`React (Vite)` 프리셋)                              |
-| 라이브러리 | `npm run build:lib` | `dist-lib/` | npm(`v*` 태그 → `.github/workflows/publish.yml`, Trusted Publishing) |
+| 결과물     | 명령                | 폴더        | 쓰는 곳                                                                      |
+| ---------- | ------------------- | ----------- | ---------------------------------------------------------------------------- |
+| 데모 앱    | `npm run build`     | `dist/`     | Cloudflare Pages(`React (Vite)` 프리셋)                                      |
+| 라이브러리 | `npm run build:lib` | `dist-lib/` | npm(버전 태그 `0.1.0` → `.github/workflows/publish.yml`, Trusted Publishing) |
 
 진입점은 둘이다: `@cvprun/twin`(캔버스 · 뷰어 · 편집기 · host 포트)과 `@cvprun/twin/core`(문서 · 값 · 시뮬레이션 ·
 빌더, React · three 없음).

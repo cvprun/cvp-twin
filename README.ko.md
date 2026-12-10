@@ -160,7 +160,7 @@ prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api
 
 ## 게시
 
-`package.json` 의 `version` 과 같은 `v*` 태그를 민다. `.github/workflows/publish.yml` 이 모두 점검하고 Trusted
+`package.json` 의 `version` 과 같은 태그(`0.1.0` 처럼 `v` 없이)를 민다. `.github/workflows/publish.yml` 이 모두 점검하고 Trusted
 Publishing 으로 npm 에 낸다. [docs/guides/publishing.md](docs/guides/publishing.md) 를 본다.
 
 ## 라이선스
