@@ -1,6 +1,6 @@
 {
   "name": "@cvprun/twin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Digital twin scene engine, viewer and scene editor for React and three.js, with a server-less demo app.",
   "license": "MIT",
   "author": "cvprun",
