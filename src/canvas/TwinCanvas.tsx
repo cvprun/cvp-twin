@@ -39,6 +39,7 @@ import {
   toBufferGeometry,
 } from '@/lib/twin/parametric/geometry';
 import type {ScreenRect} from '@/lib/twin/parametric/types';
+import type {TwinNodeAnimation} from '@/lib/twin/readings';
 import type {TwinScreenMedia} from '@/lib/twin/screen-media';
 import {loadScreenTexture, mediaKey} from '@/lib/twin/screen-texture';
 import {pickNode} from '@/lib/twin/scene-pick';
@@ -230,16 +231,6 @@ const EMPTY_SCENE_RADIUS = 10;
 
 /** 고스트 벽 높이(m). 실제 높이를 쓰면 탑뷰에서 다음 클릭 자리를 가린다. */
 const GHOST_HEIGHT = 0.6;
-
-/** 뷰어가 프레임마다 넘기는 노드 하나의 움직임. */
-export interface TwinNodeAnimation {
-  /** 빌더 파라미터 덮어쓰기(관절각·행정). 지오메트리를 다시 만든다. */
-  params?: Record<string, number | boolean | string>;
-  /** 흐름 표시자 속도(m/s). 0 이면 표시자를 숨긴다. */
-  flow?: number;
-  /** 로컬 +X 방향 이동(m). */
-  travel?: number;
-}
 
 /**
  * 노드의 지오메트리를 결정하는 값들. 이 문자열이 같으면 다시 만들지 않는다 —

@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 3 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 4 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -452,13 +452,25 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 4. 순수 파생을 `core` 로
 
-- [ ] `src/lib/twin/readings.ts`: §4.6 의 `nodeReadings` · `statusEmissiveOf` · `STATUS_EMISSIVE` · `nodeAnimations` · `valueEntriesOf` 를 `TwinViewer` 에서 그대로 옮긴다. 시험: 끊긴 채널은 `unknown` · 화면 이미지 바인딩은 읽기에 없음 · 노드 상태는 가장 나쁜 것 · `travel` 을 물린 노드는 값 0 이어도 기록이 있음 · 아무것도 물리지 않은 노드는 기록이 없음
-- [ ] `paramOverrides` · `flowSpeed` · `travelOffset` · `hasTravelInput` 의 import 그래프가 three 에 닿지 않는지 `boundary.test.ts` 로 확인한다. 닿으면 `readings.ts` 를 루트 진입점에서만 내고 그 사실을 적는다
-- [ ] `src/lib/twin/editor-bindings.ts`: `bindingSummaryOf` · `bindingsReadyToSave(nodes, bindings): boolean` · `liveBindings(nodes, bindings)`. 시험: 미완성 대상 · 틀린 키 · 겹친 키 · 지운 노드의 바인딩
-- [ ] `src/lib/twin/placement.ts`: `assetNodeSource(asset)`(파라메트릭이면 빌더 기본값) · `modelNodePlacement(model, scale)`(`{source, overrides}`, 바닥 높이). 언어별 이름은 인자로 받는다(`t` 를 가져오지 않는다). 시험 포함
-- [ ] `TwinViewer` · `TwinSceneEditor` 가 새 함수를 쓰게 바꾼다. Phase 1-3 의 표시 계산 고정 시험이 그대로 통과해야 한다
-- [ ] `src/core.ts` 에서 낸다. `docs/guides/api.md` 의 `core` 표에 더한다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/lib/twin/readings.ts`: §4.6 의 `nodeReadings` · `statusEmissiveOf` · `STATUS_EMISSIVE` · `nodeAnimations` · `valueEntriesOf` 를 `TwinViewer` 에서 그대로 옮긴다. 시험: 끊긴 채널은 `unknown` · 화면 이미지 바인딩은 읽기에 없음 · 노드 상태는 가장 나쁜 것 · `travel` 을 물린 노드는 값 0 이어도 기록이 있음 · 아무것도 물리지 않은 노드는 기록이 없음
+- [x] `paramOverrides` · `flowSpeed` · `travelOffset` · `hasTravelInput` 의 import 그래프가 three 에 닿지 않는지 `boundary.test.ts` 로 확인한다. 닿으면 `readings.ts` 를 루트 진입점에서만 내고 그 사실을 적는다
+- [x] `src/lib/twin/editor-bindings.ts`: `bindingSummaryOf` · `bindingsReadyToSave(nodes, bindings): boolean` · `liveBindings(nodes, bindings)`. 시험: 미완성 대상 · 틀린 키 · 겹친 키 · 지운 노드의 바인딩
+- [x] `src/lib/twin/placement.ts`: `assetNodeSource(asset)`(파라메트릭이면 빌더 기본값) · `modelNodePlacement(model, scale)`(`{source, overrides}`, 바닥 높이). 언어별 이름은 인자로 받는다(`t` 를 가져오지 않는다). 시험 포함
+- [x] `TwinViewer` · `TwinSceneEditor` 가 새 함수를 쓰게 바꾼다. Phase 1-3 의 표시 계산 고정 시험이 그대로 통과해야 한다
+- [x] `src/core.ts` 에서 낸다. `docs/guides/api.md` 의 `core` 표에 더한다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 고른 시그니처. `nodeReadings(nodes, bindings, values, staleKeys?): TwinNodeReading[]` 의 셋째 인자는 제공자 전체가 아니라 값 맵(`TwinValueMap`)이다. 지금 코드의 "끊김은 실시간 값에만" 판정(`provider === live`)은 화면에 남기고, 화면이 실시간일 때만 `live.staleKeys` 를 넘긴다. `statusEmissiveOf(readings): Record<string, number>` · `STATUS_EMISSIVE`(전의 `EMISSIVE`) · `nodeAnimations(nodes, bindings, values): Record<string, TwinNodeAnimation>` · `valueEntriesOf(nodes, bindings): ValueEntry[]`. 계산 본문은 그대로 옮겼다(미디어 바인딩을 읽기에서 빼는 것, 움직임은 모든 바인딩을 입력으로 보는 것, `travel` 을 물린 노드는 값 0 이어도 기록을 남기는 것 포함)
+- 타입 자리: `TwinNodeReading`(전에는 `TwinStatusOverlay`) · `ValueEntry`(전에는 `ValuesPanel`) · `TwinNodeAnimation`(전에는 `TwinCanvas`)을 `src/lib/twin/readings.ts` 로 옮겼다. `lib/` 은 L1 조각을 가져올 수 없기 때문이다. 세 조각은 lib 에서 타입을 가져오고 다시 내지 않는다(조각의 시험 · 스토리도 lib 에서 가져오게 고쳤다). `TwinNodeAnimation` 은 `core` 에서 나가므로 `src/index.ts` 의 캔버스 묶음에서 그 이름을 지웠다(루트는 `export * from '@/core'` 로 그대로 낸다). `ValueEntry` 는 `@/types/twin` 의 `TwinValueEntry`(값 API 한 줄)와 이름이 비슷하지만 뜻이 다르다. 이름은 Phase 10 의 API 정리에서 다시 본다
+- `src/lib/twin/editor-bindings.ts`: `bindingSummaryOf(bindings): Map<string, NodeBindingSummary>` · `liveBindings<T>(nodes, bindings): T[]` · `bindingsReadyToSave(nodes, bindings): boolean`. `nodes` 는 `{id}` 만 본다. `bindingsReadyToSave` 는 `liveBindings` 로 고른 것에서 키 겹침을 판정한다(지운 노드와 키가 겹쳐도 보낼 것에는 하나뿐이라 막지 않는다. 지금의 `handleSave` 와 같다). `NodeBindingSummary` 는 `SceneTree` 에서 옮겼고 `SceneTree` 는 lib 에서 가져온다
+- `src/lib/twin/placement.ts`: `assetNodeSource(asset): TwinNodeSource` · `modelNodePlacement(model, scale = 1): TwinNodePlacement`(`{source, overrides}`). 계획의 "언어별 이름은 인자로 받는다" 는 `assetNodeSource` 가 이름을 아예 다루지 않는 쪽으로 했다. 이름을 받는 함수를 두면 GLB 에셋에도 부르는 쪽이 문구(`t`)를 먼저 찾아야 하고, `t` 를 함수 인자로 넘기지 않는다는 규칙(code-style)도 있다. 파라메트릭 이름 고르기는 편집기의 `placeAsset` 에 남겼다(Phase 7 의 `usePlacement` 로 간다). 모델 이름은 언어별이 아니라 `modelNodePlacement` 가 싣는다
+- core 와 루트: `animation.ts` 가 가져오는 것은 `lib/twin/document` · `lib/twin/parametric`(이미 `core` 에서 내는 것)뿐이고 three · React · DOM 에 닿지 않는다. `src/boundary.test.ts` 의 "reaches no React, three or DOM globals from src/core.ts" 가 통과한다. 세 파일 끝에 `three` 가져오기를 잠시 넣으면 이 시험이 세 파일을 모두 위반으로 잡는 것을 확인했다. 그래서 세 모듈을 `src/core.ts` 에서 낸다(루트는 `core` 를 다시 낸다)
+- 줄 수: `TwinViewer` 923 → 826, `TwinSceneEditor` 1,193 → 1,150
+- 동결 diff(`git diff -M 0770526 -- src/TwinSceneEditor.test.tsx src/TwinViewer.test.tsx src/editor/TwinSceneEditor.test.tsx src/viewer/TwinViewer.test.tsx e2e-tests/`)는 Phase 2 와 같이 파일마다 경로 3 줄뿐이다. 표시 계산 고정(1-3) · 바인딩 저장 · 올린 모델 놓기 시험이 고치지 않고 통과한다
+- `docs/guides/api.md` 에 "표시 계산과 편집 판정(`core`)" 표를 두고, 진입점 표의 `core` 줄에 표시 계산 · 편집 판정을 더했다
+- `./check-all.sh` 전체 통과(55 초). format 3 초 · lint 6 초 · build 5 초 · pack 8 초 · storybook 4 초 · test 17 초 · e2e 12 초(17 시험). 시험은 146 파일 · 2,557 시험(Phase 3 보다 3 파일 · 29 시험 늘었다: `readings` 12 · `editor-bindings` 10 · `placement` 7). 콘솔 블록 · 미처리 오류 0
 
 ### Phase 5. 편집 세션(스토어 팩토리)
 

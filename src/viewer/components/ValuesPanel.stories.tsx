@@ -1,10 +1,8 @@
 import {useState} from 'react';
 
-import ValuesPanel, {
-  type ValueEntry,
-  type ValuesPanelProps,
-} from '@/viewer/components/ValuesPanel';
+import ValuesPanel, {type ValuesPanelProps} from '@/viewer/components/ValuesPanel';
 import type {DateTimeValue} from '@/lib/datetime';
+import type {ValueEntry} from '@/lib/twin/readings';
 import type {TwinValueReading} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';

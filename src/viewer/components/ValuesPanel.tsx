@@ -18,20 +18,9 @@ import {Slider} from '@/ui/slider';
 import {Switch} from '@/ui/switch';
 import {type DateTimeValue, isoDateTime} from '@/lib/datetime';
 import {valueInputKind} from '@/lib/twin/binding';
+import type {ValueEntry} from '@/lib/twin/readings';
 import {twinNs} from '@/i18n/useTwinI18n';
-import type {TwinChannelValue, TwinValueReading, TwinValueTarget} from '@/types/twin';
-
-/** 값 바인딩 한 줄 — 패널이 그리는 데 필요한 것만. */
-export interface ValueEntry {
-  /** 값 키(`nodeId::slot`). */
-  key: string;
-  /** 채널의 별칭 키. REST · CLI 가 쓰는 이름이고 쓰기도 이 키로 한다. */
-  channel: string;
-  nodeId: string;
-  nodeName: string;
-  slot: string;
-  target: TwinValueTarget;
-}
+import type {TwinChannelValue, TwinValueReading} from '@/types/twin';
 
 export interface ValuesPanelProps {
   entries?: readonly ValueEntry[];

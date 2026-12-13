@@ -3,9 +3,8 @@ import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
 import type {DateTimeValue} from '@/lib/datetime';
-import TwinStatusOverlay, {
-  type TwinNodeReading,
-} from '@/viewer/components/TwinStatusOverlay';
+import type {TwinNodeReading} from '@/lib/twin/readings';
+import TwinStatusOverlay from '@/viewer/components/TwinStatusOverlay';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

@@ -19,13 +19,11 @@ import TwinCanvas, {
 } from '@/canvas/TwinCanvas';
 import TwinEnterSiteMenu from '@/viewer/components/TwinEnterSiteMenu';
 import TwinImmersiveOverlay from '@/viewer/components/TwinImmersiveOverlay';
-import TwinStatusOverlay, {
-  type TwinNodeReading,
-} from '@/viewer/components/TwinStatusOverlay';
+import TwinStatusOverlay from '@/viewer/components/TwinStatusOverlay';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
 import ReplayBar from '@/viewer/components/ReplayBar';
 import ScenarioDialog from '@/viewer/components/ScenarioDialog';
-import ValuesPanel, {type ValueEntry} from '@/viewer/components/ValuesPanel';
+import ValuesPanel from '@/viewer/components/ValuesPanel';
 import {useTwinLiveData} from '@/viewer/hooks/useTwinLiveData';
 import {useTwinRecorder} from '@/viewer/hooks/useTwinRecorder';
 import {useTwinReplay} from '@/viewer/hooks/useTwinReplay';
@@ -49,20 +47,7 @@ import {
   useWriteValues,
 } from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
-import {
-  flowSpeed,
-  hasTravelInput,
-  paramOverrides,
-  travelOffset,
-  type AnimInput,
-} from '@/lib/twin/animation';
-import {
-  STATUS_COLORS,
-  evaluateBinding,
-  parseDisplayRules,
-  worstStatus,
-  type TwinStatus,
-} from '@/lib/twin/binding';
+import {STATUS_COLORS} from '@/lib/twin/binding';
 import {parseTwinDocument} from '@/lib/twin/document';
 import {
   avatarCandidates,
@@ -70,6 +55,12 @@ import {
   type TwinImmersiveState,
 } from '@/lib/twin/immersive';
 import {valueKey} from '@/lib/twin/provider';
+import {
+  nodeAnimations,
+  nodeReadings,
+  statusEmissiveOf,
+  valueEntriesOf,
+} from '@/lib/twin/readings';
 import {isMediaBinding} from '@/lib/twin/screen-media';
 import {nextCameraId} from '@/lib/twin/view-camera';
 import type {PresetAxis} from '@/lib/twin/view-presets';
@@ -101,14 +92,6 @@ export interface TwinViewerProps {
   headerEnd?: ReactNode;
   className?: string;
 }
-
-/** 상태색을 three 가 쓰는 정수 hex 로. 0 은 "발광 없음"이다. */
-const EMISSIVE: Record<TwinStatus, number> = {
-  ok: 0x16a34a,
-  warn: 0xf59e0b,
-  alarm: 0xef4444,
-  unknown: 0x000000,
-};
 
 /**
  * 트윈 씬 뷰어 — 실시간(서버의 채널 값) · 되감기 · What-if.
@@ -232,23 +215,10 @@ export default function TwinViewer({
 
   // 값 패널. 실시간에서만 연다 — 되감기 · What-if 의 값은 조작 대상이 아니다.
   const [valuesOpen, setValuesOpen] = useState(false);
-  const valueEntries = useMemo<ValueEntry[]>(() => {
-    const names = new Map(nodes.map(node => [node.id, node.name]));
-    return bindings.flatMap(binding =>
-      binding.kind === 'value'
-        ? [
-            {
-              key: valueKey(binding.nodeId, binding.slot),
-              channel: binding.key,
-              nodeId: binding.nodeId,
-              nodeName: names.get(binding.nodeId) ?? binding.nodeId,
-              slot: binding.slot,
-              target: binding.target,
-            },
-          ]
-        : []
-    );
-  }, [bindings, nodes]);
+  const valueEntries = useMemo(
+    () => valueEntriesOf(nodes, bindings),
+    [bindings, nodes]
+  );
   /** 받은 값이 있는 채널을 모두 처음 값으로 되돌린다. */
   const resetValues = () => {
     const touched = valueEntries.filter(entry => live.channels[entry.channel]?.at);
@@ -267,91 +237,24 @@ export default function TwinViewer({
    */
   const [notice, setNotice] = useState<string | null>(null);
 
-  /** 바인딩마다 규칙을 적용한 읽기. 뷰어의 모든 표시가 여기서 갈린다. */
-  const readings = useMemo<TwinNodeReading[]>(() => {
-    const byId = new Map(nodes.map(node => [node.id, node]));
-    // 화면 이미지 바인딩은 값이 없다. 읽기로 세면 '—' 가 상태 목록에 남는다.
-    return bindings
-      .filter(binding => !isMediaBinding(binding.kind))
-      .map(binding => {
-        const key = valueKey(binding.nodeId, binding.slot);
-        const reading = evaluateBinding(
-          provider.values[key],
-          parseDisplayRules(binding.rules)
-        );
-        // 끊긴 채널은 마지막 값을 그리되 상태는 모름(회색)이다(D16). 되감기 · What-if 의 값은 끊기지 않는다.
-        const stale = provider === live && live.staleKeys.has(key);
-        return {
-          nodeId: binding.nodeId,
-          nodeName: byId.get(binding.nodeId)?.name ?? binding.nodeId,
-          slot: binding.slot,
-          status: stale ? ('unknown' as const) : reading.status,
-          label: reading.label,
-          ...(stale ? {stale} : {}),
-        };
-      });
-  }, [bindings, nodes, provider, live]);
-
-  /** 노드 하나의 상태는 그 노드가 문 채널 중 가장 나쁜 것이다. */
-  const statusEmissive = useMemo(() => {
-    const byNode = new Map<string, TwinStatus[]>();
-    for (const reading of readings) {
-      const list = byNode.get(reading.nodeId) ?? [];
-      list.push(reading.status);
-      byNode.set(reading.nodeId, list);
-    }
-    const out: Record<string, number> = {};
-    for (const [nodeId, statuses] of byNode) {
-      out[nodeId] = EMISSIVE[worstStatus(statuses)];
-    }
-    return out;
-  }, [readings]);
-
-  /**
-   * 노드마다의 움직임. 값이 바뀔 때만 다시 계산하고, 시간이 굴리는 부분(흐름
-   * 표시자)은 캔버스의 프레임 루프가 맡는다 — 여기서 프레임마다 상태를 갱신하면
-   * React 가 초당 60번 씬 전체를 다시 조정한다.
-   */
-  const animation = useMemo(() => {
-    const inputsByNode = new Map<string, AnimInput[]>();
-    for (const binding of bindings) {
-      const rules = parseDisplayRules(binding.rules);
-      const list = inputsByNode.get(binding.nodeId) ?? [];
-      list.push({
-        slot: binding.slot,
-        value: provider.values[valueKey(binding.nodeId, binding.slot)] ?? null,
-        min: rules.min,
-        max: rules.max,
-      });
-      inputsByNode.set(binding.nodeId, list);
-    }
-
-    const out: Record<
-      string,
-      {
-        params?: Record<string, number | boolean | string>;
-        flow?: number;
-        travel?: number;
-      }
-    > = {};
-    for (const node of nodes) {
-      const inputs = inputsByNode.get(node.id) ?? [];
-      if (inputs.length === 0) {
-        continue;
-      }
-      const params = paramOverrides(node, inputs) ?? undefined;
-      const flow = flowSpeed(inputs, node);
-      const travel = travelOffset(inputs, node);
-      // `travel` 을 물린 노드는 값이 0 이어도 기록을 남긴다. 캔버스는 "기록이 없다"
-      // 를 순찰(`patrol`)을 돌려도 좋다는 뜻으로 읽으므로, 멈춰 선 AGV(값 0)와
-      // 아직 아무것도 물리지 않은 AGV 가 갈려야 한다.
-      const wired = hasTravelInput(inputs, node);
-      if (params || flow !== 0 || travel !== 0 || wired) {
-        out[node.id] = {params, flow, travel: wired ? travel : undefined};
-      }
-    }
-    return out;
-  }, [bindings, nodes, provider.values]);
+  /** 바인딩마다 규칙을 적용한 읽기. 끊김은 실시간 값에만 있다(되감기 · What-if 의 값은 끊기지 않는다). */
+  const readings = useMemo(
+    () =>
+      nodeReadings(
+        nodes,
+        bindings,
+        provider.values,
+        provider === live ? live.staleKeys : undefined
+      ),
+    [bindings, nodes, provider, live]
+  );
+  const statusEmissive = useMemo(() => statusEmissiveOf(readings), [readings]);
+  // 값이 바뀔 때만 다시 계산한다. 시간이 굴리는 부분(흐름 표시자)은 캔버스의 프레임 루프가 맡는다. 여기서 프레임마다
+  // 상태를 갱신하면 React 가 초당 60번 씬 전체를 다시 조정한다.
+  const animation = useMemo(
+    () => nodeAnimations(nodes, bindings, provider.values),
+    [bindings, nodes, provider.values]
+  );
 
   const handleSelect = useCallback((id: string | null) => {
     setFocusedNodeId(id);

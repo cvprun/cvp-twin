@@ -6,7 +6,6 @@ export {
   default as TwinCanvas,
   type TwinCanvasProps,
   type TwinImmersiveApi,
-  type TwinNodeAnimation,
   type TwinViewApi,
   type TwinXrSession,
 } from '@/canvas/TwinCanvas';

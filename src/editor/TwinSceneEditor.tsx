@@ -39,7 +39,7 @@ import FloorplanImportDialog from '@/editor/components/FloorplanImportDialog';
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
 import NodeDetails, {type NodeDetailsTab} from '@/editor/components/NodeDetails';
 import NodeInspector from '@/editor/components/NodeInspector';
-import SceneTree, {type NodeBindingSummary} from '@/editor/components/SceneTree';
+import SceneTree from '@/editor/components/SceneTree';
 import {usePersistentState} from '@/ui/usePersistentState';
 import {parseSidebarWidth, useResizableSidebar} from '@/ui/useResizableSidebar';
 import {useTwinEditorHotkeys} from '@/editor/hooks/useTwinEditorHotkeys';
@@ -60,17 +60,19 @@ import {
 } from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {NodeTransform, TransformMode, Vec3} from '@/lib/modeler/types';
-import {isTargetComplete} from '@/lib/twin/binding';
 import {
   parseTwinDocument,
   serializeTwinDocument,
   type TwinNode,
-  type TwinNodeSource,
 } from '@/lib/twin/document';
+import {
+  bindingSummaryOf,
+  bindingsReadyToSave,
+  liveBindings,
+} from '@/lib/twin/editor-bindings';
 import {placedEnvironmentBuilderIds} from '@/lib/twin/environment';
 import {nodeHasScreen} from '@/lib/twin/node-screen';
-import {defaultParams, getParametricBuilder} from '@/lib/twin/parametric';
-import {channelKeyProblems} from '@/lib/twin/values';
+import {assetNodeSource, modelNodePlacement} from '@/lib/twin/placement';
 import {
   isSceneCameraNode,
   nextCameraId,
@@ -373,19 +375,7 @@ export default function TwinSceneEditor({
   }, []);
 
   // 행 배지와 서브탭이 쓰는 노드별 데이터 연결 요약.
-  const bindingSummary = useMemo(() => {
-    const summary = new Map<string, NodeBindingSummary>();
-    const keyProblems = channelKeyProblems(bindings);
-    for (const binding of bindings) {
-      const entry = summary.get(binding.nodeId) ?? {count: 0, incomplete: false};
-      entry.count += 1;
-      if (!isTargetComplete(binding.kind, binding.target) || keyProblems.has(binding)) {
-        entry.incomplete = true;
-      }
-      summary.set(binding.nodeId, entry);
-    }
-    return summary;
-  }, [bindings]);
+  const bindingSummary = useMemo(() => bindingSummaryOf(bindings), [bindings]);
 
   // 바뀜 상태를 host 에 알린다(떠나기 확인 등).
   const anyDirty = dirty || bindingsDirty;
@@ -529,23 +519,10 @@ export default function TwinSceneEditor({
   // 무시되므로, 놓을 수 있는 것처럼 보이지 않는 편이 정직하다.
   const placedEnvironment = useMemo(() => placedEnvironmentBuilderIds(nodes), [nodes]);
 
-  /**
-   * 모델을 씬에 놓는다. 단위 배율은 파일을 바꾸지 않고 노드 `scale` 로 푼다 —
-   * mm 로 저장된 CAD 산출물이 흔한데, 원본을 건드리면 사용자가 내보낸 파일과
-   * 서버에 있는 파일이 달라진다.
-   */
+  /** 모델을 씬에 놓는다. 단위 배율 · 바닥 높이는 `modelNodePlacement` 가 정한다. */
   const placeModel = useCallback((model: TwinModel, scale = 1) => {
-    useTwinEditorStore.getState().addNode(
-      // `key` 는 원본 문서 형식의 칸이다. 내려받기는 모델 id 로 하므로 파일 이름만 남긴다.
-      {kind: 'model', modelId: model.id, key: model.file_name},
-      {
-        name: model.name,
-        scale: [scale, scale, scale],
-        // 원점이 방 한가운데인 모델도 바닥에 앉힌다. 발자국을 임포트할 때 재 둔
-        // 덕분에 파일을 받기 전에 할 수 있다.
-        position: [0, -(model.bbox.minY ?? 0) * scale, 0],
-      }
-    );
+    const {source, overrides} = modelNodePlacement(model, scale);
+    useTwinEditorStore.getState().addNode(source, overrides);
   }, []);
 
   /** 서버가 "씬이 쓰고 있다"고 거절한 결과. 라이브러리가 개수를 들고 다시 묻는다. */
@@ -576,16 +553,7 @@ export default function TwinSceneEditor({
 
   const placeAsset = useCallback(
     (asset: TwinAsset) => {
-      const source: TwinNodeSource = asset.is_parametric
-        ? {
-            kind: 'parametric',
-            builderId: asset.builder_id ?? asset.slug,
-            params: (() => {
-              const builder = getParametricBuilder(asset.builder_id ?? asset.slug);
-              return builder ? defaultParams(builder) : {};
-            })(),
-          }
-        : {kind: 'asset', slug: asset.slug};
+      const source = assetNodeSource(asset);
       // 파라메트릭 에셋의 `name` 은 빌더의 문구 키다(카탈로그가 언어마다 따로 두지 않는다). 노드에는 지금 언어의
       // 이름을 적는다.
       const name = asset.is_parametric
@@ -606,17 +574,8 @@ export default function TwinSceneEditor({
     }
     setSaveError(null);
     setConflict(null);
-    // 미완성 바인딩 · 틀리거나 겹친 별칭 키는 host 가 통째로 거절한다(입력 스키마). 문서만 저장되고
-    // 연결이 빠지지 않게 먼저 막는다. 저장은 놓인 노드의 바인딩만 보내므로 그것만 본다.
-    const placed = new Set(useTwinEditorStore.getState().nodes.map(node => node.id));
-    const sent = bindings.filter(binding => placed.has(binding.nodeId));
-    const keyProblems = channelKeyProblems(sent);
-    if (
-      sent.some(
-        binding =>
-          !isTargetComplete(binding.kind, binding.target) || keyProblems.has(binding)
-      )
-    ) {
+    // host 가 바인딩을 통째로 거절할 것이면 문서만 저장되고 연결이 빠지지 않게 먼저 막는다.
+    if (!bindingsReadyToSave(useTwinEditorStore.getState().nodes, bindings)) {
       setSaveError(t('editor.bindingsIncomplete'));
       return;
     }
@@ -644,10 +603,8 @@ export default function TwinSceneEditor({
         await saveThumbnail(sceneId, dataUrl).catch(() => null);
       }
 
-      // 씬에 더 이상 없는 노드의 바인딩은 여기서 떨군다. 문서와 바인딩은 따로 저장되어
-      // 아무도 대신 정리해 주지 않으므로, 저장이 그 정리를 겸하는 유일한 지점이다.
-      const liveIds = new Set(useTwinEditorStore.getState().nodes.map(node => node.id));
-      const live = bindings.filter(binding => liveIds.has(binding.nodeId));
+      // 씬에 더 이상 없는 노드의 바인딩은 여기서 떨군다(저장이 그 정리를 겸하는 유일한 지점이다).
+      const live = liveBindings(useTwinEditorStore.getState().nodes, bindings);
       if (bindingsDirty || live.length !== bindings.length) {
         await replaceBindings.mutateAsync({sceneId, bindings: live});
         setBindings(live);

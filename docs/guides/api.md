@@ -2,10 +2,10 @@
 
 진입점은 둘이다.
 
-| 진입점              | 내용                                                                                                                                                                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다                    |
-| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · `useTwinEditorStore` · `useTwinSimulation` · `twinI18n` · 파일 검사(`inspectGlb` · `modelImportOf` · `inspectScreenImage`) |
+| 진입점              | 내용                                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
+| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · `useTwinEditorStore` · `useTwinSimulation` · `twinI18n` · 파일 검사(`inspectGlb` · `modelImportOf` · `inspectScreenImage`)      |
 
 문서 형식은 [씬 문서 형식](document-format.md), 데이터를 주는 쪽은 [host 포트](host-port.md)를 본다.
 
@@ -79,6 +79,23 @@ host 가 파일을 받기 전에 라이브러리의 검사를 쓸 수 있다. �
 | `inspectGlb(file)`                       | GLB 를 읽어 본다(`GlbInspection`: `ok` · 거절 까닭 · 경고 · 발자국 · 삼각형 수 · 크기). three 를 끌어온다                           |
 | `modelImportOf(file, inspection, name?)` | 검사 결과로 `useImportModel` 에 넘길 입력(`TwinModelImport`)을 만든다                                                               |
 | `inspectScreenImage(file)`               | 화면 그림을 읽어 본다(`ScreenImageInspection`: 형식 · 10 MiB · 가로세로 16384 픽셀). 이름 · 크기를 `useUploadScreenImage` 에 넘긴다 |
+
+## 표시 계산과 편집 판정(`core`)
+
+뷰어 · 편집기가 화면 안에서 하던 계산이다. 순수 함수라 자기 화면을 짤 때 같은 결과를 낸다. `TwinCanvas` 의
+`statusEmissive` · `animation` 에 그대로 넘긴다.
+
+| 함수                                                | 뜻                                                                                                                                                  |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nodeReadings(nodes, bindings, values, staleKeys?)` | 바인딩마다 규칙을 적용한 읽기(`TwinNodeReading[]`). 화면 이미지 바인딩은 없다. `staleKeys` 의 값 키는 상태가 `unknown` 이고 `stale` 이다            |
+| `statusEmissiveOf(readings)` · `STATUS_EMISSIVE`    | 노드별 발광 색(three 의 정수 hex). 노드의 상태는 그 노드가 문 채널 중 가장 나쁜 것이고, `unknown` 은 0(발광 없음)이다                               |
+| `nodeAnimations(nodes, bindings, values)`           | 노드별 움직임(`TwinNodeAnimation`: 파라미터 · 흐름 · 이동). 움직일 것이 없는 노드는 없다. `travel` 을 물린 노드는 값이 0 이어도 있다(순찰과 갈린다) |
+| `valueEntriesOf(nodes, bindings)`                   | 값 패널의 줄(`ValueEntry[]`). 값 바인딩만이다                                                                                                       |
+| `bindingSummaryOf(bindings)`                        | 노드별 바인딩 수와 미완성 여부(`NodeBindingSummary`). 미완성은 대상 칸이 덜 찼거나 별칭 키가 틀리거나 겹친 것이다                                   |
+| `bindingsReadyToSave(nodes, bindings)`              | 놓인 노드의 바인딩이 모두 완성인지. 아니면 host 가 바인딩 교체를 통째로 거절한다                                                                    |
+| `liveBindings(nodes, bindings)`                     | 놓인 노드의 바인딩만 남긴다. 저장할 때 지운 노드의 바인딩을 떨군다                                                                                  |
+| `assetNodeSource(asset)`                            | 카탈로그 에셋의 노드 출처. 파라메트릭이면 빌더의 기본 파라미터다. 노드 이름(파라메트릭은 언어별 문구)은 부르는 쪽이 정한다                          |
+| `modelNodePlacement(model, scale?)`                 | 올린 모델을 놓는 출처와 덮어쓸 칸(`TwinNodePlacement`: 이름 · `scale` · 바닥에 앉히는 높이 `-(bbox.minY) * scale`)                                  |
 
 ## 캔버스만 쓰기
 

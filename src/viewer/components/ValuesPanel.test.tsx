@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
 import type {DateTimeValue} from '@/lib/datetime';
-import ValuesPanel, {type ValueEntry} from '@/viewer/components/ValuesPanel';
+import type {ValueEntry} from '@/lib/twin/readings';
+import ValuesPanel from '@/viewer/components/ValuesPanel';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

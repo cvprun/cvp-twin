@@ -2,20 +2,10 @@ import {AlertTriangle, CircleAlert, Radio, Unplug} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
 import {type DateTimeValue, isoDateTime} from '@/lib/datetime';
-import {STATUS_COLORS, type TwinStatus} from '@/lib/twin/binding';
+import {STATUS_COLORS} from '@/lib/twin/binding';
 import type {TwinProviderMode, TwinProviderStatus} from '@/lib/twin/provider';
+import type {TwinNodeReading} from '@/lib/twin/readings';
 import {twinNs} from '@/i18n/useTwinI18n';
-
-/** 한 노드의 현재 읽기 — 오버레이가 목록을 그리는 데 필요한 최소. */
-export interface TwinNodeReading {
-  nodeId: string;
-  nodeName: string;
-  slot: string;
-  status: TwinStatus;
-  label: string;
-  /** 값이 끊겼다. 마지막 값을 그리되 상태는 `unknown` 이다(D16). */
-  stale?: boolean;
-}
 
 export interface TwinStatusOverlayProps {
   mode?: TwinProviderMode;

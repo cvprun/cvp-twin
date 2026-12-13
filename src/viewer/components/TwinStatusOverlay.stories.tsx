@@ -1,7 +1,6 @@
-import TwinStatusOverlay, {
-  type TwinNodeReading,
-} from '@/viewer/components/TwinStatusOverlay';
+import TwinStatusOverlay from '@/viewer/components/TwinStatusOverlay';
 import type {DateTimeValue} from '@/lib/datetime';
+import type {TwinNodeReading} from '@/lib/twin/readings';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 

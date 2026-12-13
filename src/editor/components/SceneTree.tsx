@@ -5,16 +5,10 @@ import {useTranslation} from 'react-i18next';
 
 import Hint from '@/ui/Hint';
 import type {TwinNode} from '@/lib/twin/document';
+import type {NodeBindingSummary} from '@/lib/twin/editor-bindings';
 import {isEnvironmentNode} from '@/lib/twin/environment';
 import {cn} from '@/ui/cn';
 import {twinNs} from '@/i18n/useTwinI18n';
-
-/** 노드 하나의 데이터 연결 요약. 행 끝 배지가 쓴다. */
-export interface NodeBindingSummary {
-  count: number;
-  /** 대상 칸을 다 채우지 않은 바인딩이 있다 — 그대로 저장하면 거절된다. */
-  incomplete: boolean;
-}
 
 export interface SceneTreeProps {
   nodes?: readonly TwinNode[];
