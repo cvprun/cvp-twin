@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 0 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 1 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -346,42 +346,55 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 **1-1. 편집기 시험을 공개 경계로 옮긴다**(`src/TwinSceneEditor.test.tsx`)
 
-- [ ] `renderEditor` 의 준비 완료 판정을 `useTwinEditorStore.getState().nodes` 대신 `canvas.props?.nodes` 길이로 한다
-- [ ] `editSomething()` 을 캔버스 대역의 `onTransformStart` → `onTransformEnd(id, transform)` 호출로 바꾼다(드래그 한 번과 같다)
-- [ ] 노드 수 · 이름 단언(196 · 229 · 231 · 235행)을 `canvas.props.nodes` 로 바꾼다
-- [ ] 선택 · 삭제(207 · 208행)를 `canvas.props.onSelect('lamp-1', false)` 와 삭제 도구 단추 누르기로 바꾼다
-- [ ] `afterEach` 의 `useTwinEditorStore.getState().clear()` 를 지운다. 대신 "편집기를 닫고 다시 그리면 앞의 노드가 남지 않는다" 시험을 더한다
-- [ ] 이 파일이 `@/store/twin-editor` 를 가져오지 않음을 확인한다
+- [x] `renderEditor` 의 준비 완료 판정을 `useTwinEditorStore.getState().nodes` 대신 `canvas.props?.nodes` 길이로 한다
+- [x] `editSomething()` 을 캔버스 대역의 `onTransformStart` → `onTransformEnd(id, transform)` 호출로 바꾼다(드래그 한 번과 같다)
+- [x] 노드 수 · 이름 단언(196 · 229 · 231 · 235행)을 `canvas.props.nodes` 로 바꾼다
+- [x] 선택 · 삭제(207 · 208행)를 `canvas.props.onSelect('lamp-1', false)` 와 삭제 도구 단추 누르기로 바꾼다
+- [x] `afterEach` 의 `useTwinEditorStore.getState().clear()` 를 지운다. 대신 "편집기를 닫고 다시 그리면 앞의 노드가 남지 않는다" 시험을 더한다
+- [x] 이 파일이 `@/store/twin-editor` 를 가져오지 않음을 확인한다
 
 **1-2. 편집기 동작 중 시험이 없는 것을 더한다**(같은 파일, `describe('회귀 기준선')`)
 
-- [ ] 바인딩을 고치면(`BindingPanel` 에서 추가) 바뀜 표시가 나오고 `onDirtyChange(true)` 가 불린다. 저장하면 `useReplaceBindings` 가 놓인 노드의 바인딩만 받고 표시가 걷힌다
-- [ ] 미완성 바인딩이 있으면 문서를 저장하지 않고 띠에 `editor.bindingsIncomplete` 문구를 보인다
-- [ ] 배치를 되돌려도(`editor.undo` 단추) 바인딩은 남는다
-- [ ] 도구 막대: 이동 · 회전 · 크기 단추가 `canvas.props.transformMode` 를, 스냅 단추가 `canvas.props.snap` 을 바꾼다
-- [ ] 선택 도구 막대: 복제는 노드를 하나 늘리고, 바닥에 내리기 · X 정렬 · Z 정렬은 `canvas.props.nodes` 의 좌표를 바꾼다. 각각 되돌리기 한 칸이다
-- [ ] 캔버스에서 하나를 고르면 그 행이 펼쳐지고 속성 칸(`NodeInspector`)이 보인다. 둘을 고르면 펼침이 바뀌지 않는다. 데이터 탭을 고른 채 다른 노드를 고르면 데이터 탭이 유지된다
-- [ ] 벽 그리기: 단추를 누르면 `canvas.props.drawMode` 가 참이다. `onDrawPick` 을 두 점으로 부르면 벽 노드가 하나 생긴다. `Escape` 를 누르면 그리기가 끝나고, 그리는 중이 아니면 `Escape` 가 다른 처리(대화상자 닫기)를 막지 않는다. 높이 · 두께 칸 값이 새 벽의 파라미터가 된다
-- [ ] 평면도 이미지: 숨은 파일 입력에 그림을 넣으면 `canvas.props.underlay` 가 생기고(폭 20, 비율에 따른 깊이, 불투명도 0.6), 폭 칸을 바꾸면 깊이가 비율로 따라온다. 단추를 다시 누르면 걷히고 `URL.revokeObjectURL` 이 불린다(`Image` 는 대역으로 `onload` 를 부른다)
-- [ ] 올린 모델: 모델 탭에서 놓으면 노드 이름이 모델 이름이고 `position[1]` 이 `-(bbox.minY) * scale` 이다. 이름 바꾸기가 `useUpdateModel` 을 부른다. 씬에 놓인 모델을 지우면 수를 들고 다시 묻고, 확인하면 `force: true` 로 다시 부른다
-- [ ] 보기: 보기 메뉴에서 카메라를 고르면 `canvas.props.activeCameraId` 가 그 id 이고, 그 카메라 노드를 지우면 `null` 이다. 카메라를 고른 채 "시점에 맞추기" 를 누르면 대역의 `currentView()` 값으로 위치 · `fov` 가 바뀐다
-- [ ] 하늘 · 지면 같은 환경 에셋이 이미 놓여 있으면 카탈로그의 그 카드를 누를 수 없다
-- [ ] 바뀐 것이 있을 때 `beforeunload` 이벤트가 `preventDefault` 된다. 저장한 뒤에는 되지 않는다
-- [ ] 사이드바 구분선을 끌면 폭이 바뀌고 손을 떼면 `localStorage['cvp.twin.sidebarWidth']` 에 남는다. 다시 그리면 그 폭이다
+- [x] 바인딩을 고치면(`BindingPanel` 에서 추가) 바뀜 표시가 나오고 `onDirtyChange(true)` 가 불린다. 저장하면 `useReplaceBindings` 가 놓인 노드의 바인딩만 받고 표시가 걷힌다
+- [x] 미완성 바인딩이 있으면 문서를 저장하지 않고 띠에 `editor.bindingsIncomplete` 문구를 보인다
+- [x] 배치를 되돌려도(`editor.undo` 단추) 바인딩은 남는다
+- [x] 도구 막대: 이동 · 회전 · 크기 단추가 `canvas.props.transformMode` 를, 스냅 단추가 `canvas.props.snap` 을 바꾼다
+- [x] 선택 도구 막대: 복제는 노드를 하나 늘리고, 바닥에 내리기 · X 정렬 · Z 정렬은 `canvas.props.nodes` 의 좌표를 바꾼다. 각각 되돌리기 한 칸이다
+- [x] 캔버스에서 하나를 고르면 그 행이 펼쳐지고 속성 칸(`NodeInspector`)이 보인다. 둘을 고르면 펼침이 바뀌지 않는다. 데이터 탭을 고른 채 다른 노드를 고르면 데이터 탭이 유지된다
+- [x] 벽 그리기: 단추를 누르면 `canvas.props.drawMode` 가 참이다. `onDrawPick` 을 두 점으로 부르면 벽 노드가 하나 생긴다. `Escape` 를 누르면 그리기가 끝나고, 그리는 중이 아니면 `Escape` 가 다른 처리(대화상자 닫기)를 막지 않는다. 높이 · 두께 칸 값이 새 벽의 파라미터가 된다
+- [x] 평면도 이미지: 숨은 파일 입력에 그림을 넣으면 `canvas.props.underlay` 가 생기고(폭 20, 비율에 따른 깊이, 불투명도 0.6), 폭 칸을 바꾸면 깊이가 비율로 따라온다. 단추를 다시 누르면 걷히고 `URL.revokeObjectURL` 이 불린다(`Image` 는 대역으로 `onload` 를 부른다)
+- [x] 올린 모델: 모델 탭에서 놓으면 노드 이름이 모델 이름이고 `position[1]` 이 `-(bbox.minY) * scale` 이다. 이름 바꾸기가 `useUpdateModel` 을 부른다. 씬에 놓인 모델을 지우면 수를 들고 다시 묻고, 확인하면 `force: true` 로 다시 부른다
+- [x] 보기: 보기 메뉴에서 카메라를 고르면 `canvas.props.activeCameraId` 가 그 id 이고, 그 카메라 노드를 지우면 `null` 이다. 카메라를 고른 채 "시점에 맞추기" 를 누르면 대역의 `currentView()` 값으로 위치 · `fov` 가 바뀐다
+- [x] 하늘 · 지면 같은 환경 에셋이 이미 놓여 있으면 카탈로그의 그 카드를 누를 수 없다
+- [x] 바뀐 것이 있을 때 `beforeunload` 이벤트가 `preventDefault` 된다. 저장한 뒤에는 되지 않는다
+- [x] 사이드바 구분선을 끌면 폭이 바뀌고 손을 떼면 `localStorage['cvp.twin.sidebarWidth']` 에 남는다. 다시 그리면 그 폭이다
 
 **1-3. 뷰어 동작 중 시험이 없는 것을 더한다**(`src/TwinViewer.test.tsx`, `describe('회귀 기준선')`)
 
-- [ ] 각본 고치기 단추로 대화상자를 열고 저장하면 `useUpdateScenario` 가 `{scenarioId, input}` 을 받는다
-- [ ] 각본을 지우면 확인을 거쳐 `useDeleteScenario` 를 부르고 실시간으로 돌아온다
-- [ ] 상태 덮개의 노드를 누르면 그 노드가 강조되고(`canvas.props.selectedIds` 또는 강조 prop) 그 노드의 읽기가 보인다
-- [ ] 알림 띠의 닫기 단추가 띠를 걷는다
-- [ ] 표시 계산 고정: 견본 씬(값 · 흐름 · 이동 바인딩이 있는 것)에 정한 값을 넣고 `canvas.props.statusEmissive` · `canvas.props.animation` 을 `toEqual` 로 고정한다. 끊긴 채널은 회색(발광 0)이다
-- [ ] 되감기에서 기록을 고르면 `ReplayBar` 의 재생 · 속도 · 반복이 `useTwinReplay` 의 상태를 바꾼다
+- [x] 각본 고치기 단추로 대화상자를 열고 저장하면 `useUpdateScenario` 가 `{scenarioId, input}` 을 받는다
+- [x] 각본을 지우면 확인을 거쳐 `useDeleteScenario` 를 부르고 실시간으로 돌아온다
+- [x] 상태 덮개의 노드를 누르면 그 노드가 강조되고(`canvas.props.selectedIds` 또는 강조 prop) 그 노드의 읽기가 보인다
+- [x] 알림 띠의 닫기 단추가 띠를 걷는다
+- [x] 표시 계산 고정: 견본 씬(값 · 흐름 · 이동 바인딩이 있는 것)에 정한 값을 넣고 `canvas.props.statusEmissive` · `canvas.props.animation` 을 `toEqual` 로 고정한다. 끊긴 채널은 회색(발광 0)이다
+- [x] 되감기에서 기록을 고르면 `ReplayBar` 의 재생 · 속도 · 반복이 `useTwinReplay` 의 상태를 바꾼다
 
 **1-4. 동결**
 
 - [ ] 이 Phase 의 커밋 해시를 이 파일 §6 Phase 1 아래에 "동결 기준 커밋" 으로 적는다. 이후 `git diff <해시> -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 에는 import · `vi.mock` 경로 줄만 남아야 한다(D12)
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 시험 수: 139 파일 · 2,494 시험(기준선보다 22 늘었다). 편집기 시험 20 → 36, 뷰어 시험 32 → 38. `./check-all.sh` 전체 통과(52 초). format 3 초 · lint 6 초 · build 4 초 · pack 9 초 · storybook 3 초 · test 16 초 · e2e 11 초(17 시험). 시험 출력의 콘솔 블록 · 미처리 오류 0
+- 제품 코드(`src/**` 의 시험이 아닌 파일)는 고치지 않았다. 바뀐 파일은 두 화면 시험뿐이다
+- 두 시험 파일의 import 를 `vi.mock` 앞(파일 맨 위)으로 옮겼다(code-style 의 "테스트 파일 Import"). 캔버스 대역이 남기는 props 의 타입은 `Partial<TwinCanvasProps>` 다. 편집기 대역은 마운트 뒤 받은 props 를 `canvas.history` 에도 남긴다
+- `editSomething()` 이 이름 바꾸기에서 끌어 옮기기(`belt-1` → [5, 0, 0])로 바뀌어, 저장 시험은 저장된 문서의 이름(`컨베이어 A`) 대신 `belt-1` 의 위치를 본다. 충돌 뒤 다시 불러오기 시험도 이름 대신 위치가 [0, 0, 0] 으로 돌아오는지 본다
+- `afterEach` 의 스토어 비우기를 지워도 시험 사이에 노드가 새지 않는다. 편집기가 언마운트 때 스토어를 비우고, RTL 이 시험마다 언마운트한다. 그 effect 를 잠시 지우면 새 시험 "편집기를 닫고 다시 그리면 앞의 노드가 남지 않는다" 와 펼침 시험이 실패함을 확인했다
+- 상태 덮개(1-3): 뷰어는 캔버스에 `selectedIds` 나 다른 강조 prop 을 넘기지 않는다. 덮개의 노드나 캔버스의 노드를 고르면 오른쪽 칸(`section`, 이름은 노드 이름)에 그 노드의 읽기가 보일 뿐이다. 플랜의 "그 노드가 강조되고" 는 지금 동작이 아니므로 시험은 실제 동작(`canvas.props.selectedIds` 가 없음 · 옆 칸 · 닫기 단추)을 고정했다
+- 벽 그리기 · 평면도 깔기 · DXF 가져오기 단추는 선택 도구 막대에 있어 아무것도 고르지 않으면 없다. 평면도 폭 칸은 그리는 중에만 보인다. 시험은 먼저 노드를 고른다
+- 미완성 바인딩으로 저장을 막으면 문서 버전은 그대로이고 바뀜 표시도 남는다
+- 되감기(1-3): 타임라인 길이가 0 이면 재생을 눌러도 끝에 있어 재생되지 않는다(`useTwinReplay` 의 `atEnd`). 그래서 `recording-client` 대역의 길이를 시험이 정하게 했다(`replay.durationMs`, 기본 0). 재생 중의 프레임은 `requestAnimationFrame` 대역으로 멈춘다
+- 드롭다운 메뉴 항목이 연 대화상자(올린 모델의 이름 변경 · 삭제 확인)를 닫으면 jsdom 에서 `body` 에 `pointer-events: none` 이 남는다. 대화상자가 열려 있는 동안은 오히려 빈 값이다. jsdom 에는 닫힘 애니메이션이 없어 메뉴의 층이 대화상자와 같은 커밋에서 사라지는 순서 때문으로 보인다(브라우저에서는 퇴장 애니메이션 동안 메뉴의 층이 남는다). 제품 코드는 고치지 않았고, 그 시험만 user-event 의 포인터 검사를 끄고 끝에 `body` 를 되돌린다. Phase 11 의 브라우저 확인에서 모델 이름을 바꾼 뒤에도 화면을 누를 수 있는지 함께 본다
 
 ### Phase 2. 폴더 재배치(동작 변화 없음)
 

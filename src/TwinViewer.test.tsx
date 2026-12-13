@@ -1,6 +1,18 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+
+import TwinViewer, {type TwinViewerProps} from '@/TwinViewer';
+import type {TwinCanvasProps} from '@/components/TwinCanvas';
+import TwinHostProvider from '@/host/HostProvider';
+import {createFakeHost, fakeScene, type FakeTwinHostSeed} from '@/host/fake-host';
+import type {TwinHost, TwinValuesWriter} from '@/host/host';
+import type {
+  TwinBinding,
+  TwinRecording,
+  TwinScenario,
+  TwinValueReading,
+} from '@/types/twin';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({t: (key: string) => key}),
@@ -11,13 +23,15 @@ vi.mock('@/i18n/useTwinI18n', () => ({
   useTwinI18n: () => ({t: (key: string) => key}),
 }));
 
-/** 캔버스가 목이라 포인터 락은 이 손잡이로 직접 알린다. */
-interface CanvasProbe {
-  onImmersiveLockChange?: (locked: boolean) => void;
-  assetModelUrl?: unknown;
-  modelContentUrl?: unknown;
-}
-const {canvas} = vi.hoisted(() => ({canvas: {props: null as CanvasProbe | null}}));
+/**
+ * 캔버스가 목이라 포인터 락 · 선택은 이 손잡이로 직접 알리고, 뷰어가 계산한 표시는 대역이 받은 props 로 읽는다.
+ * `replay` 는 되감기가 읽는 타임라인의 길이다.
+ */
+type CanvasProbe = Partial<TwinCanvasProps>;
+const {canvas, replay} = vi.hoisted(() => ({
+  canvas: {props: null as CanvasProbe | null},
+  replay: {durationMs: 0},
+}));
 
 vi.mock('@/components/TwinCanvas', () => ({
   default: (props: CanvasProbe) => {
@@ -27,14 +41,13 @@ vi.mock('@/components/TwinCanvas', () => ({
 }));
 // 되감기는 조각을 읽는다 — 빈 타임라인으로 답한다.
 vi.mock('@/lib/twin/recording-client', () => ({
-  loadTimeline: async () => ({samples: [], durationMs: 0}),
+  loadTimeline: async () => ({samples: [], durationMs: replay.durationMs}),
 }));
 
-import TwinViewer, {type TwinViewerProps} from '@/TwinViewer';
-import TwinHostProvider from '@/host/HostProvider';
-import {createFakeHost, fakeScene, type FakeTwinHostSeed} from '@/host/fake-host';
-import type {TwinHost, TwinValuesWriter} from '@/host/host';
-import type {TwinBinding, TwinRecording, TwinValueReading} from '@/types/twin';
+afterEach(() => {
+  replay.durationMs = 0;
+  vi.unstubAllGlobals();
+});
 
 function binding(overrides: Partial<TwinBinding> = {}): TwinBinding {
   return {
@@ -554,5 +567,254 @@ describe('TwinViewer', () => {
     } finally {
       Reflect.deleteProperty(navigator, 'xr');
     }
+  });
+
+  describe('회귀 기준선', () => {
+    const SCENARIO: TwinScenario = {
+      id: 's1',
+      scene_id: 'scene-1',
+      project_id: 'project-1',
+      name: 'Shift',
+      description: '',
+      spec: {
+        version: 1,
+        durationMs: 60_000,
+        seed: 1,
+        initial: {'n1::temp': 50},
+        events: [],
+      } as TwinScenario['spec'],
+      created_by: null,
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-01T00:00:00.000Z',
+    };
+
+    /** 시나리오 묶음은 가짜 host 의 것이고 `useUpdateScenario` 만 바꾼 host 묶음. */
+    function scenariosWith(update: (vars: unknown) => Promise<unknown>) {
+      const base = createFakeHost({scenarios: [SCENARIO]});
+      return {
+        ...base.scenarios!,
+        useUpdateScenario: () => ({
+          mutate: vi.fn(),
+          mutateAsync: update,
+          isPending: false,
+        }),
+      } as TwinHost['scenarios'];
+    }
+
+    it('각본 고치기 단추로 연 대화상자를 저장하면 고친 각본을 그 id 로 보낸다', async () => {
+      const update = vi.fn(async () => SCENARIO);
+      await renderViewer(
+        {scene: scene([binding()]), writable: true, scenarios: [SCENARIO]},
+        {scenarios: scenariosWith(update)}
+      );
+
+      await userEvent.click(screen.getByRole('button', {name: 'simulation.enter'}));
+      expect(screen.getByText('viewer.modes.simulated')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', {name: 'scenario.edit'}));
+      const dialog = await screen.findByRole('dialog', {name: 'scenario.title'});
+      const name = within(dialog).getByLabelText('scenario.name');
+      expect(name).toHaveValue('Shift');
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Night');
+      await userEvent.click(within(dialog).getByRole('button', {name: 'common.save'}));
+
+      await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+      expect(update).toHaveBeenCalledWith({
+        scenarioId: 's1',
+        input: {name: 'Night', spec: SCENARIO.spec},
+      });
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', {name: 'scenario.title'})).toBeNull()
+      );
+    });
+
+    it('각본을 지우면 확인을 거쳐 지우고 실시간으로 돌아온다', async () => {
+      const {host} = await renderViewer({
+        scene: scene([binding()]),
+        writable: true,
+        scenarios: [SCENARIO],
+      });
+
+      await userEvent.click(screen.getByRole('button', {name: 'simulation.enter'}));
+      await userEvent.click(screen.getByRole('button', {name: 'scenario.delete'}));
+      const dialog = await screen.findByRole('dialog', {name: 'scenario.deleteTitle'});
+      expect(host.state.scenarios).toHaveLength(1);
+      await userEvent.click(
+        within(dialog).getByRole('button', {name: 'common.delete'})
+      );
+
+      await waitFor(() => expect(host.state.scenarios).toHaveLength(0));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', {name: 'scenario.delete'})).toBeNull()
+      );
+      expect(screen.getByText('viewer.modes.live')).toBeInTheDocument();
+    });
+
+    // 캔버스에 선택 강조를 넘기지 않는다. 고른 노드는 옆 칸의 읽기로만 보인다.
+    it('상태 덮개나 캔버스에서 노드를 고르면 옆 칸에 그 노드의 읽기를 보이고, 닫기로 걷는다', async () => {
+      await renderViewer({scene: scene([binding()]), values: {'n1.temp': now(95)}});
+      expect(screen.queryByRole('region', {name: 'Oven'})).toBeNull();
+
+      await userEvent.click(screen.getByRole('button', {name: /Oven/}));
+
+      const panel = screen.getByRole('region', {name: 'Oven'});
+      expect(within(panel).getByText('temp')).toBeInTheDocument();
+      expect(within(panel).getByText('95')).toBeInTheDocument();
+      expect(canvas.props?.selectedIds).toBeUndefined();
+
+      await userEvent.click(within(panel).getByRole('button', {name: 'viewer.close'}));
+      expect(screen.queryByRole('region', {name: 'Oven'})).toBeNull();
+
+      act(() => canvas.props?.onSelect?.('n1', false));
+      expect(screen.getByRole('region', {name: 'Oven'})).toBeInTheDocument();
+      act(() => canvas.props?.onSelect?.(null, false));
+      expect(screen.queryByRole('region', {name: 'Oven'})).toBeNull();
+    });
+
+    it('알림 띠의 닫기 단추가 띠를 걷는다', async () => {
+      const base = createFakeHost();
+      await renderViewer(
+        {scene: scene([binding()]), writable: true},
+        {
+          recordings: {
+            ...base.recordings!,
+            useCreateRecording: () => ({
+              mutate: () => {},
+              mutateAsync: () => Promise.reject(new Error('recording limit reached')),
+              isPending: false,
+            }),
+          },
+        }
+      );
+      await userEvent.click(screen.getByText('record.start'));
+      const alert = await screen.findByRole('alert');
+
+      await userEvent.click(within(alert).getByRole('button', {name: 'common.close'}));
+
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('값으로 노드의 상태 발광과 움직임을 계산해 캔버스에 넘긴다', async () => {
+      const node = (id: string, builderId: string) => ({
+        id,
+        name: id,
+        source: {kind: 'parametric', builderId, params: {}},
+      });
+      const channel = (
+        nodeId: string,
+        slot: string,
+        rules: Record<string, number>,
+        target: Record<string, unknown> = {initial: 0}
+      ) =>
+        ({
+          id: `${nodeId}-${slot}`,
+          nodeId,
+          slot,
+          kind: 'value',
+          key: `${nodeId}.${slot}`,
+          target,
+          rules,
+        }) as TwinBinding;
+      const gauge = {min: 0, max: 10};
+      await renderViewer({
+        scene: fakeScene({
+          document: {
+            version: 2,
+            units: 'meter',
+            nodes: [
+              node('belt-1', 'conveyor-belt'),
+              node('agv-1', 'agv-cart'),
+              node('agv-2', 'agv-cart'),
+              node('arm-1', 'cobot-arm'),
+              node('oven-1', 'machine-cabinet'),
+              node('fan-1', 'machine-cabinet'),
+              node('tank-1', 'machine-cabinet'),
+              node('idle-1', 'machine-cabinet'),
+            ],
+          } as never,
+          bindings: [
+            channel('belt-1', 'speed', {min: 0, max: 100, alarmAbove: 95}),
+            channel('agv-1', 'position', gauge),
+            channel('agv-2', 'position', gauge),
+            channel('arm-1', 'j1', {}),
+            channel('oven-1', 'temp', {warnAbove: 70}),
+            channel('oven-1', 'pressure', {alarmAbove: 90}),
+            channel('fan-1', 'temp', {warnAbove: 70}),
+            channel(
+              'tank-1',
+              'level',
+              {alarmAbove: 90},
+              {initial: 95, staleAfterSec: 5}
+            ),
+          ],
+        }),
+        values: {
+          'belt-1.speed': now(50),
+          'agv-1.position': now(0.25),
+          'agv-2.position': now(0),
+          'arm-1.j1': now(45.3),
+          'oven-1.temp': now(80),
+          'oven-1.pressure': now(95),
+          'fan-1.temp': now(80),
+          'tank-1.level': now(95, null),
+        },
+      });
+
+      // 끊긴 채널은 마지막 값(알람)이 아니라 모름(발광 없음)이다.
+      await waitFor(() => expect(canvas.props?.statusEmissive?.['tank-1']).toBe(0));
+      expect(canvas.props?.statusEmissive).toEqual({
+        'belt-1': 0x16a34a,
+        'agv-1': 0,
+        'agv-2': 0,
+        'arm-1': 0,
+        'oven-1': 0xef4444,
+        'fan-1': 0xf59e0b,
+        'tank-1': 0,
+      });
+      expect(canvas.props?.animation).toEqual({
+        'belt-1': {flow: 1},
+        'agv-1': {flow: 0, travel: 2.5},
+        // 값이 0 이어도 travel 을 물린 노드는 기록이 있다(순찰과 갈린다).
+        'agv-2': {flow: 0, travel: 0},
+        'arm-1': {params: {j1: 45.5}, flow: 0},
+      });
+    });
+
+    it('되감기의 재생 · 반복 · 배속 단추가 재생 상태를 바꾼다', async () => {
+      replay.durationMs = 60_000;
+      await renderViewer({scene: scene([binding()]), recordings: [RECORDING]});
+
+      await userEvent.click(screen.getByText('replay.enter'));
+      expect(await screen.findByText('0:00 / 1:00')).toBeInTheDocument();
+      expect(screen.getByRole('button', {name: 'replay.loop'})).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      );
+
+      await userEvent.click(screen.getByRole('button', {name: 'replay.loop'}));
+      expect(screen.getByRole('button', {name: 'replay.loop'})).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+
+      await userEvent.click(screen.getByRole('combobox', {name: 'replay.speed'}));
+      await userEvent.click(await screen.findByRole('option', {name: '2×'}));
+      expect(screen.getByRole('combobox', {name: 'replay.speed'})).toHaveTextContent(
+        '2×'
+      );
+
+      // 재생 중의 프레임은 굴리지 않는다(위치는 0 에 머문다).
+      vi.stubGlobal(
+        'requestAnimationFrame',
+        vi.fn(() => 1)
+      );
+      vi.stubGlobal('cancelAnimationFrame', vi.fn());
+      await userEvent.click(screen.getByRole('button', {name: 'replay.play'}));
+      expect(screen.getByRole('button', {name: 'replay.pause'})).toBeInTheDocument();
+      expect(requestAnimationFrame).toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', {name: 'replay.pause'}));
+      expect(screen.getByRole('button', {name: 'replay.play'})).toBeInTheDocument();
+    });
   });
 });
