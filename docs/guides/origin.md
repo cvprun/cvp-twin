@@ -11,29 +11,33 @@
 
 ## 경로 대응
 
-| twin.cvp.run                                            | 이 저장소                                       |
-| ------------------------------------------------------- | ----------------------------------------------- |
-| `src/shared/types/twin.ts` · `users.ts`                 | `src/types/`                                    |
-| `src/shared/schemas/twin.ts` · `common.ts`              | `src/schemas/`                                  |
-| `src/shared/twin-noise.ts`                              | `src/lib/twin-noise.ts`                         |
-| `src/react-app/lib/…`                                   | `src/lib/…`                                     |
-| `src/react-app/lib/utils.ts`(`cn`)                      | `src/ui/cn.ts`                                  |
-| `src/react-app/components/ui/…`                         | `src/ui/…`                                      |
-| `src/react-app/components/feedback/…`                   | `src/ui/…`                                      |
-| `src/react-app/components/inputs/…`                     | `src/ui/…`                                      |
-| `src/react-app/components/storage/DeleteFileDialog.tsx` | `src/ui/DeleteFileDialog.tsx`                   |
-| `src/react-app/components/skeletons/…`                  | `src/ui/…`                                      |
-| `src/react-app/constants/twin.ts`                       | `src/constants/twin.ts`                         |
-| `src/react-app/components/vision/…`                     | `src/components/…`                              |
-| `src/react-app/components/twin/…`                       | `src/components/…`                              |
-| `src/react-app/stores/…`                                | `src/store/…`                                   |
-| `src/react-app/hooks/…`                                 | `src/hooks/…`                                   |
-| `src/react-app/i18n/locales/*/twin.json`                | `src/i18n/locales/*.json`                       |
-| `pages/(app)/proj/twin/[sceneId]/index.tsx`             | `src/TwinViewer.tsx`                            |
-| `pages/(app)/proj/twin/[sceneId]/_*.tsx`                | `src/components/viewer/*.tsx`(앞의 `_` 를 뗐다) |
-| `pages/(app)/proj/twin/[sceneId]/edit/index.tsx`        | `src/TwinSceneEditor.tsx`                       |
-| `pages/(app)/proj/twin/[sceneId]/edit/_*.tsx`           | `src/components/editor/*.tsx`                   |
-| `pages/(app)/proj/twin/_*.tsx`(에셋 · 모델 · 도면)      | `src/components/editor/*.tsx`                   |
+| twin.cvp.run                                                                                                  | 이 저장소                                       |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `src/shared/types/twin.ts` · `users.ts`                                                                       | `src/types/`                                    |
+| `src/shared/schemas/twin.ts` · `common.ts`                                                                    | `src/schemas/`                                  |
+| `src/shared/twin-noise.ts`                                                                                    | `src/lib/twin-noise.ts`                         |
+| `src/react-app/lib/…`                                                                                         | `src/lib/…`                                     |
+| `src/react-app/lib/utils.ts`(`cn`)                                                                            | `src/ui/cn.ts`                                  |
+| `src/react-app/components/ui/…`                                                                               | `src/ui/…`                                      |
+| `src/react-app/components/feedback/…`                                                                         | `src/ui/…`                                      |
+| `src/react-app/components/inputs/…`                                                                           | `src/ui/…`                                      |
+| `src/react-app/components/storage/DeleteFileDialog.tsx`                                                       | `src/ui/DeleteFileDialog.tsx`                   |
+| `src/react-app/components/skeletons/…`                                                                        | `src/ui/…`                                      |
+| `src/react-app/constants/twin.ts`                                                                             | `src/constants/twin.ts`                         |
+| `src/react-app/components/vision/ThreeCanvas.tsx`                                                             | `src/canvas/ThreeCanvas.tsx`                    |
+| `src/react-app/components/twin/TwinCanvas.tsx` · `TwinViewMenu.tsx`                                           | `src/canvas/`                                   |
+| `src/react-app/components/twin/TwinStatusOverlay.tsx` · `TwinEnterSiteMenu.tsx` · `TwinImmersiveOverlay.tsx`  | `src/viewer/components/`                        |
+| `src/react-app/stores/twin-editor.ts`                                                                         | `src/editor/state/store.ts`                     |
+| `src/react-app/hooks/useTwinViewHotkeys.ts` · `useTwinScreenMedia.ts`                                         | `src/canvas/`                                   |
+| `src/react-app/hooks/useTwinEditorHotkeys.ts` · `useWallDrawing.ts`                                           | `src/editor/hooks/`                             |
+| `src/react-app/hooks/useTwinLiveData.ts` · `useTwinReplay.ts` · `useTwinRecorder.ts` · `useTwinSimulation.ts` | `src/viewer/hooks/`                             |
+| `src/react-app/hooks/useResizableSidebar.ts`                                                                  | `src/ui/useResizableSidebar.ts`                 |
+| `src/react-app/i18n/locales/*/twin.json`                                                                      | `src/i18n/locales/*.json`                       |
+| `pages/(app)/proj/twin/[sceneId]/index.tsx`                                                                   | `src/viewer/TwinViewer.tsx`                     |
+| `pages/(app)/proj/twin/[sceneId]/_*.tsx`                                                                      | `src/viewer/components/*.tsx`(앞의 `_` 를 뗐다) |
+| `pages/(app)/proj/twin/[sceneId]/edit/index.tsx`                                                              | `src/editor/TwinSceneEditor.tsx`                |
+| `pages/(app)/proj/twin/[sceneId]/edit/_*.tsx`                                                                 | `src/editor/components/*.tsx`                   |
+| `pages/(app)/proj/twin/_*.tsx`(에셋 · 모델 · 도면)                                                            | `src/editor/components/*.tsx`                   |
 
 가져오기는 모두 `@/…` 로 바꿨다(`@shared/…` · 상대 경로 포함).
 

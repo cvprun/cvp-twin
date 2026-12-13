@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 1 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 2 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -402,18 +402,30 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 §4.1 의 자리로 `git mv` 만 한다. 코드의 뜻은 바꾸지 않는다(D11).
 
-- [ ] `src/components/TwinCanvas.tsx` · `ThreeCanvas.tsx` · `TwinViewMenu.tsx` → `src/canvas/`. `hooks/useTwinViewHotkeys.ts` · `hooks/useTwinScreenMedia.ts` → `src/canvas/`
-- [ ] `src/components/SceneHeader.tsx` → `src/scene/`
-- [ ] `src/components/editor/*` → `src/editor/components/`. `hooks/useTwinEditorHotkeys.ts` · `hooks/useWallDrawing.ts` → `src/editor/hooks/`. `store/twin-editor.ts` → `src/editor/state/store.ts`
-- [ ] `src/components/viewer/*` · `TwinStatusOverlay.tsx` · `TwinEnterSiteMenu.tsx` · `TwinImmersiveOverlay.tsx` → `src/viewer/components/`. `hooks/useTwinLiveData.ts` · `useTwinReplay.ts` · `useTwinRecorder.ts` · `useTwinSimulation.ts` → `src/viewer/hooks/`
-- [ ] `src/TwinSceneEditor.tsx` → `src/editor/`, `src/TwinViewer.tsx` → `src/viewer/`. 시험 · 스토리도 함께 옮긴다
-- [ ] `hooks/useResizableSidebar.ts` → `src/ui/`
-- [ ] 모든 `@/…` import 와 `vi.mock('…')` 경로를 고친다. **대역 경로가 틀리면 `vi.mock` 이 조용히 무시되고 실제 WebGL 캔버스가 그려진다.** 두 화면 시험에 "캔버스 대역이 쓰였다(`canvas.props` 가 `null` 이 아님)" 단언이 있는지 확인하고, 없으면 준비 함수에 더한다
-- [ ] 스토리 `title` 이 경로를 따르면 새 자리에 맞게 고친다
-- [ ] `src/index.ts` 의 경로만 고친다(내보내는 이름은 그대로)
-- [ ] `docs/guides/origin.md` 의 "경로 대응" 표를 새 자리로 고친다
-- [ ] 동결 diff(Phase 1-4)에 경로 줄만 있음을 확인한다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/components/TwinCanvas.tsx` · `ThreeCanvas.tsx` · `TwinViewMenu.tsx` → `src/canvas/`. `hooks/useTwinViewHotkeys.ts` · `hooks/useTwinScreenMedia.ts` → `src/canvas/`
+- [x] `src/components/SceneHeader.tsx` → `src/scene/`
+- [x] `src/components/editor/*` → `src/editor/components/`. `hooks/useTwinEditorHotkeys.ts` · `hooks/useWallDrawing.ts` → `src/editor/hooks/`. `store/twin-editor.ts` → `src/editor/state/store.ts`
+- [x] `src/components/viewer/*` · `TwinStatusOverlay.tsx` · `TwinEnterSiteMenu.tsx` · `TwinImmersiveOverlay.tsx` → `src/viewer/components/`. `hooks/useTwinLiveData.ts` · `useTwinReplay.ts` · `useTwinRecorder.ts` · `useTwinSimulation.ts` → `src/viewer/hooks/`
+- [x] `src/TwinSceneEditor.tsx` → `src/editor/`, `src/TwinViewer.tsx` → `src/viewer/`. 시험 · 스토리도 함께 옮긴다
+- [x] `hooks/useResizableSidebar.ts` → `src/ui/`
+- [x] 모든 `@/…` import 와 `vi.mock('…')` 경로를 고친다. **대역 경로가 틀리면 `vi.mock` 이 조용히 무시되고 실제 WebGL 캔버스가 그려진다.** 두 화면 시험에 "캔버스 대역이 쓰였다(`canvas.props` 가 `null` 이 아님)" 단언이 있는지 확인하고, 없으면 준비 함수에 더한다
+- [x] 스토리 `title` 이 경로를 따르면 새 자리에 맞게 고친다
+- [x] `src/index.ts` 의 경로만 고친다(내보내는 이름은 그대로)
+- [x] `docs/guides/origin.md` 의 "경로 대응" 표를 새 자리로 고친다
+- [x] 동결 diff(Phase 1-4)에 경로 줄만 있음을 확인한다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 옮긴 파일은 81 개다(시험 · 스토리 포함). 모두 `git mv` 로 옮겨 `git diff -M` 이 이름 바뀜으로 잡는다. 내용이 바뀐 줄은 `@/…` import · `vi.mock` 경로 · 스토리 `title` · `src/index.ts` 의 경로뿐이다. 내보내는 이름은 그대로다
+- 플랜에 없는 파일은 없었다. `src/components/` · `src/hooks/` · `src/store/` 의 파일이 모두 목록에 있었고, 함께 옮긴 것은 각 파일의 시험 · 스토리(`useResizableSidebar.test.ts` → `src/ui/` 등)다. 세 폴더는 비워서 지웠다
+- 스토리 `title` 은 원본 앱의 경로(`components/twin/…` · `components/twin/editor/…` · `components/twin/viewer/…` · `vision/ThreeCanvas`)를 따랐으므로 새 자리(`canvas/TwinCanvas` · `editor/components/SceneTree` · `viewer/components/ValuesPanel` · `editor/TwinSceneEditor` · `viewer/TwinViewer` 등)로 고쳤다. 스토리 id 를 가리키는 곳은 저장소에 없다. `src/ui/` 의 스토리는 옮기지 않았으므로 그대로 둔다
+- `src/lib/twin/immersive-rig.ts` 가 `@/editor/hooks/useTwinEditorHotkeys` 의 `shouldIgnoreHotkey` 를 가져온다(전에는 `@/hooks/…`). `lib` 이 `editor` 에 기대는 방향이라 Phase 3 의 층 규칙에 걸린다. 이 Phase 에서는 경로만 고쳤다
+- `src/lib/**` 주석의 `components/vision/…` · `components/feedback/…` 은 원본 앱의 경로를 가리키므로 그대로 둔다. `src/boundary.test.ts` 의 `@/hooks/e` 같은 문자열은 경계 검사의 가짜 소스라 그대로 둔다
+- 캔버스 대역 확인: 편집기 시험은 준비 함수가 `canvas.props?.nodes` 의 길이를 기다리고(대역이 쓰이지 않으면 시간 초과), 뷰어 시험은 준비 함수에 `expect(canvas.props).not.toBeNull()` 이 이미 있다. 단언을 더하지 않았다
+- 동결 diff: `git diff -M 0770526 -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 는 두 화면 시험의 이름 바뀜과 파일마다 3 줄(화면 import · `TwinCanvas` 타입 import · `vi.mock('@/canvas/TwinCanvas')`)뿐이다. `e2e-tests/` 는 바뀌지 않았다
+- `./check-all.sh` 전체 통과(52 초). format 3 초 · lint 6 초 · build 5 초 · pack 8 초 · storybook 4 초 · test 15 초 · e2e 11 초(17 시험). 시험 수는 그대로 139 파일 · 2,494 시험이고 콘솔 블록 · 미처리 오류 0
+- `docs/guides/origin.md` 의 "경로 대응" 표는 원본의 `components/vision` · `components/twin` · `stores` · `hooks` 를 한 줄씩 대던 것을 파일별로 갈라 새 자리를 적었다
 
 ### Phase 3. 경계 장치와 공용 기초
 

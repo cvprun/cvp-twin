@@ -13,7 +13,7 @@
  * 그래서 스텁만으로 테스트된다.
  */
 
-import {shouldIgnoreHotkey} from '@/hooks/useTwinEditorHotkeys';
+import {shouldIgnoreHotkey} from '@/editor/hooks/useTwinEditorHotkeys';
 import {
   applyLook,
   IDLE_KEYS,

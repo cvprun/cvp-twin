@@ -9,11 +9,14 @@ export {
   type TwinNodeAnimation,
   type TwinViewApi,
   type TwinXrSession,
-} from '@/components/TwinCanvas';
+} from '@/canvas/TwinCanvas';
 
 // 화면.
-export {default as TwinViewer, type TwinViewerProps} from '@/TwinViewer';
-export {default as TwinSceneEditor, type TwinSceneEditorProps} from '@/TwinSceneEditor';
+export {default as TwinViewer, type TwinViewerProps} from '@/viewer/TwinViewer';
+export {
+  default as TwinSceneEditor,
+  type TwinSceneEditorProps,
+} from '@/editor/TwinSceneEditor';
 
 // host 포트(docs/guides/host-port.md).
 export {
@@ -60,8 +63,8 @@ export {
 export {type TwinHostFeatures} from '@/host/hooks';
 
 // 편집기 상태와 순수 훅.
-export {useTwinEditorStore} from '@/store/twin-editor';
-export {useTwinSimulation} from '@/hooks/useTwinSimulation';
+export {useTwinEditorStore} from '@/editor/state/store';
+export {useTwinSimulation} from '@/viewer/hooks/useTwinSimulation';
 
 // 문구 묶음(host 가 i18next 에 등록한다).
 export {twinI18n} from '@/i18n/resources';
