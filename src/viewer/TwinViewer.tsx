@@ -37,6 +37,7 @@ import {
   useCreateScenario,
   useDeleteRecording,
   useDeleteScenario,
+  useFormatDateTime,
   useHostFeatures,
   useHostFunctions,
   useModelContentUrl,
@@ -128,6 +129,8 @@ export default function TwinViewer({
   const {t} = useTranslation(twinNs);
   const features = useHostFeatures();
   const {assetModelUrl, errorText} = useHostFunctions();
+  // 값 패널 · 상태 덮개는 시각 형식을 prop 으로 받는다(D8).
+  const {formatTime, toISOString} = useFormatDateTime();
   const modelContentUrl = useModelContentUrl();
 
   // 기록 · 각본 · 값 쓰기 · 편집은 쓸 수 있을 때만이다. 쓸 수 없으면 값 패널을 보기만 한다.
@@ -797,6 +800,8 @@ export default function TwinViewer({
             updatedAt={recordingId || scenarioId ? null : provider.updatedAt}
             issues={provider.issues}
             onFocusNode={setFocusedNodeId}
+            formatTime={formatTime}
+            toISOString={toISOString}
           />
         </div>
 
@@ -813,6 +818,8 @@ export default function TwinViewer({
                 pending={writer.pending}
                 error={writeProblem}
                 onFocusNode={setFocusedNodeId}
+                formatTime={formatTime}
+                toISOString={toISOString}
               />
             )}
             {focusedNode && (

@@ -40,7 +40,8 @@ import ModelImportDialog from '@/editor/components/ModelImportDialog';
 import NodeDetails, {type NodeDetailsTab} from '@/editor/components/NodeDetails';
 import NodeInspector from '@/editor/components/NodeInspector';
 import SceneTree, {type NodeBindingSummary} from '@/editor/components/SceneTree';
-import {useResizableSidebar} from '@/ui/useResizableSidebar';
+import {usePersistentState} from '@/ui/usePersistentState';
+import {parseSidebarWidth, useResizableSidebar} from '@/ui/useResizableSidebar';
 import {useTwinEditorHotkeys} from '@/editor/hooks/useTwinEditorHotkeys';
 import {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
 import {useTwinViewHotkeys} from '@/canvas/useTwinViewHotkeys';
@@ -125,6 +126,12 @@ const SIDEBAR_MIN_WIDTH = 220;
 const SIDEBAR_MAX_WIDTH = 640;
 const SIDEBAR_DEFAULT_WIDTH = 288;
 const SIDEBAR_WIDTH_STORAGE_KEY = 'cvp.twin.sidebarWidth';
+/** 저장된 폭은 숫자 글이다(`'388'`). 범위를 벗어난 옛 값은 버리고 기본 폭으로 시작한다. */
+const SIDEBAR_WIDTH_STORAGE = {
+  parse: (raw: string) =>
+    parseSidebarWidth(raw, {min: SIDEBAR_MIN_WIDTH, max: SIDEBAR_MAX_WIDTH}),
+  serialize: String,
+};
 
 const TRANSFORM_MODES: {mode: TransformMode; icon: typeof Move3d; labelKey: string}[] =
   [
@@ -284,11 +291,17 @@ export default function TwinSceneEditor({
   const [bindingsDirty, setBindingsDirty] = useState(false);
 
   // --- 오른쪽 사이드바: 오브젝트 행 아래에 속성·데이터 연결을 접었다 펼친다 ---
+  // 저장은 손을 뗄 때 한 번 한다(`onWidthCommit`). 끄는 동안의 폭은 사이드바 훅이 든다.
+  const [storedSidebarWidth, storeSidebarWidth] = usePersistentState(
+    SIDEBAR_WIDTH_STORAGE_KEY,
+    SIDEBAR_DEFAULT_WIDTH,
+    SIDEBAR_WIDTH_STORAGE
+  );
   const sidebar = useResizableSidebar({
-    storageKey: SIDEBAR_WIDTH_STORAGE_KEY,
+    defaultWidth: storedSidebarWidth,
+    onWidthCommit: storeSidebarWidth,
     min: SIDEBAR_MIN_WIDTH,
     max: SIDEBAR_MAX_WIDTH,
-    defaultWidth: SIDEBAR_DEFAULT_WIDTH,
   });
   const [unfoldedIds, setUnfoldedIds] = useState<string[]>([]);
   // 펼친 행이 여는 서브탭. 행마다 두지 않는다 — 여러 오브젝트를 차례로 데이터에

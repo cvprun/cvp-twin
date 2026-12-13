@@ -79,8 +79,8 @@
 - **서버 훅 → host 포트**(`docs/guides/host-port.md`): 라이브러리의 훅은 `projectId` 를 받지 않고 포트를 읽는다.
   `useTwinLiveData(sceneId, bindings)`(값은 `useValues`) · `useTwinScreenMedia(bindings)`(주소는
   `screenImages.imageUrl`) · `useTwinRecorder(values)`(조각 올리기 · 닫기는 `recordings.putSegment` · `finalize`) ·
-  `useTwinReplay(recording)`(조각 읽기는 `recordings.getSegment`). `TwinStatusOverlay` 의 시각 표시는 포트의
-  `useFormatDateTime` 이다
+  `useTwinReplay(recording)`(조각 읽기는 `recordings.getSegment`). `TwinStatusOverlay` · `ValuesPanel` 의 시각 표시는
+  포트의 `useFormatDateTime` 이다. `TwinViewer` 가 읽어 `formatTime` · `toISOString` prop 으로 넘긴다
 - **값을 가른 자리**: `useTwinValues` · `useWriteTwinValues`(서버 호출 · 캐시 · 폴링 · 쓰기 묶기 · 낙관적 갱신)는
   host 의 것이라 옮기지 않았다. 포트의 `useValues` · `useWriteValues` 가 그 꼴(`offsetMs` 를 실은 스냅숏 ·
   `TwinValuesWriter`)을 그대로 받는다. 스냅숏 계산(`lib/twin/values.ts`)과 `useTwinLiveData` 는 라이브러리에 있다

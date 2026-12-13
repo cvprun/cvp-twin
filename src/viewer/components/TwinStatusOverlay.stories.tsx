@@ -1,7 +1,7 @@
 import TwinStatusOverlay, {
   type TwinNodeReading,
 } from '@/viewer/components/TwinStatusOverlay';
-import {withHost} from '@/host/story';
+import type {DateTimeValue} from '@/lib/datetime';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 
@@ -10,6 +10,11 @@ const READINGS: TwinNodeReading[] = [
   {nodeId: 'tank', nodeName: 'Tank A', slot: 'level', status: 'ok', label: '64 %'},
   {nodeId: 'valve', nodeName: 'Valve 3', slot: 'open', status: 'alarm', label: '0'},
 ];
+
+/** 갱신 시각의 표시는 host 의 설정(시간대 · 형식)이다. 스토리는 UTC 의 시 · 분 · 초로 적는다. */
+function formatTime(value: DateTimeValue): string {
+  return new Date(value).toISOString().slice(11, 19);
+}
 
 const meta = {
   title: 'viewer/components/TwinStatusOverlay',
@@ -20,10 +25,8 @@ const meta = {
         <Story />
       </div>
     ),
-    // 갱신 시각의 표시는 host 의 `useFormatDateTime` 이다.
-    withHost(),
   ],
-  args: {mode: 'live', readings: READINGS, onFocusNode: () => {}},
+  args: {mode: 'live', readings: READINGS, onFocusNode: () => {}, formatTime},
 } satisfies Meta<typeof TwinStatusOverlay>;
 
 export default meta;

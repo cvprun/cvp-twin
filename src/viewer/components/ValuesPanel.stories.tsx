@@ -4,7 +4,7 @@ import ValuesPanel, {
   type ValueEntry,
   type ValuesPanelProps,
 } from '@/viewer/components/ValuesPanel';
-import {withHost} from '@/host/story';
+import type {DateTimeValue} from '@/lib/datetime';
 import type {TwinValueReading} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
@@ -66,6 +66,11 @@ type PanelProps = Pick<
   'entries' | 'readOnly' | 'staleKeys' | 'pending' | 'error'
 >;
 
+/** 받은 시각의 표시는 host 의 설정(시간대 · 형식)이다. 스토리는 UTC 의 시 · 분 · 초로 적는다. */
+function formatTime(value: DateTimeValue): string {
+  return new Date(value).toISOString().slice(11, 19);
+}
+
 /** 뷰어처럼 서버 값을 들고 있는 틀. 바꾼 값은 곧바로 받은 값이 된다. */
 function Panel(props: PanelProps) {
   const [channels, setChannels] = useState(RECEIVED);
@@ -75,6 +80,7 @@ function Panel(props: PanelProps) {
         entries={ENTRIES}
         {...props}
         channels={channels}
+        formatTime={formatTime}
         onChange={(channel, value) =>
           setChannels(current => ({...current, [channel]: {value, at: AT}}))
         }
@@ -87,8 +93,6 @@ function Panel(props: PanelProps) {
 const meta = {
   title: 'viewer/components/ValuesPanel',
   component: Panel,
-  // 받은 시각의 표시는 host 의 `useFormatDateTime` 이다.
-  decorators: [withHost()],
 } satisfies Meta<typeof Panel>;
 
 export default meta;

@@ -63,7 +63,7 @@ import type {
   TwinPanelLabels,
   TwinPanelReading,
 } from '@/lib/twin/xr-panel';
-import {TWIN_SNAP_STEPS} from '@/editor/state/store';
+import {TWIN_SNAP_STEPS} from '@/constants/snap';
 
 import type * as TThree from 'three';
 import type {TransformControls} from 'three/addons/controls/TransformControls.js';

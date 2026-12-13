@@ -1,7 +1,7 @@
 import {AlertTriangle, CircleAlert, Radio, Unplug} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
-import {useFormatDateTime} from '@/host/hooks';
+import {type DateTimeValue, isoDateTime} from '@/lib/datetime';
 import {STATUS_COLORS, type TwinStatus} from '@/lib/twin/binding';
 import type {TwinProviderMode, TwinProviderStatus} from '@/lib/twin/provider';
 import {twinNs} from '@/i18n/useTwinI18n';
@@ -24,6 +24,10 @@ export interface TwinStatusOverlayProps {
   updatedAt?: number | null;
   issues?: readonly string[];
   onFocusNode?: (nodeId: string) => void;
+  /** 갱신 시각을 사용자의 시간대 · 형식으로 적는다(host 의 `useFormatDateTime().formatTime`, D8). */
+  formatTime: (value: DateTimeValue) => string;
+  /** `<time>` 의 `dateTime` · `title` 에 넣을 ISO 문자열. 없으면 `isoDateTime`. */
+  toISOString?: (value: DateTimeValue) => string;
   className?: string;
 }
 
@@ -41,10 +45,11 @@ export default function TwinStatusOverlay({
   updatedAt = null,
   issues = [],
   onFocusNode,
+  formatTime,
+  toISOString = isoDateTime,
   className,
 }: TwinStatusOverlayProps) {
   const {t} = useTranslation(twinNs);
-  const {formatTime, toISOString} = useFormatDateTime();
 
   const stale = readings.filter(reading => reading.stale);
   const alarms = readings.filter(reading => reading.status === 'alarm');

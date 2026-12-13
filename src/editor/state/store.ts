@@ -66,17 +66,6 @@ export interface TwinEditorState {
   clear: () => void;
 }
 
-const SNAP_TRANSLATE = 0.25;
-const SNAP_ROTATE_DEG = 15;
-const SNAP_SCALE = 0.1;
-
-/** 스냅 단위. 회전 15° 는 설비가 라인에 직각·45° 로 붙는 현장 관습에서 왔다. */
-export const TWIN_SNAP_STEPS = {
-  translate: SNAP_TRANSLATE,
-  rotateDeg: SNAP_ROTATE_DEG,
-  scale: SNAP_SCALE,
-} as const;
-
 function applyTransform(node: TwinNode, t: NodeTransform): TwinNode {
   return {...node, position: t.position, rotation: t.rotation, scale: t.scale};
 }

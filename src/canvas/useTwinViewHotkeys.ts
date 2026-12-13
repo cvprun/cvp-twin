@@ -2,7 +2,7 @@ import {useEffect, useRef} from 'react';
 
 import type {PresetAxis} from '@/lib/twin/view-presets';
 
-import {shouldIgnoreHotkey} from '@/editor/hooks/useTwinEditorHotkeys';
+import {shouldIgnoreHotkey} from '@/lib/hotkeys';
 
 export interface TwinViewHotkeyHandlers {
   preset: (view: PresetAxis, opposite: boolean) => void;

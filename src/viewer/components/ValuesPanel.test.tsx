@@ -2,18 +2,13 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DateTimeValue} from '@/lib/datetime';
 import ValuesPanel, {type ValueEntry} from '@/viewer/components/ValuesPanel';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, params?: Record<string, unknown>) =>
       params ? `${key}:${JSON.stringify(params)}` : key,
-  }),
-}));
-vi.mock('@/host/hooks', () => ({
-  useFormatDateTime: () => ({
-    formatTime: (value: string) => `time:${value}`,
-    toISOString: (value: string) => value,
   }),
 }));
 
@@ -54,9 +49,12 @@ const ENTRIES: ValueEntry[] = [
 
 const AT = '2026-12-04T09:00:00.000Z';
 
+/** 시각 형식은 host 의 설정이다(D8). 시험은 받은 값을 그대로 적는다. */
+const formatTime = (value: DateTimeValue) => `time:${String(value)}`;
+
 describe('ValuesPanel', () => {
   it('입력 형태대로 조작 칸을 그리고, 채널 키와 처음 값 표시를 단다', () => {
-    render(<ValuesPanel entries={ENTRIES} />);
+    render(<ValuesPanel formatTime={formatTime} entries={ENTRIES} />);
 
     expect(screen.getByRole('switch', {name: '경광등 · state'})).toBeChecked();
     // 최소 · 최대가 다 있으면 끌기, 아니면 숫자 칸이다.
@@ -75,6 +73,7 @@ describe('ValuesPanel', () => {
   it('서버 값이 있으면 처음 값 대신 그것과 받은 시각을 보인다', () => {
     render(
       <ValuesPanel
+        formatTime={formatTime}
         entries={ENTRIES}
         channels={{'lamp.state': {value: false, at: AT}}}
       />
@@ -86,9 +85,29 @@ describe('ValuesPanel', () => {
     expect(time).toHaveTextContent(`values.updated:{"time":"time:${AT}"}`);
   });
 
+  it('받은 시각의 title 은 toISOString 으로 적고, 없으면 ISO 문자열이다', () => {
+    const channels = {'lamp.state': {value: false, at: AT}};
+    const {rerender} = render(
+      <ValuesPanel formatTime={formatTime} entries={ENTRIES} channels={channels} />
+    );
+    expect(screen.getByRole('time')).toHaveAttribute('title', AT);
+
+    rerender(
+      <ValuesPanel
+        formatTime={formatTime}
+        toISOString={value => `iso:${String(value)}`}
+        entries={ENTRIES}
+        channels={channels}
+      />
+    );
+    expect(screen.getByRole('time')).toHaveAttribute('title', `iso:${AT}`);
+  });
+
   it('조작하면 채널 키와 새 값을 올린다', async () => {
     const onChange = vi.fn();
-    render(<ValuesPanel entries={ENTRIES} onChange={onChange} />);
+    render(
+      <ValuesPanel formatTime={formatTime} entries={ENTRIES} onChange={onChange} />
+    );
 
     await userEvent.click(screen.getByRole('switch', {name: '경광등 · state'}));
     fireEvent.change(screen.getByRole('spinbutton', {name: '프레스 · count'}), {
@@ -101,11 +120,14 @@ describe('ValuesPanel', () => {
 
   it('받은 값이 없으면 처음 값으로 단추가 꺼져 있고, 있으면 켜진다', async () => {
     const onReset = vi.fn();
-    const {rerender} = render(<ValuesPanel entries={ENTRIES} onReset={onReset} />);
+    const {rerender} = render(
+      <ValuesPanel formatTime={formatTime} entries={ENTRIES} onReset={onReset} />
+    );
     expect(screen.getByRole('button', {name: 'values.reset'})).toBeDisabled();
 
     rerender(
       <ValuesPanel
+        formatTime={formatTime}
         entries={ENTRIES}
         channels={{'tank.level': {value: 50, at: AT}}}
         onReset={onReset}
@@ -119,6 +141,7 @@ describe('ValuesPanel', () => {
   it('읽기 전용이면 조작 칸이 꺼지고 까닭을 보이며 되돌리기가 없다', () => {
     render(
       <ValuesPanel
+        formatTime={formatTime}
         entries={ENTRIES}
         channels={{'tank.level': {value: 50, at: AT}}}
         readOnly
@@ -133,13 +156,26 @@ describe('ValuesPanel', () => {
   });
 
   it('끊긴 채널에 표지를 단다', () => {
-    render(<ValuesPanel entries={ENTRIES} staleKeys={new Set(['tank::level'])} />);
+    render(
+      <ValuesPanel
+        formatTime={formatTime}
+        entries={ENTRIES}
+        staleKeys={new Set(['tank::level'])}
+      />
+    );
 
     expect(screen.getAllByText('values.stale')).toHaveLength(1);
   });
 
   it('쓰는 중 표시와 실패 까닭을 보인다', () => {
-    render(<ValuesPanel entries={ENTRIES} pending error="쓰지 못했다" />);
+    render(
+      <ValuesPanel
+        formatTime={formatTime}
+        entries={ENTRIES}
+        pending
+        error="쓰지 못했다"
+      />
+    );
 
     expect(screen.getByLabelText('values.saving')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('쓰지 못했다');
@@ -147,7 +183,13 @@ describe('ValuesPanel', () => {
 
   it('노드 이름을 누르면 그 노드를 연다', async () => {
     const onFocusNode = vi.fn();
-    render(<ValuesPanel entries={ENTRIES} onFocusNode={onFocusNode} />);
+    render(
+      <ValuesPanel
+        formatTime={formatTime}
+        entries={ENTRIES}
+        onFocusNode={onFocusNode}
+      />
+    );
 
     await userEvent.click(screen.getByRole('button', {name: '탱크'}));
 
@@ -155,7 +197,7 @@ describe('ValuesPanel', () => {
   });
 
   it('값 바인딩이 없으면 안내만 보인다', () => {
-    render(<ValuesPanel />);
+    render(<ValuesPanel formatTime={formatTime} />);
 
     expect(screen.getByText('values.empty')).toBeInTheDocument();
   });

@@ -1,5 +1,6 @@
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {dirname, join, relative} from 'node:path';
+import {pathToFileURL} from 'node:url';
 
 import {describe, expect, it} from 'vitest';
 
@@ -10,6 +11,9 @@ import {describe, expect, it} from 'vitest';
  *
  * `@cvprun/twin/core`(src/core.ts)에서 닿는 모듈은 React · three · DOM 전역을 쓰지 않는다. Worker · CLI 가 그대로
  * 가져오기 때문이다(docs/guides/api.md).
+ *
+ * 라이브러리 안의 층(docs/plans/controlled-components-roadmap.md §4.2)도 같은 방법으로 본다. 아직 어기는 파일은
+ * `scripts/boundary-exceptions.mjs` 의 `BOUNDARY_EXCEPTIONS` 에 있고 `eslint.config.js` 와 이 시험이 함께 읽는다.
  */
 
 const REPO_DIR = join(__dirname, '..');
@@ -383,5 +387,203 @@ describe('core entry', () => {
       true
     );
     expect(coreViolations(files)).toEqual([]);
+  });
+});
+
+interface BoundaryException {
+  path: string;
+  reason: string;
+}
+
+// src/ 는 상대 경로를 가져오지 않으므로 저장소의 스크립트는 파일 주소로 읽는다(eslint.config.js 와 같은 목록).
+const {BOUNDARY_EXCEPTIONS} = (await import(
+  /* @vite-ignore */ pathToFileURL(join(REPO_DIR, 'scripts', 'boundary-exceptions.mjs'))
+    .href
+)) as {BOUNDARY_EXCEPTIONS: readonly BoundaryException[]};
+
+type Layer = 'L1' | 'state' | 'lib';
+
+/** 진입점 파일. 진입점 모듈은 이 파일끼리만 가져온다. */
+const ENTRY_FILES = ['src/index.ts', 'src/core.ts', 'src/editor.ts', 'src/viewer.ts'];
+
+/** 진입점 모듈. `@/editor/…` 는 폴더 안의 모듈이라 해당하지 않는다. */
+const ENTRY_SPECIFIERS = new Set(['@/core', '@/index', '@/editor', '@/viewer']);
+
+/** 층마다 가져오지 않는 경로(eslint.config.js 의 층 블록과 같다). */
+const LAYER_FORBIDDEN: Record<Layer, readonly RegExp[]> = {
+  L1: [/^@\/host(\/|$)/, /^@\/[^/]+\/state(\/|$)/, /^@\/[^/]+\/hooks(\/|$)/],
+  state: [/^react(-dom)?(\/|$)/, /^@\/host(\/|$)/],
+  lib: [/^@\/(editor|viewer|host|canvas|scene)(\/|$)/],
+};
+
+/** L1 소스(주석 제외)에 있으면 안 되는 글자. 저장소는 L3 의 기본 동작만 쓰고(D9) host 는 L2 만 부른다(D1). */
+const L1_FORBIDDEN_TEXT = ['localStorage', 'sessionStorage', '@/host'];
+
+function isTestOrStory(path: string): boolean {
+  return /\.(test|stories)\.tsx?$/.test(path);
+}
+
+/** 저장소 루트 기준 경로(`src/…`)가 속한 층. 시험 · 스토리는 층 규칙 밖이다. */
+function layerOf(path: string): Layer | null {
+  if (isTestOrStory(path)) {
+    return null;
+  }
+  if (
+    /^src\/(editor|viewer)\/components\//.test(path) ||
+    /^src\/(scene|canvas)\/[^/]+\.tsx$/.test(path)
+  ) {
+    return 'L1';
+  }
+  if (path.startsWith('src/editor/state/')) {
+    return 'state';
+  }
+  if (path.startsWith('src/lib/')) {
+    return 'lib';
+  }
+  return null;
+}
+
+/** 층에서 가져오면 안 되는 경로인가. */
+function violatesLayer(layer: Layer, specifier: string): boolean {
+  return LAYER_FORBIDDEN[layer].some(pattern => pattern.test(specifier));
+}
+
+/** 소스에서 층 규칙을 어긴 곳(`줄 경로` · `줄 글자`). 동적 `import()` · `vi.mock()` 도 본다. */
+function layerViolations(layer: Layer, source: string): string[] {
+  const out = importSpecifiers(source)
+    .filter(spec => violatesLayer(layer, spec.path))
+    .map(spec => `${spec.line} ${spec.path}`);
+  if (layer === 'L1') {
+    const code = stripComments(source);
+    for (const text of L1_FORBIDDEN_TEXT) {
+      let index = code.indexOf(text);
+      while (index !== -1) {
+        out.push(`${code.slice(0, index).split('\n').length} ${text}`);
+        index = code.indexOf(text, index + text.length);
+      }
+    }
+  }
+  return out;
+}
+
+const EXCEPTION_PATHS = new Set(BOUNDARY_EXCEPTIONS.map(exception => exception.path));
+
+/** src/ 의 파일(저장소 루트 기준 경로)과 소스. */
+function librarySources(): {path: string; source: string}[] {
+  return sourceFiles(join(REPO_DIR, 'src')).map(file => ({
+    path: relative(REPO_DIR, file),
+    source: readFileSync(file, 'utf8'),
+  }));
+}
+
+describe('layer rules', () => {
+  it('파일을 경로로 층에 나눈다', () => {
+    expect(layerOf('src/editor/components/SceneTree.tsx')).toBe('L1');
+    expect(layerOf('src/viewer/components/ValuesPanel.tsx')).toBe('L1');
+    expect(layerOf('src/canvas/TwinCanvas.tsx')).toBe('L1');
+    expect(layerOf('src/scene/SceneHeader.tsx')).toBe('L1');
+    expect(layerOf('src/canvas/useTwinViewHotkeys.ts')).toBeNull();
+    expect(layerOf('src/editor/state/store.ts')).toBe('state');
+    expect(layerOf('src/lib/twin/binding.ts')).toBe('lib');
+    expect(layerOf('src/editor/TwinSceneEditor.tsx')).toBeNull();
+    expect(layerOf('src/editor/components/SceneTree.test.tsx')).toBeNull();
+    expect(layerOf('src/viewer/components/ValuesPanel.stories.tsx')).toBeNull();
+  });
+
+  it('L1 은 host · 세션 스토어 · 데이터 훅을 가져오지 않는다', () => {
+    expect(violatesLayer('L1', '@/host/hooks')).toBe(true);
+    expect(violatesLayer('L1', '@/host')).toBe(true);
+    expect(violatesLayer('L1', '@/editor/state/store')).toBe(true);
+    expect(violatesLayer('L1', '@/viewer/hooks/useTwinReplay')).toBe(true);
+    expect(violatesLayer('L1', '@/canvas/TwinCanvas')).toBe(false);
+    expect(violatesLayer('L1', '@/editor/components/SceneTree')).toBe(false);
+    expect(violatesLayer('L1', '@/ui/useControllableState')).toBe(false);
+    expect(violatesLayer('L1', '@/hostname')).toBe(false);
+  });
+
+  it('세션 스토어는 React · host 를, lib 는 화면 · host 쪽 폴더를 가져오지 않는다', () => {
+    expect(violatesLayer('state', 'react')).toBe(true);
+    expect(violatesLayer('state', 'react-dom/client')).toBe(true);
+    expect(violatesLayer('state', '@/host/hooks')).toBe(true);
+    expect(violatesLayer('state', 'zustand/vanilla')).toBe(false);
+    expect(violatesLayer('state', 'react-i18next-like')).toBe(false);
+    expect(violatesLayer('lib', '@/editor/hooks/useTwinEditorHotkeys')).toBe(true);
+    expect(violatesLayer('lib', '@/canvas/TwinCanvas')).toBe(true);
+    expect(violatesLayer('lib', '@/scene/SceneHeader')).toBe(true);
+    expect(violatesLayer('lib', '@/lib/hotkeys')).toBe(false);
+    expect(violatesLayer('lib', '@/ui/cn')).toBe(false);
+  });
+
+  it('L1 의 저장소 · host 글자를 주석 밖에서만 찾는다', () => {
+    const source = [
+      '// localStorage 는 L3 가 쓴다.',
+      "const raw = localStorage.getItem('k');",
+      "const host = await import('@/host/hooks');",
+      '/* sessionStorage */',
+    ].join('\n');
+    expect(layerViolations('L1', source)).toEqual([
+      '3 @/host/hooks',
+      '2 localStorage',
+      '3 @/host',
+    ]);
+  });
+});
+
+describe('repository layers', () => {
+  it('진입점 모듈은 진입점 파일만 가져온다', () => {
+    const found = librarySources()
+      .filter(({path}) => !ENTRY_FILES.includes(path) && !isTestOrStory(path))
+      .flatMap(({path, source}) =>
+        importSpecifiers(source)
+          .filter(spec => ENTRY_SPECIFIERS.has(spec.path))
+          .map(spec => `${path}:${spec.line} ${spec.path}`)
+      );
+    expect(found).toEqual([]);
+  });
+
+  it('L1 · 세션 스토어 · lib 는 층 규칙을 지킨다(예외 목록 밖)', () => {
+    const found = librarySources().flatMap(({path, source}) => {
+      const layer = layerOf(path);
+      if (!layer || EXCEPTION_PATHS.has(path)) {
+        return [];
+      }
+      return layerViolations(layer, source).map(use => `${path}:${use}`);
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('L1 소스에 localStorage · sessionStorage · @/host 글자가 없다(예외 목록 밖)', () => {
+    const found = librarySources().flatMap(({path, source}) => {
+      if (layerOf(path) !== 'L1' || EXCEPTION_PATHS.has(path)) {
+        return [];
+      }
+      const code = stripComments(source);
+      return L1_FORBIDDEN_TEXT.filter(text => code.includes(text)).map(
+        text => `${path} ${text}`
+      );
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('예외 목록의 파일은 모두 있고, 층에 속하며, 아직 규칙을 어긴다', () => {
+    expect(EXCEPTION_PATHS.size).toBe(BOUNDARY_EXCEPTIONS.length);
+    const stale = BOUNDARY_EXCEPTIONS.flatMap(({path, reason}) => {
+      if (reason.trim() === '') {
+        return [`${path}: 까닭이 없다`];
+      }
+      const file = join(REPO_DIR, path);
+      if (!existsSync(file)) {
+        return [`${path}: 파일이 없다`];
+      }
+      const layer = layerOf(path);
+      if (!layer) {
+        return [`${path}: 층에 속하지 않는다`];
+      }
+      if (layerViolations(layer, readFileSync(file, 'utf8')).length === 0) {
+        return [`${path}: 더 이상 어기지 않는다. 목록에서 뺀다`];
+      }
+      return [];
+    });
+    expect(stale).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 2 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 3 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -199,7 +199,7 @@ export function createTwinEditorStore(init?: {
   nodes?: readonly TwinNode[];
   bindings?: readonly TwinBindingInput[];
 }): TwinEditorStore;
-export const TWIN_SNAP_STEPS; // 그대로
+export const TWIN_SNAP_STEPS; // Phase 3 에서 src/constants/snap.ts 로 옮겼다(캔버스 L1 이 함께 읽는다)
 
 // src/editor/hooks/useTwinEditor.ts
 export interface TwinEditor {
@@ -429,13 +429,26 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 3. 경계 장치와 공용 기초
 
-- [ ] `src/ui/useControllableState.ts`: `useControllableState<T>({value, defaultValue, onChange})` → `[value, setValue]`. controlled 일 때 내부 상태를 쓰지 않고, uncontrolled 에서 controlled 로 바뀌면 개발 중 경고 없이 바깥 값을 따른다. 시험: controlled · uncontrolled · `onChange` 가 같은 값에는 불리지 않음
-- [ ] `src/ui/usePersistentState.ts`: `usePersistentState(key, defaultValue, {parse, serialize})`. `localStorage` 를 쓸 수 없는 환경(예외)에서 기본값으로 동작한다. 시험 포함
-- [ ] `useResizableSidebar` 를 `{width?, defaultWidth, onWidthChange?, min, max}` 로 바꾼다. 저장은 하지 않는다. `TwinSceneEditor` 는 `usePersistentState('cvp.twin.sidebarWidth', …)` 로 같은 키에 저장한다(D9). Phase 1-2 의 사이드바 시험이 그대로 통과해야 한다
-- [ ] `eslint.config.js`: §4.2 의 층별 `no-restricted-imports` 블록을 더한다. 진입점(`@/core` · `@/editor` · `@/viewer` · `@/index`)을 진입점 파일 밖에서 가져오지 못하게 한다. 아직 어기는 파일은 `BOUNDARY_EXCEPTIONS` 배열에 경로로 둔다(D13)
-- [ ] `src/boundary.test.ts`: L1 경로의 소스에 `localStorage` · `sessionStorage` · `@/host` 문자열이 없음을 본다(주석 제외, 기존 `stripComments` 재사용). 같은 `BOUNDARY_EXCEPTIONS` 를 읽는다(`eslint.config.js` 와 시험이 함께 쓰도록 `scripts/boundary-exceptions.mjs` 에 둔다)
-- [ ] `ValuesPanel` · `TwinStatusOverlay` 에 `formatTime(value): string` prop 을 더하고 `useFormatDateTime` 을 지운다. `TwinViewer` 가 `useFormatDateTime().formatTime` 을 넘긴다. 두 스토리에서 `withHost` 를 뗀다. 두 파일을 예외 목록에서 뺀다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/ui/useControllableState.ts`: `useControllableState<T>({value, defaultValue, onChange})` → `[value, setValue]`. controlled 일 때 내부 상태를 쓰지 않고, uncontrolled 에서 controlled 로 바뀌면 개발 중 경고 없이 바깥 값을 따른다. 시험: controlled · uncontrolled · `onChange` 가 같은 값에는 불리지 않음
+- [x] `src/ui/usePersistentState.ts`: `usePersistentState(key, defaultValue, {parse, serialize})`. `localStorage` 를 쓸 수 없는 환경(예외)에서 기본값으로 동작한다. 시험 포함
+- [x] `useResizableSidebar` 를 `{width?, defaultWidth, onWidthChange?, min, max}` 로 바꾼다. 저장은 하지 않는다. `TwinSceneEditor` 는 `usePersistentState('cvp.twin.sidebarWidth', …)` 로 같은 키에 저장한다(D9). Phase 1-2 의 사이드바 시험이 그대로 통과해야 한다
+- [x] `eslint.config.js`: §4.2 의 층별 `no-restricted-imports` 블록을 더한다. 진입점(`@/core` · `@/editor` · `@/viewer` · `@/index`)을 진입점 파일 밖에서 가져오지 못하게 한다. 아직 어기는 파일은 `BOUNDARY_EXCEPTIONS` 배열에 경로로 둔다(D13)
+- [x] `src/boundary.test.ts`: L1 경로의 소스에 `localStorage` · `sessionStorage` · `@/host` 문자열이 없음을 본다(주석 제외, 기존 `stripComments` 재사용). 같은 `BOUNDARY_EXCEPTIONS` 를 읽는다(`eslint.config.js` 와 시험이 함께 쓰도록 `scripts/boundary-exceptions.mjs` 에 둔다)
+- [x] `ValuesPanel` · `TwinStatusOverlay` 에 `formatTime(value): string` prop 을 더하고 `useFormatDateTime` 을 지운다. `TwinViewer` 가 `useFormatDateTime().formatTime` 을 넘긴다. 두 스토리에서 `withHost` 를 뗀다. 두 파일을 예외 목록에서 뺀다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 새 API. `useControllableState<T>({value?, defaultValue, onChange?}): [T, setValue]`(`setValue` 는 렌더마다 같고 갱신 함수를 받는다. controlled 면 사본 없이 `value` 를 돌려주고 `onChange` 로 알리기만 한다. uncontrolled 에서 한 처리기 안의 갱신 함수는 앞의 결과에 이어 계산한다). `usePersistentState<T>(key, defaultValue, {parse?, serialize?}?): [T, setValue]`(기본은 JSON. `parse` 가 `undefined` 를 돌려주거나 던지면 기본값. 저장소가 던지거나 없으면 기본값으로 동작하고 기억하지 못할 뿐이다. `key` 는 처음 그릴 때만 읽는다)
+- 사이드바의 저장 시점: `useResizableSidebar({width?, defaultWidth, onWidthChange?, onWidthCommit?, min, max})` 로 했다. `onWidthChange` 는 D5 대로 폭이 바뀔 때마다(포인터가 움직일 때마다) 부르고, 손을 뗄 때 마지막 폭으로 `onWidthCommit` 을 한 번 부른다(움직이지 않고 떼도 부른다. 전의 저장과 같다). Radix Slider 의 `onValueChange` · `onValueCommit` 과 같은 짝이다. "`onWidthChange` 를 손을 뗄 때만 부르고 끄는 동안의 폭은 안에 둔다" 는 안은 controlled 폭이 끄는 동안 바깥 값과 어긋나 D5 의 뜻과 맞지 않아 버렸다. `TwinSceneEditor` 는 `usePersistentState('cvp.twin.sidebarWidth', 288, {parse, serialize: String})` 의 값을 `defaultWidth` 로, 그 setter 를 `onWidthCommit` 으로 넘긴다. 키와 값 꼴(`'388'`)은 그대로이고, 범위 밖의 옛 값을 버리는 판정은 `parseSidebarWidth(raw, {min, max})`(`src/ui/useResizableSidebar.ts`)로 옮겼다. Phase 7 의 L3 선택 prop 은 `onSidebarWidthChange?` 에 더해 `onSidebarWidthCommit?` 을 둘 수 있다
+- 동결된 사이드바 시험(Phase 1-2)은 그대로 통과한다. `useResizableSidebar.test.ts` 의 저장 시험(저장된 폭으로 시작 · 범위 밖이면 기본 폭 · 손을 뗄 때 저장)은 `usePersistentState.test.ts` 와 `parseSidebarWidth` 시험으로 옮겼고, 사이드바 훅에는 "저장소를 만지지 않는다" · controlled · 확정 시험을 더했다
+- ESLint 층 블록(`eslint.config.js`): 같은 파일에 맞는 블록이 여럿이면 뒤의 `no-restricted-imports` 가 앞의 것을 통째로 덮는다. 그래서 라이브러리 공통 패턴(`~/` · 패키지 이름 · 상대 경로)을 `LIBRARY_PATTERNS` 로 두고 모든 층 블록에 함께 넣었다. 블록은 (1) `src/**` 공통, (2) 진입점 파일 · 시험 · 스토리 밖에서 진입점 모듈(`@/core` · `@/index` · `@/editor` · `@/viewer`, `paths` 라 정확히 그 이름만) 금지, (3) L1(`@/host/**` · `@/*/state/**` · `@/*/hooks/**`), (4) 세션 스토어(`react` · `react-dom` · `@/host/**`), (5) `lib/`(`@/editor` · `@/viewer` · `@/host` · `@/canvas` · `@/scene`) 다. 시험 · 스토리는 층 블록 밖이다(host 로 그려 보는 시험, Phase 6 의 `*.composed.stories.tsx`, Phase 10 의 진입점 조립 시험이 있다). 예외 목록의 파일은 층 블록의 `ignores` 로 빠지고 (1) · (2) 는 그대로 받는다. 위반을 잠시 넣어 확인했다: L1 의 host · 스토어 · 훅 · 상대 경로 · 진입점, `import type` 의 host, 예외 파일의 진입점 · 상대 경로, 스토어의 `react` · `react-dom/client` · host, `lib/` 의 `@/canvas` · `@/scene` · `@/editor/hooks` · `@/index` 가 모두 오류이고, `@/canvas/TwinCanvas` · `@/editor/components/…` · `zundo` · `@/ui/cn` · 시험의 `@/core` 는 오류가 아니다
+- `src/boundary.test.ts` 는 같은 층 규칙을 `importSpecifiers`(동적 `import()` · `vi.mock()` 포함)로 다시 보고, L1 소스(주석 제외)의 `localStorage` · `sessionStorage` · `@/host` 글자, 진입점 모듈의 가져오기, 예외 목록의 신선함(파일이 있음 · 층에 속함 · 아직 어김 · 까닭이 있음)을 본다. 위반과 낡은 예외를 잠시 넣어 각 시험이 실패함을 확인했다. `src/` 는 상대 경로를 가져오지 않으므로 시험은 `scripts/boundary-exceptions.mjs` 를 파일 주소의 동적 `import()` 로 읽는다
+- 예외 목록(`BOUNDARY_EXCEPTIONS`, 5 개, 모두 Phase 6 에서 뺀다): `src/editor/components/AssetBrowser.tsx` · `BindingPanel.tsx` · `BindingTargets.tsx` · `ScreenImageLibrary.tsx` · `ModelImportDialog.tsx`. 모두 host 훅을 부른다
+- 예외로 두지 않고 고친 위반 둘: `src/lib/twin/immersive-rig.ts` 가 `@/editor/hooks/useTwinEditorHotkeys` 의 `shouldIgnoreHotkey` 를 가져오던 것은 그 함수와 `isEditable` 을 `src/lib/hotkeys.ts` 로 옮겨 고쳤다(`useTwinEditorHotkeys` · `useTwinViewHotkeys` · `immersive-rig` 가 함께 쓴다, 시험을 더했다). 플랜에 없던 위반으로 `src/canvas/TwinCanvas.tsx`(L1)가 `@/editor/state/store` 의 `TWIN_SNAP_STEPS` 를 가져오고 있었다. 상수를 `src/constants/snap.ts` 로 옮겨 고쳤다(`useWallDrawing` 도 그곳에서 읽는다. 스토어에서 다시 내지 않는다. §4.3 의 줄을 고쳤다)
+- `ValuesPanel` · `TwinStatusOverlay` 는 `formatTime`(필수)과 함께 `toISOString?` 도 받는다. 두 조각이 `<time>` 의 `dateTime` · `title` 에 host 의 `toISOString` 을 쓰고 있어, `formatTime` 만 받으면 host 가 정한 ISO 표기가 빠진다. 없으면 `src/lib/datetime.ts` 의 `isoDateTime`(데모 host · 가짜 host 와 같은 결과)이다. `TwinViewer` 는 `useFormatDateTime()` 의 둘을 모두 넘긴다. 두 조각의 시험은 `@/host/hooks` 대역을 지우고 prop 을 넘기며, `toISOString` prop 시험을 하나씩 더했다. `docs/guides/origin.md` 의 해당 줄을 고쳤다
+- 동결 diff(`git diff -M 0770526 -- src/TwinSceneEditor.test.tsx src/TwinViewer.test.tsx src/editor/TwinSceneEditor.test.tsx src/viewer/TwinViewer.test.tsx e2e-tests/`)는 Phase 2 와 같이 파일마다 경로 3 줄뿐이다. 이 Phase 에서 두 화면 시험과 `e2e-tests/` 는 바뀌지 않았다
+- `./check-all.sh` 전체 통과(1 분 18 초). format 4 초 · lint 17 초 · build 14 초 · pack 9 초 · storybook 3 초 · test 17 초 · e2e 14 초(17 시험). lint 를 따로 다시 재면 6 초다. 시험은 143 파일 · 2,528 시험(Phase 2 보다 4 파일 · 34 시험 늘었다: `useControllableState` 9 · `usePersistentState` 7 · `hotkeys` 3 · `datetime` 2 · `boundary` +8 · `useResizableSidebar` +3 · `ValuesPanel` +1 · `TwinStatusOverlay` +1). 콘솔 블록 · 미처리 오류 0
 
 ### Phase 4. 순수 파생을 `core` 로
 

@@ -2,7 +2,7 @@ import {useCallback, useMemo, useState} from 'react';
 
 import type {Vec3} from '@/lib/modeler/types';
 import {createTwinNode, type TwinNode} from '@/lib/twin/document';
-import {TWIN_SNAP_STEPS} from '@/editor/state/store';
+import {TWIN_SNAP_STEPS} from '@/constants/snap';
 
 export interface WallDrawingOptions {
   /** 그리는 벽의 높이(m). */

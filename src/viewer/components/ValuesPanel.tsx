@@ -16,7 +16,7 @@ import {
 } from '@/ui/select';
 import {Slider} from '@/ui/slider';
 import {Switch} from '@/ui/switch';
-import {useFormatDateTime} from '@/host/hooks';
+import {type DateTimeValue, isoDateTime} from '@/lib/datetime';
 import {valueInputKind} from '@/lib/twin/binding';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinChannelValue, TwinValueReading, TwinValueTarget} from '@/types/twin';
@@ -49,6 +49,10 @@ export interface ValuesPanelProps {
   /** 쓰기가 실패했거나 거절된 까닭(이미 번역한 글). */
   error?: string | null;
   onFocusNode?: (nodeId: string) => void;
+  /** 받은 시각을 사용자의 시간대 · 형식으로 적는다(host 의 `useFormatDateTime().formatTime`, D8). */
+  formatTime: (value: DateTimeValue) => string;
+  /** `<time>` 의 `title` 에 넣을 ISO 문자열. 없으면 `isoDateTime`. */
+  toISOString?: (value: DateTimeValue) => string;
   className?: string;
 }
 
@@ -70,10 +74,11 @@ export default function ValuesPanel({
   pending = false,
   error = null,
   onFocusNode,
+  formatTime,
+  toISOString = isoDateTime,
   className,
 }: ValuesPanelProps) {
   const {t} = useTranslation(twinNs);
-  const {formatTime, toISOString} = useFormatDateTime();
   const written = entries.some(entry => channels[entry.channel]?.at);
 
   return (
