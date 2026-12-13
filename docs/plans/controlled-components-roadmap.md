@@ -380,8 +380,10 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 **1-4. 동결**
 
-- [ ] 이 Phase 의 커밋 해시를 이 파일 §6 Phase 1 아래에 "동결 기준 커밋" 으로 적는다. 이후 `git diff <해시> -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 에는 import · `vi.mock` 경로 줄만 남아야 한다(D12)
+- [x] 이 Phase 의 커밋 해시를 이 파일 §6 Phase 1 아래에 "동결 기준 커밋" 으로 적는다. 이후 `git diff <해시> -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 에는 import · `vi.mock` 경로 줄만 남아야 한다(D12)
 - [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+동결 기준 커밋: `0770526`(`test: Freeze editor and viewer behavior baseline`). 이후의 확인은 `git diff 0770526 -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 다.
 
 구현 중 드러난 것:
 
