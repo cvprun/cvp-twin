@@ -61,8 +61,19 @@ export {
 // 선택 묶음의 있고 없음(host 가 준 묶음).
 export {type TwinHostFeatures} from '@/host/hooks';
 
-// 편집기 상태와 순수 훅.
-export {useTwinEditorStore} from '@/editor/state/store';
+// 편집 세션과 순수 훅.
+export {
+  createTwinEditor,
+  useTwinEditor,
+  useTwinEditorState,
+  type TwinEditor,
+} from '@/editor/hooks/useTwinEditor';
+export type {
+  TwinEditorActions,
+  TwinEditorInit,
+  TwinEditorSnapshot,
+  TwinEditorStore,
+} from '@/editor/state/store';
 export {useTwinSimulation} from '@/viewer/hooks/useTwinSimulation';
 
 // 문구 묶음(host 가 i18next 에 등록한다).

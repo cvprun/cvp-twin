@@ -42,6 +42,11 @@ import NodeInspector from '@/editor/components/NodeInspector';
 import SceneTree from '@/editor/components/SceneTree';
 import {usePersistentState} from '@/ui/usePersistentState';
 import {parseSidebarWidth, useResizableSidebar} from '@/ui/useResizableSidebar';
+import {
+  useTwinEditor,
+  useTwinEditorState,
+  type TwinEditor,
+} from '@/editor/hooks/useTwinEditor';
 import {useTwinEditorHotkeys} from '@/editor/hooks/useTwinEditorHotkeys';
 import {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
 import {useTwinViewHotkeys} from '@/canvas/useTwinViewHotkeys';
@@ -81,7 +86,6 @@ import {
 import type {PresetAxis} from '@/lib/twin/view-presets';
 import {resolveQueryPhase} from '@/lib/view-phase';
 import type {TwinBindingInput} from '@/schemas/twin';
-import {useTwinEditorStore} from '@/editor/state/store';
 import type {TwinAsset, TwinModel, TwinSceneDetail} from '@/types/twin';
 import {
   AlertDialog,
@@ -120,6 +124,16 @@ export interface TwinSceneEditorProps {
   /** 제목 줄의 끝(설정 단추 등 host 의 것). */
   headerEnd?: ReactNode;
   className?: string;
+  /**
+   * 편집 세션(`useTwinEditor()` · `createTwinEditor()`). 주면 편집기가 그 세션을 쓰고, 없으면 마운트마다 자기
+   * 세션을 만든다. 씬 id 가 바뀌면(또는 세션이 바뀌면) 받은 씬을 그 세션에 싣는다.
+   */
+  editor?: TwinEditor;
+  /**
+   * 단축키(삭제 · Esc · 보기)를 `window` 에 걸지 않으려면 `false`. 기본은 켠다. 한 페이지에 편집기를 여럿 그리면
+   * 하나만 켠다 — 둘이 켜면 한 키가 두 편집기에 함께 적용된다.
+   */
+  hotkeys?: boolean;
 }
 
 // 오른쪽 사이드바(오브젝트 목록) 폭. 라벨링 에디터와 같은 범위로 끌어 바꾸고, 손을
@@ -194,8 +208,9 @@ function ToolButton({
  * 재사용하지 않고 훨씬 가벼운 컴포넌트를 따로 쓴다 — 현장에서 화면을 켜 두는
  * 쪽이 편집 도구 전체를 내려받을 이유가 없다.
  *
- * 데이터는 host 포트(`TwinHostProvider`)로 받는다. 편집 상태는 모듈 하나의 스토어(`useTwinEditorStore`)라
- * 편집기는 한 페이지에 하나만 그린다.
+ * 데이터는 host 포트(`TwinHostProvider`)로 받는다. 편집 상태는 편집 세션(`TwinEditor`)이다. `editor` 를 주지
+ * 않으면 마운트마다 자기 세션을 만들고, 언마운트하면 세션도 함께 사라진다. 그래서 한 페이지에 편집기를 여럿
+ * 그릴 수 있다(단축키는 하나만 켠다).
  */
 export default function TwinSceneEditor({
   sceneId,
@@ -206,6 +221,8 @@ export default function TwinSceneEditor({
   headerStart,
   headerEnd,
   className,
+  editor: givenEditor,
+  hotkeys = true,
 }: TwinSceneEditorProps) {
   const {t} = useTranslation(twinNs);
   const features = useHostFeatures();
@@ -227,12 +244,20 @@ export default function TwinSceneEditor({
   const saveDocument = useSaveDocument();
   const replaceBindings = useReplaceBindings();
 
-  const nodes = useTwinEditorStore(state => state.nodes);
-  const selectedIds = useTwinEditorStore(state => state.selectedIds);
-  const transformMode = useTwinEditorStore(state => state.transformMode);
-  const snap = useTwinEditorStore(state => state.snap);
-  const dirty = useTwinEditorStore(state => state.dirty);
-  const store = useTwinEditorStore;
+  // 세션을 받지 않으면 자기 것을 쓴다. 훅은 조건 없이 불러야 하므로 받은 경우에도 하나를 만들어 둔다.
+  const ownEditor = useTwinEditor();
+  const editor = givenEditor ?? ownEditor;
+  const {actions} = editor;
+  const {nodes, selectedIds, transformMode, snap, dirty, bindings, bindingsDirty} =
+    useTwinEditorState(editor, state => ({
+      nodes: state.nodes,
+      selectedIds: state.selectedIds,
+      transformMode: state.transformMode,
+      snap: state.snap,
+      dirty: state.dirty,
+      bindings: state.bindings,
+      bindingsDirty: state.bindingsDirty,
+    }));
 
   const captureRef = useRef<(() => string | null) | null>(null);
   const underlayInputRef = useRef<HTMLInputElement | null>(null);
@@ -283,14 +308,8 @@ export default function TwinSceneEditor({
     opacity: number;
   } | null>(null);
 
-  // 로드한 씬 id 를 들고 있다가, 다른 씬으로 바뀔 때만 문서를 밀어 넣는다.
-  // 매 렌더에 넣으면 편집 중인 배치가 서버 응답으로 되돌아간다.
-  // 바인딩은 문서와 별개 표라 스토어(undo 대상) 밖에 둔다 — 배치를 되돌린다고
-  // 데이터 연결까지 되돌아가면, 잘못 놓은 설비 하나를 고치다 연결 전체를 잃는다.
-  const [bindings, setBindings] = useState<TwinBindingInput[]>([]);
   // 고른 영상을 그 자리에서 화면에 표시한다 — 어느 패널에 무엇을 걸었는지 보여야 한다.
   const screenMedia = useTwinScreenMedia(bindings);
-  const [bindingsDirty, setBindingsDirty] = useState(false);
 
   // --- 오른쪽 사이드바: 오브젝트 행 아래에 속성·데이터 연결을 접었다 펼친다 ---
   // 저장은 손을 뗄 때 한 번 한다(`onWidthCommit`). 끄는 동안의 폭은 사이드바 훅이 든다.
@@ -310,24 +329,25 @@ export default function TwinSceneEditor({
   // 연결할 때 행을 바꿀 때마다 탭을 다시 고르게 된다.
   const [detailsTab, setDetailsTab] = useState<NodeDetailsTab>('properties');
 
+  // 로드한 씬 id 를 들고 있다가, 다른 씬으로 바뀔 때만 문서를 밀어 넣는다.
+  // 매 렌더에 넣으면 편집 중인 배치가 서버 응답으로 되돌아간다.
   const [loadedSceneId, setLoadedSceneId] = useState<string | null>(null);
-  /** 받은 씬의 바인딩으로 편집 상태를 덮는다(이 화면의 상태라 렌더 중에도 부른다). */
-  const loadBindings = (detail: TwinSceneDetail) => {
-    setBindings(
-      detail.bindings.map(({id: _id, ...binding}) => binding as TwinBindingInput)
-    );
-    setBindingsDirty(false);
-  };
-  /** 받은 씬으로 편집 상태를 모두 덮는다. 충돌 뒤 "다시 불러오기" 가 쓴다(처리기 안이라 스토어를 바로 고친다). */
-  const loadFromServer = (detail: TwinSceneDetail) => {
-    store.getState().loadNodes(parseTwinDocument(detail.document));
-    loadBindings(detail);
-  };
   if (scene && scene.id !== loadedSceneId) {
     setLoadedSceneId(scene.id);
-    loadBindings(scene);
   }
-  // 노드는 바깥 스토어(zustand)라 렌더 중에 고치면 구독한 화면이 렌더 도중 바뀐다(React 경고). 씬이 바뀐 직후 그리기
+  /** 받은 씬으로 편집 상태(노드 · 바인딩)를 모두 덮는다. */
+  const loadFromServer = useCallback(
+    (detail: TwinSceneDetail) => {
+      actions.loadScene({
+        nodes: parseTwinDocument(detail.document),
+        bindings: detail.bindings.map(
+          ({id: _id, ...binding}) => binding as TwinBindingInput
+        ),
+      });
+    },
+    [actions]
+  );
+  // 세션은 바깥 스토어(zustand)라 렌더 중에 고치면 구독한 화면이 렌더 도중 바뀐다(React 경고). 씬이 바뀐 직후 그리기
   // 전에 한 번 싣는다 — 저장 뒤 캐시가 갱신돼도 다시 싣지 않아 되돌리기 기록이 남는다.
   const sceneRef = useRef(scene);
   useLayoutEffect(() => {
@@ -336,9 +356,9 @@ export default function TwinSceneEditor({
   useLayoutEffect(() => {
     const current = sceneRef.current;
     if (current && current.id === loadedSceneId) {
-      store.getState().loadNodes(parseTwinDocument(current.document));
+      loadFromServer(current);
     }
-  }, [loadedSceneId, store]);
+  }, [loadedSceneId, loadFromServer]);
 
   // 선택이 노드 하나로 바뀌면 그 행만 펼친다. 캔버스에서 고른 설비의 속성이 곧바로
   // 보여야 한다 — 목록에서 그 행을 찾아 펼치게 하면, 배치하고 치수를 고치는 가장 흔한
@@ -359,20 +379,24 @@ export default function TwinSceneEditor({
       current.includes(id) ? current.filter(item => item !== id) : [...current, id]
     );
   }, []);
-  const toggleNodeVisible = useCallback((id: string) => {
-    const state = useTwinEditorStore.getState();
-    const node = state.nodes.find(item => item.id === id);
-    if (node) {
-      state.setNodeVisible(id, !node.visible);
-    }
-  }, []);
-  const toggleNodeLocked = useCallback((id: string) => {
-    const state = useTwinEditorStore.getState();
-    const node = state.nodes.find(item => item.id === id);
-    if (node) {
-      state.setNodeLocked(id, !node.locked);
-    }
-  }, []);
+  const toggleNodeVisible = useCallback(
+    (id: string) => {
+      const node = editor.store.getState().nodes.find(item => item.id === id);
+      if (node) {
+        editor.actions.setNodeVisible(id, !node.visible);
+      }
+    },
+    [editor]
+  );
+  const toggleNodeLocked = useCallback(
+    (id: string) => {
+      const node = editor.store.getState().nodes.find(item => item.id === id);
+      if (node) {
+        editor.actions.setNodeLocked(id, !node.locked);
+      }
+    },
+    [editor]
+  );
 
   // 행 배지와 서브탭이 쓰는 노드별 데이터 연결 요약.
   const bindingSummary = useMemo(() => bindingSummaryOf(bindings), [bindings]);
@@ -397,14 +421,6 @@ export default function TwinSceneEditor({
     go();
   };
 
-  useEffect(() => {
-    return () => {
-      // 편집기를 떠나면 스토어를 비운다. 남겨 두면 다음에 연 씬의 첫 프레임에
-      // 앞 씬의 설비가 함께 표시된다.
-      useTwinEditorStore.getState().clear();
-    };
-  }, []);
-
   // 저장하지 않은 배치를 들고 탭을 닫는 것은 되돌릴 수 없다.
   useEffect(() => {
     if (!dirty && !bindingsDirty) {
@@ -421,7 +437,7 @@ export default function TwinSceneEditor({
     height: drawHeight,
     thickness: drawThickness,
     snap,
-    onWall: node => useTwinEditorStore.getState().addNodes([node]),
+    onWall: node => actions.addNodes([node]),
   });
 
   /** 그리기를 끝낸다 — 모드를 끄고 줄기와 고스트를 함께 지운다. */
@@ -433,7 +449,7 @@ export default function TwinSceneEditor({
 
   // 캔버스에서 고르든 씬 트리에서 고르든 Delete 로 지운다. Esc 는 그리는 중일
   // 때만 소비한다 — 아니면 다이얼로그가 함께 닫혀 한 번의 Esc 로 둘을 잃는다.
-  useTwinEditorHotkeys(canAuthor, {
+  useTwinEditorHotkeys(editor, canAuthor && hotkeys, {
     onEscape: () => {
       if (!drawing) {
         return false;
@@ -443,21 +459,23 @@ export default function TwinSceneEditor({
     },
   });
 
-  const handleSelect = useCallback((id: string | null, additive: boolean) => {
-    useTwinEditorStore.getState().selectNode(id, additive);
-  }, []);
+  // 세션의 액션은 세션마다 한 번 만든 것이라 렌더가 거듭되어도 같다. 캔버스 · 목록에 그대로 넘긴다.
+  const handleSelect = useCallback(
+    (id: string | null, additive: boolean) => actions.selectNode(id, additive),
+    [actions]
+  );
 
-  const handleTransformStart = useCallback(() => {
-    useTwinEditorStore.getState().beginTransform();
-  }, []);
+  const handleTransformStart = useCallback(() => actions.beginTransform(), [actions]);
 
-  const handleTransformChange = useCallback((id: string, transform: NodeTransform) => {
-    useTwinEditorStore.getState().setNodeTransform(id, transform);
-  }, []);
+  const handleTransformChange = useCallback(
+    (id: string, transform: NodeTransform) => actions.setNodeTransform(id, transform),
+    [actions]
+  );
 
-  const handleTransformEnd = useCallback((id: string, transform: NodeTransform) => {
-    useTwinEditorStore.getState().commitTransform(id, transform);
-  }, []);
+  const handleTransformEnd = useCallback(
+    (id: string, transform: NodeTransform) => actions.commitTransform(id, transform),
+    [actions]
+  );
 
   const handleCaptureReady = useCallback((capture: (() => string | null) | null) => {
     captureRef.current = capture;
@@ -477,29 +495,32 @@ export default function TwinSceneEditor({
   const handlePreset = useCallback((view: PresetAxis, opposite: boolean) => {
     viewApiRef.current?.preset(view, opposite);
   }, []);
-  const handleFit = useCallback((selection: boolean) => {
-    const ids = selection ? useTwinEditorStore.getState().selectedIds : undefined;
-    viewApiRef.current?.fit(ids);
-  }, []);
+  const handleFit = useCallback(
+    (selection: boolean) => {
+      const ids = selection ? editor.store.getState().selectedIds : undefined;
+      viewApiRef.current?.fit(ids);
+    },
+    [editor]
+  );
 
   // 현재 시점을 선택한 카메라에 맞추기(Blender Ctrl+Alt+Numpad 0). 변형은 드래그와 같은
   // begin/commit 한 스텝이고, fov 는 파라미터라 한 스텝 더 든다.
   const alignCameraToView = useCallback(() => {
     const api = viewApiRef.current;
-    const state = useTwinEditorStore.getState();
+    const state = editor.store.getState();
     const anchorId = state.selectedIds[state.selectedIds.length - 1];
     const node = state.nodes.find(item => item.id === anchorId);
     if (!api || !node || !isSceneCameraNode(node) || node.locked) {
       return;
     }
     const view = api.currentView();
-    state.beginTransform();
-    state.commitTransform(
+    editor.actions.beginTransform();
+    editor.actions.commitTransform(
       node.id,
       nodeTransformFromCamera(view.position, view.quaternion, node)
     );
-    state.setNodeParams(node.id, {fov: Math.round(view.fov)});
-  }, []);
+    editor.actions.setNodeParams(node.id, {fov: Math.round(view.fov)});
+  }, [editor]);
   const canAlignCamera =
     canAuthor &&
     selectedIds.length > 0 &&
@@ -507,7 +528,7 @@ export default function TwinSceneEditor({
       const node = nodes.find(item => item.id === selectedIds[selectedIds.length - 1]);
       return Boolean(node && isSceneCameraNode(node) && !node.locked);
     })();
-  useTwinViewHotkeys(true, {
+  useTwinViewHotkeys(hotkeys, {
     preset: handlePreset,
     fit: () => handleFit(false),
     nextCamera: () => setActiveCameraId(current => nextCameraId(nodes, current)),
@@ -520,10 +541,13 @@ export default function TwinSceneEditor({
   const placedEnvironment = useMemo(() => placedEnvironmentBuilderIds(nodes), [nodes]);
 
   /** 모델을 씬에 놓는다. 단위 배율 · 바닥 높이는 `modelNodePlacement` 가 정한다. */
-  const placeModel = useCallback((model: TwinModel, scale = 1) => {
-    const {source, overrides} = modelNodePlacement(model, scale);
-    useTwinEditorStore.getState().addNode(source, overrides);
-  }, []);
+  const placeModel = useCallback(
+    (model: TwinModel, scale = 1) => {
+      const {source, overrides} = modelNodePlacement(model, scale);
+      actions.addNode(source, overrides);
+    },
+    [actions]
+  );
 
   /** 서버가 "씬이 쓰고 있다"고 거절한 결과. 라이브러리가 개수를 들고 다시 묻는다. */
   const [blockedDelete, setBlockedDelete] = useState<{
@@ -559,9 +583,9 @@ export default function TwinSceneEditor({
       const name = asset.is_parametric
         ? t(`parametric.${asset.name}` as never)
         : asset.name;
-      useTwinEditorStore.getState().addNode(source, {name});
+      actions.addNode(source, {name});
     },
-    [t]
+    [actions, t]
   );
 
   /**
@@ -574,8 +598,10 @@ export default function TwinSceneEditor({
     }
     setSaveError(null);
     setConflict(null);
+    // 처리기 안이라 렌더 때의 값이 아니라 세션의 지금 값을 읽는다.
+    const editing = editor.store.getState();
     // host 가 바인딩을 통째로 거절할 것이면 문서만 저장되고 연결이 빠지지 않게 먼저 막는다.
-    if (!bindingsReadyToSave(useTwinEditorStore.getState().nodes, bindings)) {
+    if (!bindingsReadyToSave(editing.nodes, editing.bindings)) {
       setSaveError(t('editor.bindingsIncomplete'));
       return;
     }
@@ -584,7 +610,7 @@ export default function TwinSceneEditor({
         await saveDocument.mutateAsync({
           sceneId,
           expectedVersion: overVersion ?? scene.version,
-          document: serializeTwinDocument(useTwinEditorStore.getState().nodes),
+          document: serializeTwinDocument(editing.nodes),
         });
       } catch (error) {
         const conflicted = saveConflict(error);
@@ -604,14 +630,13 @@ export default function TwinSceneEditor({
       }
 
       // 씬에 더 이상 없는 노드의 바인딩은 여기서 떨군다(저장이 그 정리를 겸하는 유일한 지점이다).
-      const live = liveBindings(useTwinEditorStore.getState().nodes, bindings);
-      if (bindingsDirty || live.length !== bindings.length) {
+      const live = liveBindings(editing.nodes, editing.bindings);
+      if (editing.bindingsDirty || live.length !== editing.bindings.length) {
         await replaceBindings.mutateAsync({sceneId, bindings: live});
-        setBindings(live);
-        setBindingsDirty(false);
+        actions.markSaved({bindings: live});
+      } else {
+        actions.markSaved();
       }
-
-      useTwinEditorStore.getState().markSaved();
     } catch (error) {
       setSaveError(errorText(error));
     }
@@ -640,24 +665,22 @@ export default function TwinSceneEditor({
             <NodeInspector
               node={node}
               models={models}
-              onRename={name => useTwinEditorStore.getState().renameNode(node.id, name)}
+              onRename={name => actions.renameNode(node.id, name)}
               onTransform={patch => {
-                useTwinEditorStore.getState().commitTransform(node.id, {
+                actions.commitTransform(node.id, {
                   position: (patch.position ?? node.position) as Vec3,
                   rotation: (patch.rotation ?? node.rotation) as Vec3,
                   scale: (patch.scale ?? node.scale) as Vec3,
                 });
               }}
-              onParams={params =>
-                useTwinEditorStore.getState().setNodeParams(node.id, params)
-              }
+              onParams={params => actions.setNodeParams(node.id, params)}
               onDelete={
                 canAuthor
                   ? () => {
                       // 그 행의 노드만 지운다. 선택은 이력 밖이라 되돌리기 한 칸에
                       // 삭제만 남는다.
-                      useTwinEditorStore.getState().selectNode(node.id);
-                      useTwinEditorStore.getState().removeSelected();
+                      actions.selectNode(node.id);
+                      actions.removeSelected();
                     }
                   : undefined
               }
@@ -670,16 +693,13 @@ export default function TwinSceneEditor({
               bindings={bindings}
               readOnly={!canAuthor}
               hasScreen={nodeHasScreen(node)}
-              onChange={next => {
-                setBindings(next);
-                setBindingsDirty(true);
-              }}
+              onChange={actions.setBindings}
             />
           }
         />
       );
     },
-    [bindingSummary, bindings, canAuthor, detailsTab, models]
+    [actions, bindingSummary, bindings, canAuthor, detailsTab, models]
   );
 
   const frame = cn('flex h-full min-h-0 flex-col bg-background', className);
@@ -878,7 +898,7 @@ export default function TwinSceneEditor({
                     icon={icon}
                     side="bottom"
                     pressed={transformMode === mode}
-                    onClick={() => store.getState().setTransformMode(mode)}
+                    onClick={() => actions.setTransformMode(mode)}
                   />
                 ))}
                 <span className="mx-1 h-5 w-px bg-border" />
@@ -887,20 +907,20 @@ export default function TwinSceneEditor({
                   icon={Magnet}
                   side="bottom"
                   pressed={snap}
-                  onClick={() => store.getState().toggleSnap()}
+                  onClick={() => actions.toggleSnap()}
                 />
                 <span className="mx-1 h-5 w-px bg-border" />
                 <ToolButton
                   label={t('editor.undo')}
                   icon={Undo2}
                   side="bottom"
-                  onClick={() => store.temporal.getState().undo()}
+                  onClick={() => editor.history.undo()}
                 />
                 <ToolButton
                   label={t('editor.redo')}
                   icon={Redo2}
                   side="bottom"
-                  onClick={() => store.temporal.getState().redo()}
+                  onClick={() => editor.history.redo()}
                 />
               </div>
             )}
@@ -910,28 +930,28 @@ export default function TwinSceneEditor({
                 <ToolButton
                   label={t('editor.duplicate')}
                   icon={Copy}
-                  onClick={() => store.getState().duplicateSelected()}
+                  onClick={() => actions.duplicateSelected()}
                 />
                 <ToolButton
                   label={t('editor.dropToFloor')}
                   icon={ArrowDownToLine}
-                  onClick={() => store.getState().dropSelectedToFloor()}
+                  onClick={() => actions.dropSelectedToFloor()}
                 />
                 <ToolButton
                   label={t('editor.alignX')}
                   icon={AlignVerticalJustifyCenter}
-                  onClick={() => store.getState().alignSelected(0)}
+                  onClick={() => actions.alignSelected(0)}
                 />
                 <ToolButton
                   label={t('editor.alignZ')}
                   icon={AlignHorizontalJustifyCenter}
-                  onClick={() => store.getState().alignSelected(2)}
+                  onClick={() => actions.alignSelected(2)}
                 />
                 <ToolButton
                   label={t('editor.delete')}
                   icon={Trash2}
                   className="text-destructive"
-                  onClick={() => store.getState().removeSelected()}
+                  onClick={() => actions.removeSelected()}
                 />
                 <span className="mx-1 h-5 w-px bg-border" />
                 {/* 도면 가져오기는 에셋 브라우저(< lg 에서 숨는다)가 아니라
@@ -1097,7 +1117,7 @@ export default function TwinSceneEditor({
         }}
         file={floorplanSeed}
         // 한 번에 넣어야 되돌리기 한 칸으로 임포트 전체가 사라진다.
-        onImport={nodes => useTwinEditorStore.getState().addNodes(nodes)}
+        onImport={nodes => actions.addNodes(nodes)}
       />
 
       {features.models && (

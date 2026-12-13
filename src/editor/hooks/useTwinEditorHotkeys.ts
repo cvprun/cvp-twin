@@ -1,6 +1,6 @@
 import {useEffect, useRef} from 'react';
 
-import {useTwinEditorStore} from '@/editor/state/store';
+import type {TwinEditor} from '@/editor/hooks/useTwinEditor';
 import {shouldIgnoreHotkey} from '@/lib/hotkeys';
 
 /**
@@ -12,6 +12,9 @@ import {shouldIgnoreHotkey} from '@/lib/hotkeys';
  *
  * `Backspace` 도 함께 받는다. 맥 키보드에서 `delete` 라고 적힌 키가 보내는 것이
  * 그 값이라, 이걸 빼면 맥 사용자에게는 삭제 키가 없는 셈이 된다.
+ *
+ * 키는 `window` 에 걸리므로 한 페이지에 편집기를 여럿 그리면 하나만 `enabled` 로 켠다. 둘을 켜면 한 키가 두
+ * 세션에 함께 적용된다.
  */
 export interface TwinEditorHotkeyOptions {
   /**
@@ -23,15 +26,16 @@ export interface TwinEditorHotkeyOptions {
 }
 
 export function useTwinEditorHotkeys(
+  editor: TwinEditor,
   enabled: boolean,
-  options: TwinEditorHotkeyOptions = {}
+  handlers: TwinEditorHotkeyOptions = {}
 ): void {
   // 콜백이 매 렌더 새로 오더라도 리스너를 다시 붙이지 않는다. 붙였다 떼는 사이에
   // 눌린 키는 아무 데도 닿지 않는다. 갱신을 효과에 두는 이유는 렌더 중 ref 를
   // 만지면 안 되기 때문이다(React Compiler 가 막는다).
-  const escapeRef = useRef(options.onEscape);
+  const escapeRef = useRef(handlers.onEscape);
   useEffect(() => {
-    escapeRef.current = options.onEscape;
+    escapeRef.current = handlers.onEscape;
   });
 
   useEffect(() => {
@@ -59,17 +63,16 @@ export function useTwinEditorHotkeys(
       if (shouldIgnoreHotkey(event.target)) {
         return;
       }
-      const store = useTwinEditorStore.getState();
-      if (store.selectedIds.length === 0) {
+      if (editor.store.getState().selectedIds.length === 0) {
         return;
       }
       // 막지 않으면 Backspace 가 뒤로 가기로 새는 브라우저가 있다. 저장하지 않은
       // 배치를 들고 페이지를 떠나는 것이라 되돌릴 수 없다.
       event.preventDefault();
-      store.removeSelected();
+      editor.actions.removeSelected();
     }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled]);
+  }, [editor, enabled]);
 }

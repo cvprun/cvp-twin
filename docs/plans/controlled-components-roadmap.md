@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 4 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 5 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -474,13 +474,26 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 5. 편집 세션(스토어 팩토리)
 
-- [ ] `src/editor/state/store.ts`: `createTwinEditorStore(init)`(§4.3). 모듈 변수 `dragBaseline` 과 `withoutHistory` 를 팩토리 안의 클로저로 옮기고, 액션 안의 `useTwinEditorStore.temporal` 을 그 인스턴스의 `temporal` 로 바꾼다. 바인딩 슬라이스(`bindings` · `bindingsDirty` · `setBindings` · `loadScene` · `markSaved({bindings})`)를 더한다. `partialize` 는 `{nodes}` 그대로다(D4). 모듈 싱글턴 `useTwinEditorStore` 를 지운다
-- [ ] `src/editor/state/store.test.ts`: 지금 시험(269줄)을 `createTwinEditorStore()` 인스턴스로 바꾼다. 더할 시험: 두 인스턴스는 노드 · 선택 · 기록을 나누지 않는다 · 한쪽의 드래그 중(`beginTransform`)이 다른 쪽 commit 에 영향을 주지 않는다 · `setBindings` 는 기록에 남지 않는다 · `loadScene` 은 기록을 비운다
-- [ ] `src/editor/hooks/useTwinEditor.ts`: `createTwinEditor` · `useTwinEditor` · `useTwinEditorState`(§4.3). `actions` 객체는 인스턴스마다 한 번 만든다. 시험: 렌더가 거듭되어도 `actions` 가 같은 객체 · `useTwinEditorState` 가 고른 조각이 바뀔 때만 다시 그린다
-- [ ] `useTwinEditorHotkeys(editor, enabled, handlers)` 로 바꾸고 시험을 인스턴스로 바꾼다
-- [ ] `TwinSceneEditor` 가 `useTwinEditor()` 로 자기 세션을 만들고, `bindings` · `bindingsDirty` 의 `useState` 를 세션으로 옮긴다. 언마운트 때 `clear()` 를 부르던 effect 를 지운다(인스턴스가 함께 사라진다). 선택 prop `editor?: TwinEditor` 를 더한다(주면 그것을 쓴다)
-- [ ] 새 시험(`src/editor/TwinSceneEditor.test.tsx` 의 동결 블록 밖): 편집기 둘을 한 페이지에 그리면 한쪽에서 놓은 장비가 다른 쪽 캔버스에 없다(단축키는 한쪽만 켠다, D16)
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/editor/state/store.ts`: `createTwinEditorStore(init)`(§4.3). 모듈 변수 `dragBaseline` 과 `withoutHistory` 를 팩토리 안의 클로저로 옮기고, 액션 안의 `useTwinEditorStore.temporal` 을 그 인스턴스의 `temporal` 로 바꾼다. 바인딩 슬라이스(`bindings` · `bindingsDirty` · `setBindings` · `loadScene` · `markSaved({bindings})`)를 더한다. `partialize` 는 `{nodes}` 그대로다(D4). 모듈 싱글턴 `useTwinEditorStore` 를 지운다
+- [x] `src/editor/state/store.test.ts`: 지금 시험(269줄)을 `createTwinEditorStore()` 인스턴스로 바꾼다. 더할 시험: 두 인스턴스는 노드 · 선택 · 기록을 나누지 않는다 · 한쪽의 드래그 중(`beginTransform`)이 다른 쪽 commit 에 영향을 주지 않는다 · `setBindings` 는 기록에 남지 않는다 · `loadScene` 은 기록을 비운다
+- [x] `src/editor/hooks/useTwinEditor.ts`: `createTwinEditor` · `useTwinEditor` · `useTwinEditorState`(§4.3). `actions` 객체는 인스턴스마다 한 번 만든다. 시험: 렌더가 거듭되어도 `actions` 가 같은 객체 · `useTwinEditorState` 가 고른 조각이 바뀔 때만 다시 그린다
+- [x] `useTwinEditorHotkeys(editor, enabled, handlers)` 로 바꾸고 시험을 인스턴스로 바꾼다
+- [x] `TwinSceneEditor` 가 `useTwinEditor()` 로 자기 세션을 만들고, `bindings` · `bindingsDirty` 의 `useState` 를 세션으로 옮긴다. 언마운트 때 `clear()` 를 부르던 effect 를 지운다(인스턴스가 함께 사라진다). 선택 prop `editor?: TwinEditor` 를 더한다(주면 그것을 쓴다)
+- [x] 새 시험(`src/editor/TwinSceneEditor.test.tsx` 의 동결 블록 밖): 편집기 둘을 한 페이지에 그리면 한쪽에서 놓은 장비가 다른 쪽 캔버스에 없다(단축키는 한쪽만 켠다, D16)
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 스토어(`src/editor/state/store.ts`): `createTwinEditorStore(init?: TwinEditorInit): TwinEditorStore`(`TwinEditorInit = {nodes?, bindings?}`, 처음 값은 바뀜도 되돌리기 기록도 아니다). `zustand/vanilla` 의 `createStore` 로 만들어 React 에 닿지 않는다. `dragBaseline` · `withoutHistory` 는 팩토리 안의 클로저이고 액션은 자기 인스턴스의 `temporal` 만 부른다. 상태 타입은 `TwinEditorSnapshot`(값) · `TwinEditorActions`(액션) · `TwinEditorState`(둘의 합)로 갈랐다. `loadNodes` · `clear` 는 쓰는 곳이 `loadScene` 과 지운 언마운트 effect 뿐이라 지웠다. `setBindings` · `markSaved` 는 `withoutHistory` 안에서 고친다. zundo 는 `partialize` 가 `{nodes}` 여도 `set` 마다 기록을 한 칸 쌓으므로(같음 비교 없음), 멈추지 않으면 바인딩을 고칠 때마다 아무것도 바꾸지 않는 되돌리기 칸이 생긴다. `setBindings` · `loadScene` · `markSaved` 는 `readonly` 배열을 받아 복사한다(§4.3 의 `TwinBindingInput[]` 보다 넓다)
+- 세션(`src/editor/hooks/useTwinEditor.ts`): `createTwinEditor(init?)` · `useTwinEditor(init?)`(`useState` 의 지연 초기값이라 `init` 은 처음 한 번) · `useTwinEditorState(editor, select, equal = shallow)`. zustand 5 의 `useStore` 는 비교 함수를 받지 않고 `zustand/traditional` 은 `use-sync-external-store` 를 의존성으로 더해야 해서, `useShallow` 와 같은 방식(앞의 값과 같으면 앞의 값을 돌려준다)에 비교 함수만 받게 했다. `actions` 는 스토어 상태에서 값 칸을 뺀 객체를 세션을 만들 때 한 번 고른다(zustand 의 액션 함수는 처음 만든 것이 바뀌지 않는다). `history` 도 세션마다 한 객체다
+- `useTwinEditorHotkeys(editor, enabled, handlers)`. 시험은 세션 인스턴스로 바꾸고 "켠 세션의 선택만 지운다" 를 더했다
+- `TwinSceneEditor`: 선택 prop `editor?` · `hotkeys?`(기본 `true`)를 더했다(D14 의 선택 prop). `hotkeys={false}` 는 편집 단축키(삭제 · Esc)와 보기 단축키(`useTwinViewHotkeys`)를 함께 끈다. 보기 단축키도 `window` 에 걸리기 때문이다. 훅은 조건 없이 불러야 하므로 `editor` 를 받아도 `useTwinEditor()` 로 빈 세션 하나를 만들어 두고 쓰지 않는다. 값은 `useTwinEditorState` 한 번으로 일곱 칸을 객체로 고른다(얕은 비교). 처리기(`handleSelect` · 변형 셋 · 보이기 · 잠그기 등)는 `actions` · `editor` 에만 기대므로 렌더가 거듭되어도 같다. 바인딩 `useState` 둘은 세션으로 옮겼다(`BindingPanel` 의 `onChange` 는 `actions.setBindings` 그대로). 씬 싣기는 노드 · 바인딩을 함께 `loadScene` 으로 레이아웃 effect 에서 한다. 전에는 바인딩만 렌더 중에 화면 상태로 넣었는데, 이제 바깥 스토어라 렌더 중에 고칠 수 없다. 세션이 바뀌면(`editor` prop) 받은 씬을 새 세션에 다시 싣는다. 언마운트 때 `clear()` 하던 effect 는 지웠고 동결 시험 "편집기를 닫고 다시 그리면 앞의 노드가 남지 않는다" 가 그대로 통과한다
+- 저장 흐름(검사 → 문서 → 썸네일 → 바인딩 교체 → `markSaved({bindings: live})`)은 그대로다. 다른 점 하나: 지운 노드의 바인딩을 떨구는 `liveBindings` 가 저장을 시작할 때 읽은 노드(보낸 문서의 노드)를 쓴다. 전에는 썸네일을 올린 뒤의 스토어 노드를 읽어, 저장하는 사이에 지운 노드의 바인딩이 서버 문서에는 있는 노드인데도 떨어질 수 있었다
+- 편집기 둘 시험은 동결 파일 밖의 새 파일 `src/editor/TwinSceneEditor.multi.test.tsx` 에 두었다. 동결 파일의 캔버스 대역은 마지막에 그린 props 하나만 `canvas.props` 에 남겨 편집기 둘을 가를 수 없고, 대역을 넓히면 기존 줄이 바뀐다. 새 파일의 대역은 자기 자리에 `data-names`(그리는 노드 이름)를 적는 `div` 를 그리고, 시험은 편집기마다 `section` 안에서 그 자리를 읽는다. 시험 셋: 왼쪽 카탈로그로 놓은 장비가 오른쪽 캔버스에 없고 바뀜 표시 · 실행 취소도 제 것만이다 · 단축키는 켠 편집기(왼쪽)에만 걸린다(오른쪽 `hotkeys={false}`, 양쪽에서 같은 노드를 고르고 `Delete`) · `editor` 로 준 세션에 씬을 싣고 편집한다. `useTwinEditor` 를 잠시 모듈 하나의 세션으로 바꾸면 앞의 두 시험이 실패함을 확인했다
+- 공개 API: `src/index.ts` 에서 `useTwinEditorStore` 를 지우고 `createTwinEditor` · `useTwinEditor` · `useTwinEditorState` · `TwinEditor` · `TwinEditorActions` · `TwinEditorInit` · `TwinEditorSnapshot` · `TwinEditorStore` 를 낸다(Phase 10 에서 `@cvprun/twin/editor` 로 정리한다). `docs/guides/api.md` 의 진입점 표 · 편집기 prop 표를 고치고 "편집 세션" 절을 더했다. README 두 개와 `CLAUDE.md` 는 스토어를 말하지 않아 고치지 않았다
+- 줄 수: `TwinSceneEditor` 1,150 → 1,170(prop 둘과 주석, `useCallback` 의 의존성 줄)
+- 동결 diff(`git diff -M 0770526 -- src/TwinSceneEditor.test.tsx src/TwinViewer.test.tsx src/editor/TwinSceneEditor.test.tsx src/viewer/TwinViewer.test.tsx e2e-tests/`)는 Phase 2 와 같이 파일마다 경로 3 줄뿐이다. 이 Phase 에서 두 화면 시험과 `e2e-tests/` 는 바뀌지 않았다
+- `./check-all.sh` 전체 통과(52 초). format 4 초 · lint 5 초 · build 5 초 · pack 8 초 · storybook 4 초 · test 15 초 · e2e 11 초(17 시험). 시험은 148 파일 · 2,577 시험(Phase 4 보다 2 파일 · 20 시험 늘었다: `store` +8 · `useTwinEditor` 8 · `useTwinEditorHotkeys` +1 · `TwinSceneEditor.multi` 3). 콘솔 블록 · 미처리 오류 0
 
 ### Phase 6. 편집기의 잎 조각을 controlled 로
 

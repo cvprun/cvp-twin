@@ -2,10 +2,10 @@
 
 진입점은 둘이다.
 
-| 진입점              | 내용                                                                                                                                                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
-| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · `useTwinEditorStore` · `useTwinSimulation` · `twinI18n` · 파일 검사(`inspectGlb` · `modelImportOf` · `inspectScreenImage`)      |
+| 진입점              | 내용                                                                                                                                                                                                                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core` | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다                                              |
+| `@cvprun/twin`      | `core` 의 것 전부와 화면: `TwinViewer` · `TwinSceneEditor` · `TwinCanvas` · `TwinHostProvider` · host 포트 타입 · 편집 세션(`createTwinEditor` · `useTwinEditor` · `useTwinEditorState`) · `useTwinSimulation` · `twinI18n` · 파일 검사(`inspectGlb` · `modelImportOf` · `inspectScreenImage`) |
 
 문서 형식은 [씬 문서 형식](document-format.md), 데이터를 주는 쪽은 [host 포트](host-port.md)를 본다.
 
@@ -59,9 +59,12 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
 | `headerStart?`   | 제목 줄의 앞                                                                                     |
 | `headerEnd?`     | 제목 줄의 끝                                                                                     |
 | `className?`     | 바깥 틀의 클래스. 받은 영역을 채운다                                                             |
+| `editor?`        | 편집 세션(아래). 주면 그 세션을 쓰고, 없으면 마운트마다 자기 세션을 만든다                       |
+| `hotkeys?`       | 단축키(삭제 · Esc · 보기)를 `window` 에 거는가. 기본은 `true`                                    |
 
-- **편집기는 한 페이지에 하나다.** 편집 상태(노드 · 선택 · 되돌리기 기록)가 모듈 하나의 스토어
-  (`useTwinEditorStore`)에 있다. 편집기를 떠나면(언마운트) 스토어를 비운다
+- 편집 상태(노드 · 선택 · 되돌리기 기록 · 데이터 연결)는 편집 세션에 있다. 세션은 편집기마다 따로라 한 페이지에
+  편집기를 여럿 그릴 수 있다. 단축키는 `window` 에 걸리므로 하나만 켜고 나머지는 `hotkeys={false}` 로 둔다.
+  편집기를 떠나면(언마운트) 자기 세션도 함께 사라진다
 - 탭 닫기 · 새로고침은 편집기가 `beforeunload` 로 막는다. host 의 화면 이동(라우터)은 `onDirtyChange` 로 받은 상태로
   host 가 막는다. 편집기 안의 단추(`onExit` · `onOpenViewer`)는 편집기가 묻는다
 - 저장은 문서(`useSaveDocument`) → 썸네일(`thumbnail.save`, 실패해도 저장은 끝난다) → 바인딩(`useReplaceBindings`,
@@ -69,6 +72,36 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
 - `importFile` 은 host 가 받은 파일(끌어다 놓기 등)을 편집기의 가져오기로 넘긴다. 새 `File` 이 올 때마다 `.glb` 는 모델
   가져오기(모델 묶음이 있을 때), `.dxf` 는 평면도 가져오기를 그 파일로 연다. 쓸 수 없는 씬이거나 다른 확장자면
   무시한다. 같은 파일 객체를 다시 넘겨도 다시 열지 않는다(대화상자를 닫은 뒤 다시 열려면 `null` 을 거쳐 넘긴다)
+
+## 편집 세션
+
+편집기의 상태는 세션 객체(`TwinEditor`)다. `TwinSceneEditor` 의 `editor` 로 넘기면 바깥에서 같은 세션을 읽고
+고칠 수 있다. 씬 id 가 바뀌면 편집기가 받은 씬을 그 세션에 싣는다(`loadScene`).
+
+```tsx
+import {TwinSceneEditor, useTwinEditor, useTwinEditorState} from '@cvprun/twin';
+
+function SceneEditing({sceneId}: {sceneId: string}) {
+  const editor = useTwinEditor();
+  const nodeCount = useTwinEditorState(editor, state => state.nodes.length);
+  return (
+    <>
+      <p>{nodeCount}</p>
+      <TwinSceneEditor sceneId={sceneId} editor={editor} />
+    </>
+  );
+}
+```
+
+| 이름                                         | 뜻                                                                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTwinEditor(init?)`                    | 세션을 만든다(훅 밖 · 시험). `init` 은 `{nodes?, bindings?}` 이고 바뀜도 되돌리기 기록도 아니다                                                                                                         |
+| `useTwinEditor(init?)`                       | 마운트마다 세션 하나. `init` 은 처음 그릴 때만 읽는다                                                                                                                                                   |
+| `useTwinEditorState(editor, select, equal?)` | 세션의 값을 골라 구독한다. 고른 값이 `equal`(기본은 얕은 비교)로 같으면 다시 그리지 않는다                                                                                                              |
+| `TwinEditor`                                 | `{store, actions, history}`. `actions` 는 세션마다 한 번 만든 같은 객체다(`addNode` · `selectNode` · 변형 3단계 · `setBindings` · `loadScene` · `markSaved` 등). `history` 는 노드의 `undo` · `redo` 다 |
+| `TwinEditorSnapshot`                         | `nodes` · `selectedIds`(마지막이 기준) · `transformMode` · `snap` · `dirty` · `bindings` · `bindingsDirty`                                                                                              |
+
+데이터 연결(`bindings`)과 선택은 되돌리기 기록 밖이다. 배치를 되돌려도 데이터 연결은 남는다.
 
 ## 파일 검사
 
