@@ -3,6 +3,12 @@
 cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버 없는 데모 앱(`demo/`). 공개 저장소다. 구조와
 스크립트는 [README](README.ko.md) 를 본다.
 
+## 진행 중인 플랜
+
+- **controlled 컴포넌트 분할**(화면을 L1 조각 · L2 데이터 훅 · L3 조립으로 가르고 `editor` · `viewer` 진입점을 낸다)
+  → [controlled 컴포넌트 분할 로드맵](docs/plans/controlled-components-roadmap.md). Phase 마다 구현 →
+  `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit` 을 반복한다
+
 ## 명령어
 
 `node`, `npm`, `npx` 대신 `./node`, `./npm`, `./npx` 를 쓴다(저장소 안의 Node 24).

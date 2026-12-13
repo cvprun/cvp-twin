@@ -1,0 +1,498 @@
+# Controlled 컴포넌트 분할 로드맵
+
+> **상태: 진행 중 (2026-12-14). Phase 0 완료.**
+
+`@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
+props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
+두 화면은 L1 과 L2 를 조립한 결과(L3)로 남겨 같은 동작을 낸다. 소비자는 L3 를 그대로 쓰거나 L2 · L1 으로 자기 화면을
+짠다.
+
+## 1. 요구 사항 (사용자 결정, 2026-12-11)
+
+| 항목         | 결정                                                                                                                                                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 목표         | (원문) "최대한 Controlled Components 으로 cvp-twin 으로 분한하고, 인터페이스나 훅을 사용하여 분할하여 렌더링과 데이터를 나누고 싶다"                                                                                 |
+| 호환         | (원문) "현재 다른 사용자가 사용하는 API 등은 없다. 신경쓰지 말고 진행해도 상관 없다." 공개 API 를 깨도 된다                                                                                                          |
+| 회귀         | (원문) "진행하면서 현재 정상적으로 작동하는 기능은 정상 작동을 보장해야 한다. (회귀 테스트 포함)"                                                                                                                    |
+| 구조         | (원문) "라이브러리 답게 컴포넌트로 분할된 구조가 적절해야 한다."                                                                                                                                                     |
+| 편집 상태    | **세션 객체.** `useTwinEditor()` 가 스토어 인스턴스를 만들고 조각은 그 세션을 받는다(react-hook-form · TanStack Table 과 같은 모양). 문서 단위의 바깥 통로를 둔다. `nodes` · `onNodesChange` 완전 제어는 하지 않는다 |
+| 진입점       | **서브패스 분리.** `@cvprun/twin/core`(그대로) · `@cvprun/twin/editor` · `@cvprun/twin/viewer` · `@cvprun/twin`(캔버스 · host · 모든 것을 다시 냄)                                                                   |
+| `TwinCanvas` | **내부 분할은 이번 범위 밖.** API 만 정리한다(`onViewReady` · `onCaptureReady` · `onImmersiveReady` 를 ref 핸들 하나로). three 엔진과 React 어댑터를 가르는 일은 후속 플랜이다                                       |
+
+## 2. 배경 (현황 조사)
+
+### 2.1 기준선
+
+| 항목                 | 값 (2026-12-14, `c371bdc`)                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| vitest(`./test run`) | 139 파일 · 2,472 시험 통과                                                                                               |
+| E2E(`e2e-tests/`)    | `smoke.spec.ts` 2 · `twin.spec.ts` 15(1 ~ 15번)                                                                          |
+| 화면 시험            | `src/TwinSceneEditor.test.tsx`(383줄, 20 시험) · `src/TwinViewer.test.tsx`(558줄, 32 시험)                               |
+| 공개 진입점          | `@cvprun/twin` · `@cvprun/twin/core`(`package.json` 의 `exports`, `scripts/package-info.mjs` 가 `src/<이름>.ts` 로 푼다) |
+| 데모가 쓰는 화면 API | `demo/Workspace.tsx` 가 `TwinHostProvider` · `TwinSceneEditor` · `TwinViewer` · `twinI18n` 만 쓴다                       |
+
+### 2.2 층으로 본 지금의 파일
+
+`useState` · effect · host 훅 · 스토어 사용을 센 결과다.
+
+| 분류                         | 파일                                                                                                                                                                                                                                                         | 판단                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| 이미 controlled              | `components/editor/SceneTree` · `NodeInspector` · `NodeDetails` · `FloorplanPreview` · `components/viewer/ReplayBar` · `components/TwinViewMenu` · `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `SceneHeader` · `ThreeCanvas`                              | 자리만 옮긴다                                       |
+| 날짜 형식만 host             | `components/viewer/ValuesPanel` · `components/TwinStatusOverlay`(`useFormatDateTime`)                                                                                                                                                                        | `formatTime` prop 으로 바꾼다                       |
+| 임시 UI 상태만               | `ModelLibrary`(이름 바꾸기 · 삭제 확인) · `ScenarioDialog`(입력 초안) · `BindingPanel` 의 `showRules`                                                                                                                                                        | 그대로 둔다(D6)                                     |
+| host 에 묶인 조각            | `AssetBrowser`(`useAssets` · `useHostFeatures` · `assetThumbnailUrl`) · `BindingPanel` · `BindingTargets`(`useHostFeatures` · `useScreenImages`) · `ScreenImageLibrary`(목록 · 올리기 · 지우기 · `imageUrl`) · `ModelImportDialog`(`useImportModel`, 상태 8) | 그리기와 훅으로 가른다                              |
+| 데이터 흐름이 안에 있는 조각 | `FloorplanImportDialog`(상태 11, DXF 해석 · 변환)                                                                                                                                                                                                            | 흐름을 훅으로 뺀다                                  |
+| 화면(조립과 데이터가 섞임)   | `TwinSceneEditor`(1,180줄 · `useState` 21 · 스토어 참조 30 · host 훅 10) · `TwinViewer`(914줄 · `useState` 17 · host 훅 13)                                                                                                                                  | L2 훅과 L1 조각으로 가른다                          |
+| 이미 훅인 데이터             | `hooks/useTwinLiveData`(`useValues`) · `useTwinReplay` · `useTwinRecorder` · `useTwinScreenMedia`(`useHostFunctions`) · `useTwinSimulation`(순수) · `useWallDrawing`(순수)                                                                                   | 자리만 옮긴다                                       |
+| 몰래 저장하는 상태           | `hooks/useResizableSidebar`(`localStorage` `cvp.twin.sidebarWidth`) · `lib/twin/vr-settings.ts`(`localStorage`)                                                                                                                                              | controllable 로 바꾸고 저장은 L3 의 기본값으로 둔다 |
+| 모듈 싱글턴                  | `store/twin-editor.ts` 의 `useTwinEditorStore`(zustand + zundo). 액션 안에서 `useTwinEditorStore.temporal` 을 직접 부르고, 드래그 기준(`dragBaseline`)이 모듈 변수다                                                                                         | 팩토리로 바꾼다                                     |
+
+### 2.3 화면이 들고 있는 데이터 일
+
+**`TwinSceneEditor`**
+
+| 묶음               | 지금 위치(줄)                                                                                      | 옮길 곳                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 씬 싣기와 맞추기   | `loadedSceneId` · `sceneRef` · `useLayoutEffect` 로 `loadNodes`(약 300 ~ 330)                      | `useTwinSceneEditing`                         |
+| 바인딩             | `bindings` · `bindingsDirty` · `loadBindings` · `bindingSummary`(약 280 ~ 380)                     | 세션 스토어 + `core` 의 순수 함수             |
+| 바뀜과 떠나기      | `anyDirty` · `onDirtyChange` · `leave` · `beforeunload`(약 380 ~ 415)                              | `useTwinLeaveGuard`                           |
+| 저장               | `handleSave` · `reloadAfterConflict` · 썸네일 캡처(약 590 ~ 670)                                   | `useTwinSceneEditing`                         |
+| 모델               | `placeModel` · `removeModel` · `blockedDelete`                                                     | `useTwinModelLibrary`                         |
+| 놓기               | `placeAsset`(파라메트릭 기본값 · 언어별 이름)                                                      | `core` 순수 함수 + `usePlacement`             |
+| 벽 · 평면도 이미지 | `drawing` · `drawHeight` · `drawThickness` · `drawCursor` · `underlay` · `underlayRatioRef`        | `useWallDrawingTool` · `useFloorplanUnderlay` |
+| 카메라 · 보기      | `requestedCameraId` · `viewApiRef` · `alignCameraToView` · `canAlignCamera` · `useTwinViewHotkeys` | `useEditorCamera`                             |
+| 목록 펼침          | `unfoldedIds` · `followedId` · `detailsTab`                                                        | `useSceneTreeFold`                            |
+| 가져오기           | `importOpen` · `floorplanOpen` · `modelSeed` · `floorplanSeed` · `takenFile`                       | `useEditorImports`                            |
+
+**`TwinViewer`**
+
+| 묶음                      | 지금 위치                                                                                                                         | 옮길 곳                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 씬 · 노드 · 바인딩 · 단계 | `useScene` · `resolveQueryPhase`                                                                                                  | `useTwinViewerScene`                         |
+| 값과 쓰기                 | `useTwinLiveData` · `useWriteValues` · `valueEntries` · `resetValues` · `writeProblem`                                            | `useTwinValueControls`                       |
+| 시나리오                  | 목록 · 고른 것 · 대화상자 · 만들기 · 고치기 · 지우기 · `useTwinSimulation`                                                        | `useTwinScenarioSet`                         |
+| 녹화                      | 목록 · 고른 것 · `useTwinReplay` · `useTwinRecorder` · 기록 시작 · 지우기                                                         | `useTwinRecordingSet`                        |
+| 표시 계산                 | `readings` · `statusEmissive` · `animation`(`paramOverrides` · `flowSpeed` · `travelOffset`)                                      | `core` 순수 함수(`lib/twin/readings.ts`)     |
+| 현장 몰입                 | `immersive` · `xrSession` · `pointerLocked` · `lockedOnce` · `spawnRequest` · `follow` · `vrSettings` · `enterSite` · `leaveSite` | `useTwinSite`                                |
+| 알림 · 삭제 확인          | `notice` · `deleting` · `deleteError` · `confirmDelete`                                                                           | `useTwinRecordingSet` · `useTwinScenarioSet` |
+
+### 2.4 시험이 내부에 닿는 곳
+
+- `src/TwinSceneEditor.test.tsx` 가 모듈 스토어(`useTwinEditorStore.getState()`)를 직접 읽고 고친다(32 · 36 · 84 · 90 · 196 · 207 · 208 · 229 · 231 · 235행). 스토어가 인스턴스가 되면 이 시험이 그대로는 성립하지 않는다. 그래서 리팩터링 **전에** 관측을 공개 경계(캔버스 대역의 props 와 DOM)로 옮긴다(Phase 1).
+- 두 화면 시험은 `vi.mock('@/components/TwinCanvas', …)` 로 캔버스 대역을 두고, 대역이 받은 props 를 `canvas.props` 에 남긴다. 캔버스는 이미 controlled 라서 `nodes` · `selectedIds` · `transformMode` · `snap` · `drawMode` · `underlay` · `activeCameraId` · `statusEmissive` · `animation` 을 이 대역으로 관측할 수 있다.
+- `src/hooks/useTwinEditorHotkeys.test.ts` · `src/store/twin-editor.test.ts`(269줄)는 모듈 스토어를 쓴다. 팩토리로 바꿀 때 함께 고친다.
+- 스토리 6개가 `withHost` 를 쓴다(`AssetBrowser` · `BindingPanel` · `ScreenImageLibrary` · `ModelImportDialog` · `ValuesPanel` · `TwinStatusOverlay`). 조각이 controlled 가 되면 host 없이 그린다.
+
+### 2.5 함께 드러난 것
+
+- `src/core.ts` 의 `VERSION` 이 `'0.1.0'` 인데 `package.json` 은 `0.2.1` 이다. Phase 10 에서 맞추고 같음을 시험한다.
+- 평면도 이미지의 object URL 은 단추로 걷을 때만 `revokeObjectURL` 한다. 편집기를 떠날 때는 풀지 않는다. 동작을 바꾸는 것이므로 Phase 7 에서 고치고 "옮기며 바꾼 것" 에 적는다.
+
+## 3. 결정 사항
+
+| #   | 결정                                                                                                                                                                                               | 이유                                                                                               |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| D1  | 층은 셋이다. L1 화면 조각(controlled) · L2 데이터 훅(그리지 않음) · L3 조립 화면. host 포트(`TwinHost`)는 L2 만 부른다                                                                             | 그리기와 데이터를 가르는 경계를 import 규칙으로 검사할 수 있다                                     |
+| D2  | 편집 상태는 세션 객체(`TwinEditor`)다. `useTwinEditor()` 가 만들고 L2 훅 · L3 가 인자로 받는다                                                                                                     | 사용자 결정. 드래그 begin/set/commit 이 되돌리기 한 칸이고, 프레임마다 부모가 다시 그려지지 않는다 |
+| D3  | 세션은 인자로 넘긴다. React 컨텍스트를 두지 않는다                                                                                                                                                 | 한 페이지에 편집기 여럿을 그릴 수 있고, 어느 세션을 쓰는지 코드에 보인다                           |
+| D4  | 바인딩은 세션 스토어에 두되 되돌리기 기록 밖이다(zundo `partialize` 는 지금처럼 `nodes` 만)                                                                                                        | 배치를 되돌려도 데이터 연결이 남는다는 지금의 규칙(`TwinSceneEditor` 의 주석)을 지킨다             |
+| D5  | L1 의 상태 prop 은 `x` · `defaultX` · `onXChange` 셋이다. `useControllableState`(`src/ui/useControllableState.ts`)가 controlled 와 uncontrolled 를 함께 받는다. 사건은 `onVerb` 다                 | Radix(이미 의존성)와 같은 규약이라 소비자가 익숙하다                                               |
+| D6  | 저장하기 전까지만 있는 UI 상태(대화상자 안의 폼 초안, 이름 바꾸기 초안, 메뉴 펼침, 규칙 편집 펼침)는 L1 안에 둔다                                                                                  | 바깥으로 올리면 소비자가 그 상태를 관리해야 하고 얻는 것이 없다                                    |
+| D7  | 기능이 없음은 L1 에서 "데이터나 콜백이 `undefined`" 다. L1 은 `useHostFeatures` 를 부르지 않는다. 묶음의 있고 없음을 prop 으로 바꾸는 일은 L2 가 한다                                              | 화면이 이미 쓰는 규칙(`onExit` 이 없으면 나가기 단추가 없다)과 같다                                |
+| D8  | L1 은 `useTranslation(twinNs)` 를 써도 된다. 날짜 형식은 prop(`formatTime`)이다                                                                                                                    | 문구는 그리기의 일부다. 날짜 형식은 host 의 설정(시간대 · 언어)이라 데이터 쪽이다                  |
+| D9  | `localStorage` 는 L3 의 기본 동작에서만 쓴다. 키(`cvp.twin.sidebarWidth`, VR 설정 키)는 바꾸지 않는다                                                                                              | 기존 사용자의 저장값이 그대로 적용되어야 한다(회귀)                                                |
+| D10 | 진입점은 `core` · `editor` · `viewer` · 루트 넷이다. 루트는 셋을 모두 다시 내고 캔버스 · host 를 더한다                                                                                            | 사용자 결정                                                                                        |
+| D11 | 폴더 이동(Phase 2)은 동작 변경과 다른 커밋이다                                                                                                                                                     | 이동 diff 와 동작 diff 가 섞이면 회귀가 났을 때 원인을 좁힐 수 없다                                |
+| D12 | Phase 1 이 끝나면 두 화면 시험과 E2E 의 **단언을 동결**한다. 이후 바꿀 수 있는 것은 import 경로와 대역의 `vi.mock` 경로뿐이다. 단언을 바꿔야 하면 그 Phase 의 "구현 중 드러난 것" 에 이유를 적는다 | 리팩터링 전후의 동작이 같음을 같은 단언으로 보인다                                                 |
+| D13 | 경계 규칙은 Phase 3 에서 먼저 켜고, 아직 어기는 파일을 예외 목록(`BOUNDARY_EXCEPTIONS`)에 이름으로 둔다. Phase 마다 목록을 줄이고 Phase 11 에서 빈 목록을 확인한다                                 | 규칙이 늦게 켜지면 그사이 새 위반이 섞인다                                                         |
+| D14 | L3(`TwinSceneEditor` · `TwinViewer`)의 지금 props 는 바꾸지 않는다. 선택 prop 을 더하는 것만 한다                                                                                                  | 데모 앱과 E2E 가 L3 로 회귀를 검사한다                                                             |
+| D15 | i18n 키 · 문구는 바꾸지 않는다                                                                                                                                                                     | 화면 시험과 E2E 가 문구로 요소를 찾는다                                                            |
+| D16 | 단축키 훅은 세션과 `enabled` 를 받는다. L3 는 켜 두고, 한 페이지에 편집기를 여럿 그리는 소비자는 하나만 켠다                                                                                       | 단축키는 `window` 에 걸리므로 둘이 켜지면 한 키가 두 편집기에 적용된다                             |
+| D17 | 버전은 `0.3.0` 이다. 태그 · npm 게시 · push 는 사용자가 한다                                                                                                                                       | 공개 API 가 깨진다. 바깥으로 나가는 일은 사용자가 한다                                             |
+
+## 4. 설계
+
+### 4.1 폴더
+
+```text
+src/
+├── index.ts                 @cvprun/twin: core · canvas · host · editor · viewer 를 다시 낸다
+├── core.ts                  @cvprun/twin/core (그대로)
+├── editor.ts                @cvprun/twin/editor
+├── viewer.ts                @cvprun/twin/viewer
+├── canvas/                  편집기 · 뷰어 공용 3D
+│   ├── TwinCanvas.tsx · ThreeCanvas.tsx · TwinViewMenu.tsx
+│   └── useTwinViewHotkeys.ts · useTwinScreenMedia.ts
+├── scene/                   편집기 · 뷰어 공용 틀
+│   ├── SceneHeader.tsx · ScenePhaseFrame.tsx(불러오는 중 · 실패 · 없음)
+│   └── useScenePhase.ts(host: useScene + resolveQueryPhase)
+├── editor/
+│   ├── state/               세션 스토어(순수, React · host 없음)
+│   ├── hooks/               L2: 세션 훅 · host 연결 훅 · 도구 훅
+│   ├── components/          L1: 화면 조각
+│   └── TwinSceneEditor.tsx  L3
+├── viewer/
+│   ├── hooks/               L2
+│   ├── components/          L1
+│   └── TwinViewer.tsx       L3
+├── host/                    포트 · Provider · hooks · fake-host (그대로)
+├── lib/                     순수 로직 (+ lib/twin/readings.ts · lib/twin/placement.ts · lib/twin/editor-bindings.ts)
+├── ui/                      기본 조각 (+ useControllableState.ts · useResizableSidebar.ts · usePersistentState.ts)
+└── i18n/ · schemas/ · types/ · constants/ · styles/ (그대로)
+```
+
+`src/components/` · `src/hooks/` · `src/store/` 는 비운다. 진입점 파일 `src/editor.ts` 와 폴더 `src/editor/` 는 이름이 겹친다. `@/editor` 는 진입점, `@/editor/…` 는 폴더 안의 모듈이다. 라이브러리 안의 모듈은 진입점(`@/core` · `@/editor` · `@/viewer` · `@/index`)을 가져오지 않는다(진입점끼리만 가져온다). 이 규칙은 lint 로 검사한다(Phase 3).
+
+### 4.2 층 규칙
+
+| 층           | 경로                                                                                             | 가져와도 되는 것                                                                                                                 | 안 되는 것                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| L1 화면 조각 | `src/editor/components/**` · `src/viewer/components/**` · `src/scene/*.tsx` · `src/canvas/*.tsx` | `@/ui/**` · `@/lib/**` · `@/i18n/**` · `@/types/**` · `@/schemas/**` · `@/constants/**` · 같은 층의 조각 · `@/canvas/TwinCanvas` | `@/host/**` · `@/*/state/**` · `@/*/hooks/**` · `localStorage` · `sessionStorage` |
+| L2 데이터 훅 | `src/editor/hooks/**` · `src/viewer/hooks/**` · `src/scene/use*.ts` · `src/canvas/use*.ts`       | 위 전부 · `@/host/hooks` · `@/editor/state/**`                                                                                   | JSX 를 돌려주는 것 · L1 조각                                                      |
+| 세션 스토어  | `src/editor/state/**`                                                                            | `@/lib/**` · `zustand` · `zundo`                                                                                                 | React · `@/host/**`                                                               |
+| L3 조립 화면 | `src/editor/TwinSceneEditor.tsx` · `src/viewer/TwinViewer.tsx`                                   | L1 · L2 · `@/ui/usePersistentState`                                                                                              | `@/host/**` 를 직접 부르는 것(L2 를 거친다)                                       |
+
+검사: ESLint `no-restricted-imports`(층별 `files` 블록) · `src/boundary.test.ts`(L1 소스에 `localStorage` · `sessionStorage` · `@/host` 문자열이 없음, 동적 `import()` 포함).
+
+### 4.3 편집 세션
+
+```ts
+// src/editor/state/store.ts — React · host 없음
+export interface TwinEditorSnapshot {
+  nodes: TwinNode[];
+  selectedIds: string[]; // 마지막 항목이 짐벌 기준
+  transformMode: TransformMode;
+  snap: boolean;
+  dirty: boolean; // 노드
+  bindings: TwinBindingInput[]; // 되돌리기 기록 밖(D4)
+  bindingsDirty: boolean;
+}
+export interface TwinEditorActions {
+  // 지금 스토어의 것 그대로
+  addNode;
+  addNodes;
+  removeSelected;
+  duplicateSelected;
+  selectNode;
+  selectAll;
+  setTransformMode;
+  toggleSnap;
+  renameNode;
+  setNodeColor;
+  setNodeParams;
+  setNodeVisible;
+  setNodeLocked;
+  beginTransform;
+  setNodeTransform;
+  commitTransform;
+  alignSelected;
+  dropSelectedToFloor;
+  // 바뀌는 것
+  loadScene(input: {nodes: TwinNode[]; bindings: TwinBindingInput[]}): void; // loadNodes + loadBindings, 기록을 비운다
+  setBindings(next: TwinBindingInput[]): void; // bindingsDirty = true
+  markSaved(input?: {bindings?: TwinBindingInput[]}): void; // dirty · bindingsDirty 를 걷는다
+}
+export type TwinEditorStore = StoreApi<TwinEditorSnapshot & TwinEditorActions> & {
+  temporal: StoreApi<TemporalState<{nodes: TwinNode[]}>>;
+};
+export function createTwinEditorStore(init?: {
+  nodes?: readonly TwinNode[];
+  bindings?: readonly TwinBindingInput[];
+}): TwinEditorStore;
+export const TWIN_SNAP_STEPS; // 그대로
+
+// src/editor/hooks/useTwinEditor.ts
+export interface TwinEditor {
+  readonly store: TwinEditorStore;
+  /** 렌더마다 같은 객체. SceneTree 의 memo 행이 다시 그려지지 않게 한다. */
+  readonly actions: TwinEditorActions;
+  readonly history: {undo(): void; redo(): void};
+}
+export function createTwinEditor(init?): TwinEditor; // 훅 밖(시험 · 여러 화면이 나눠 쓸 때)
+export function useTwinEditor(init?): TwinEditor; // 마운트마다 하나. init 은 처음 한 번만 읽는다
+export function useTwinEditorState<T>(
+  editor: TwinEditor,
+  select: (state: TwinEditorSnapshot) => T,
+  equal?: (a: T, b: T) => boolean
+): T; // zustand useStore + useShallow 기본
+```
+
+문서 단위의 바깥 통로(사용자 결정의 "문서 단위 출구")는 `useTwinEditorState(editor, s => s.nodes)` 로 읽고 `editor.actions.loadScene(...)` 으로 넣는다. 저장 경계에서만 알리는 콜백은 L3 의 선택 prop `onSaved?(result)` 로 둔다.
+
+### 4.4 L2 훅
+
+**편집기(`src/editor/hooks/`)**
+
+| 훅                                                         | 돌려주는 것                                                                                                                             | 지금 코드                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `useTwinSceneEditing(editor, sceneId)`                     | `{phase, scene, canAuthor, retry, save({overVersion?}), saving, saveError, dismissSaveError, conflict, reloadAfterConflict, canvasRef}` | 씬 싣기 · `handleSave` · `reloadAfterConflict` · 캡처   |
+| `useTwinLeaveGuard({dirty, onDirtyChange})`                | `{leave(go), pending: boolean, confirm(), cancel()}` · `beforeunload`                                                                   | `anyDirty` · `leaving` · `beforeunload` effect          |
+| `useTwinEditorDirty(editor)`                               | `dirty \|\| bindingsDirty`                                                                                                              | `anyDirty`                                              |
+| `useTwinAssetCatalog()`                                    | `{assets, phase, retry, thumbnailUrl}`(`AssetBrowser` 에 넘길 값)                                                                       | `AssetBrowser` 안의 `useAssets` 등                      |
+| `useTwinModelLibrary(editor)`                              | `{models, enabled, place(model, scale?), rename, remove(model, force), blockedDelete, dismissBlocked, error}`                           | `placeModel` · `removeModel` · `blockedDelete`          |
+| `useModelImport({onImported})`                             | `{file, setFile, inspection, inspecting, name, setName, scale, setScale, percent, error, submit(), cancel(), reset()}`                  | `ModelImportDialog` 안의 상태 8                         |
+| `useScreenImageLibrary()`                                  | `{images, phase, retry, imageUrl, upload(file), uploading, remove(image), deleting, deleteError, message, broken, markBroken}`          | `ScreenImageLibrary` 안                                 |
+| `useFloorplanImport({file, open})`                         | `{document, roles, setRole, unitScale, setUnitScale, options, setOption, reading, error, preview, build(): TwinNode[]}`                 | `FloorplanImportDialog` 안의 상태 11                    |
+| `usePlacement(editor)`                                     | `{placeAsset(asset), placedEnvironment}`                                                                                                | `placeAsset` · `placedEnvironment`                      |
+| `useWallDrawingTool(editor)`                               | `{drawing, start(), stop(), height, setHeight, thickness, setThickness, cursor, preview, pick}`                                         | `useWallDrawing` + 그리기 상태                          |
+| `useFloorplanUnderlay()`                                   | `{underlay, pickFile(file), setWidth(width), clear()}` · 언마운트 때 URL 을 푼다                                                        | `underlay` · `underlayRatioRef` · 숨은 `<input>` 처리기 |
+| `useEditorCamera(editor, {canAuthor})`                     | `{activeCameraId, setActiveCameraId, preset, fit, alignCameraToView, canAlignCamera}` · 보기 단축키                                     | 카메라 · 보기 묶음                                      |
+| `useSceneTreeFold(editor)`                                 | `{unfoldedIds, toggleUnfold, detailsTab, setDetailsTab}`                                                                                | 펼침 · 서브탭                                           |
+| `useEditorImports({importFile, canAuthor, modelsEnabled})` | `{model: {open, file, setOpen}, floorplan: {open, file, setOpen}}`                                                                      | 가져오기 씨앗 파일                                      |
+| `useTwinEditorHotkeys(editor, enabled, handlers)`          | 없음(`window` 에 건다)                                                                                                                  | `hooks/useTwinEditorHotkeys.ts`                         |
+
+**뷰어(`src/viewer/hooks/`)**
+
+| 훅                                                                            | 돌려주는 것                                                                                                                                              | 지금 코드               |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `useTwinViewerScene(sceneId)`                                                 | `{phase, scene, nodes, bindings, canAuthor, retry}`                                                                                                      | 씬 · 노드 · 바인딩      |
+| `useTwinValueControls(sceneId, {nodes, bindings})`                            | `{live, entries, write(channel, value), reset(), pending, problem, dismiss}`                                                                             | 값 패널 묶음            |
+| `useTwinScenarioSet(sceneId, {valueKeys})`                                    | `{enabled, scenarios, selectedId, select, simulation, dialog, openDialog, closeDialog, submit, submitting, error, remove}`                               | 시나리오 묶음           |
+| `useTwinRecordingSet(sceneId, {values})`                                      | `{enabled, recordings, selectedId, select, replay, recorder, start(), stop(), notice, dismissNotice, remove}`                                            | 녹화 묶음 · 알림 띠     |
+| `useTwinTimeline({live, replay, simulation, mode})`                           | 지금 그릴 값 공급원(`TwinDataSnapshot`)과 모드                                                                                                           | `provider` · `timeline` |
+| `useTwinSite({nodes, readings, vrSettings?, onVrSettingsChange?})`            | `{xrSupported, immersive, enter(mode), leave(), pointerLocked, onLockChange, avatars, spawn, follow, setFollow, vrSettings, setVrSettings, canvasProps}` | 현장 몰입 묶음          |
+| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation` | 그대로                                                                                                                                                   | 그대로(자리만)          |
+
+### 4.5 L1 조각
+
+**편집기(`src/editor/components/`)**: 지금 것은 아래처럼 바꾸고, 새로 만드는 것은 `TwinSceneEditor` 의 JSX 에서 그대로 떼어 낸다.
+
+| 조각                                                                                | props 변화 또는 내용                                                                                                                                            |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AssetBrowser`                                                                      | `assets` · `phase` · `onRetry` · `thumbnailUrl(asset)` 를 더한다. `tab`/`defaultTab`/`onTabChange` · `category`/… · `search`/… 를 controllable 로. host 훅 제거 |
+| `BindingPanel` · `BindingTargets`                                                   | `screenImages?: {images, phase, imageUrl, onOpenLibrary}` 를 더한다. 없으면 화면 이미지 종류가 없다(D7)                                                         |
+| `ScreenImageLibrary`                                                                | `useScreenImageLibrary()` 의 값을 props 로 받는다. host 훅 제거                                                                                                 |
+| `ModelImportDialog`                                                                 | `useModelImport()` 의 값을 props 로 받는다. `open` · `onOpenChange` 는 그대로                                                                                   |
+| `FloorplanImportDialog`                                                             | `useFloorplanImport()` 의 값을 props 로 받는다                                                                                                                  |
+| `SceneTree` · `NodeInspector` · `NodeDetails` · `ModelLibrary` · `FloorplanPreview` | 자리만 옮긴다. `NodeDetails` 의 `tab` 은 controllable 로                                                                                                        |
+| 새 `EditorHeaderActions`                                                            | `{dirty, saving, onSave?, onOpenViewer?, onExit?}`                                                                                                              |
+| 새 `SaveStatusBar`                                                                  | `{error, conflict, onReload, onOverwrite}`                                                                                                                      |
+| 새 `TransformToolbar`                                                               | `{mode, onModeChange, snap, onSnapChange, onUndo, onRedo}`                                                                                                      |
+| 새 `SelectionToolbar`                                                               | `{onDuplicate, onDropToFloor, onAlign(axis), onDelete, onImportDxf, drawing, onDrawingChange, underlayActive, onUnderlayToggle}`                                |
+| 새 `WallDrawingBar`                                                                 | `{height, onHeightChange, thickness, onThicknessChange, underlayWidth?, onUnderlayWidthChange?}`                                                                |
+| 새 `UnderlayFileInput`                                                              | `forwardRef` 숨은 `<input type=file accept="image/*">` · `onFile(file)`                                                                                         |
+| 새 `LeaveConfirmDialog`                                                             | `{open, onConfirm, onCancel}`                                                                                                                                   |
+| 새 `EditorSkeleton`                                                                 | `{sidebarWidth}`                                                                                                                                                |
+| 새 `EditorSidebar`                                                                  | `{width, onResizeStart, children}`(구분선 + `aside`)                                                                                                            |
+
+**뷰어(`src/viewer/components/`)**
+
+| 조각                                                                          | props 변화 또는 내용                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `ValuesPanel` · `TwinStatusOverlay`                                           | `formatTime` 을 받는다. host 훅 제거                                            |
+| `ReplayBar` · `ScenarioDialog` · `TwinEnterSiteMenu` · `TwinImmersiveOverlay` | 자리만 옮긴다                                                                   |
+| 새 `ViewerHeaderActions`                                                      | 기록 · 값 · 되감기 · What-if · 각본 고치기 · 편집 단추. 각각 콜백이 없으면 없다 |
+| 새 `ViewerNoticeBar`                                                          | `{message, onDismiss}`                                                          |
+| 새 `ViewerSkeleton`                                                           | 지금의 불러오는 중 틀                                                           |
+| 새 `EntryDeleteDialog`                                                        | 기록 · 각본 지우기 확인(`DeleteFileDialog` 감쌈)                                |
+| 새 `ValuesDrawer`                                                             | 값 패널을 감싼 덮개와 닫기 단추                                                 |
+
+**공용(`src/scene/` · `src/canvas/`)**: `ScenePhaseFrame`(`{phase, header, onRetry, notFoundText, skeleton, children}`)이 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 그린다.
+
+### 4.6 순수 파생(`core` 로)
+
+| 함수                                                                     | 파일                              | 지금 위치                                      |
+| ------------------------------------------------------------------------ | --------------------------------- | ---------------------------------------------- |
+| `nodeReadings(nodes, bindings, snapshot, staleKeys?)`                    | `src/lib/twin/readings.ts`        | `TwinViewer` 의 `readings`                     |
+| `statusEmissiveOf(readings)` · `STATUS_EMISSIVE`                         | 같은 파일                         | `EMISSIVE` · `statusEmissive`                  |
+| `nodeAnimations(nodes, bindings, values)`                                | 같은 파일                         | `animation`(`paramOverrides` 등 호출)          |
+| `valueEntriesOf(nodes, bindings)`                                        | 같은 파일                         | `valueEntries`                                 |
+| `bindingSummaryOf(bindings)`                                             | `src/lib/twin/editor-bindings.ts` | `bindingSummary`                               |
+| `bindingsReadyToSave(nodes, bindings)` · `liveBindings(nodes, bindings)` | 같은 파일                         | `handleSave` 의 검사 · 지운 노드 바인딩 떨구기 |
+| `assetNodeSource(asset)` · `modelNodePlacement(model, scale)`            | `src/lib/twin/placement.ts`       | `placeAsset` · `placeModel`                    |
+
+`readings.ts` 가 가져오는 `paramOverrides` · `flowSpeed` · `travelOffset` 이 three 를 쓰지 않는지 Phase 4 에서 확인한다. 쓰면 `core` 대신 루트 진입점으로 낸다(경계는 `boundary.test.ts` 가 검사한다).
+
+### 4.7 `TwinCanvas` 핸들
+
+```ts
+export interface TwinCanvasHandle {
+  view: TwinViewApi | null; // 프리셋 · 맞추기 · 지금 시점
+  capture(): string | null; // 썸네일(data URL)
+  immersive: TwinImmersiveApi | null; // 몰입 중일 때만
+}
+// React 19 의 ref prop. onViewReady · onCaptureReady · onImmersiveReady 를 없앤다.
+<TwinCanvas ref={canvasRef} … />
+```
+
+## 5. 진행 방식 (모든 Phase 공통)
+
+각 Phase 마다 아래를 반복한다. 순서를 건너뛰거나 여러 Phase 를 한 커밋에 묶지 않는다.
+
+1. Phase 구현
+2. `./run format` → `./check-all.sh` 통과(format · lint · build · pack · storybook · test · e2e). 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류는 0 이어야 한다
+3. 이 파일의 해당 Phase Checklist 를 갱신한다(`[ ]` → `[x]`). 구현 중 드러난 사실은 그 Phase 아래 "구현 중 드러난 것" 으로 남긴다. D12 의 동결 단언을 바꿨으면 여기에 이유를 적는다
+4. `/git-commit` 으로 커밋한다(영어 Conventional Commits, 제목 50자 이내)
+5. 다음 Phase 로 간다
+
+E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` 단계 다음에 실행되는 순서를 바꾸지 않는다. 시험 수는 Phase 마다 기준선(139 파일 · 2,472 시험)보다 줄면 안 된다. 옮기거나 합쳐서 줄었으면 그 사실을 적는다.
+
+## 6. Phase
+
+### Phase 0. 기준선과 플랜 등록
+
+- [x] `./check-all.sh` 를 한 번 실행해 모든 단계가 통과함을 확인하고, 단계별 시간과 시험 수(§2.1)를 "구현 중 드러난 것" 에 적는다
+- [x] `CLAUDE.md` 에 "진행 중인 플랜" 절을 두고 이 파일을 한 줄로 가리킨다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 기준선(`c371bdc`, 2026-12-14): `./check-all.sh` 전체 통과(52 초). format 4 초 · lint 6 초 · build 5 초 · pack 8 초 · storybook 3 초 · test 14 초(139 파일 · 2,472 시험) · e2e 12 초(17 시험)
+- 플랜을 쓴 뒤 버전이 `0.2.1` 로 올랐다. `src/core.ts` 의 `VERSION` 은 여전히 `'0.1.0'` 이다(§2.5)
+
+### Phase 1. 회귀 기준선 시험
+
+리팩터링 전에, 지금 동작을 **공개 경계로만** 관측하는 시험을 갖춘다. 관측 수단은 DOM 과 캔버스 대역의 props 다(§2.4).
+
+**1-1. 편집기 시험을 공개 경계로 옮긴다**(`src/TwinSceneEditor.test.tsx`)
+
+- [ ] `renderEditor` 의 준비 완료 판정을 `useTwinEditorStore.getState().nodes` 대신 `canvas.props?.nodes` 길이로 한다
+- [ ] `editSomething()` 을 캔버스 대역의 `onTransformStart` → `onTransformEnd(id, transform)` 호출로 바꾼다(드래그 한 번과 같다)
+- [ ] 노드 수 · 이름 단언(196 · 229 · 231 · 235행)을 `canvas.props.nodes` 로 바꾼다
+- [ ] 선택 · 삭제(207 · 208행)를 `canvas.props.onSelect('lamp-1', false)` 와 삭제 도구 단추 누르기로 바꾼다
+- [ ] `afterEach` 의 `useTwinEditorStore.getState().clear()` 를 지운다. 대신 "편집기를 닫고 다시 그리면 앞의 노드가 남지 않는다" 시험을 더한다
+- [ ] 이 파일이 `@/store/twin-editor` 를 가져오지 않음을 확인한다
+
+**1-2. 편집기 동작 중 시험이 없는 것을 더한다**(같은 파일, `describe('회귀 기준선')`)
+
+- [ ] 바인딩을 고치면(`BindingPanel` 에서 추가) 바뀜 표시가 나오고 `onDirtyChange(true)` 가 불린다. 저장하면 `useReplaceBindings` 가 놓인 노드의 바인딩만 받고 표시가 걷힌다
+- [ ] 미완성 바인딩이 있으면 문서를 저장하지 않고 띠에 `editor.bindingsIncomplete` 문구를 보인다
+- [ ] 배치를 되돌려도(`editor.undo` 단추) 바인딩은 남는다
+- [ ] 도구 막대: 이동 · 회전 · 크기 단추가 `canvas.props.transformMode` 를, 스냅 단추가 `canvas.props.snap` 을 바꾼다
+- [ ] 선택 도구 막대: 복제는 노드를 하나 늘리고, 바닥에 내리기 · X 정렬 · Z 정렬은 `canvas.props.nodes` 의 좌표를 바꾼다. 각각 되돌리기 한 칸이다
+- [ ] 캔버스에서 하나를 고르면 그 행이 펼쳐지고 속성 칸(`NodeInspector`)이 보인다. 둘을 고르면 펼침이 바뀌지 않는다. 데이터 탭을 고른 채 다른 노드를 고르면 데이터 탭이 유지된다
+- [ ] 벽 그리기: 단추를 누르면 `canvas.props.drawMode` 가 참이다. `onDrawPick` 을 두 점으로 부르면 벽 노드가 하나 생긴다. `Escape` 를 누르면 그리기가 끝나고, 그리는 중이 아니면 `Escape` 가 다른 처리(대화상자 닫기)를 막지 않는다. 높이 · 두께 칸 값이 새 벽의 파라미터가 된다
+- [ ] 평면도 이미지: 숨은 파일 입력에 그림을 넣으면 `canvas.props.underlay` 가 생기고(폭 20, 비율에 따른 깊이, 불투명도 0.6), 폭 칸을 바꾸면 깊이가 비율로 따라온다. 단추를 다시 누르면 걷히고 `URL.revokeObjectURL` 이 불린다(`Image` 는 대역으로 `onload` 를 부른다)
+- [ ] 올린 모델: 모델 탭에서 놓으면 노드 이름이 모델 이름이고 `position[1]` 이 `-(bbox.minY) * scale` 이다. 이름 바꾸기가 `useUpdateModel` 을 부른다. 씬에 놓인 모델을 지우면 수를 들고 다시 묻고, 확인하면 `force: true` 로 다시 부른다
+- [ ] 보기: 보기 메뉴에서 카메라를 고르면 `canvas.props.activeCameraId` 가 그 id 이고, 그 카메라 노드를 지우면 `null` 이다. 카메라를 고른 채 "시점에 맞추기" 를 누르면 대역의 `currentView()` 값으로 위치 · `fov` 가 바뀐다
+- [ ] 하늘 · 지면 같은 환경 에셋이 이미 놓여 있으면 카탈로그의 그 카드를 누를 수 없다
+- [ ] 바뀐 것이 있을 때 `beforeunload` 이벤트가 `preventDefault` 된다. 저장한 뒤에는 되지 않는다
+- [ ] 사이드바 구분선을 끌면 폭이 바뀌고 손을 떼면 `localStorage['cvp.twin.sidebarWidth']` 에 남는다. 다시 그리면 그 폭이다
+
+**1-3. 뷰어 동작 중 시험이 없는 것을 더한다**(`src/TwinViewer.test.tsx`, `describe('회귀 기준선')`)
+
+- [ ] 각본 고치기 단추로 대화상자를 열고 저장하면 `useUpdateScenario` 가 `{scenarioId, input}` 을 받는다
+- [ ] 각본을 지우면 확인을 거쳐 `useDeleteScenario` 를 부르고 실시간으로 돌아온다
+- [ ] 상태 덮개의 노드를 누르면 그 노드가 강조되고(`canvas.props.selectedIds` 또는 강조 prop) 그 노드의 읽기가 보인다
+- [ ] 알림 띠의 닫기 단추가 띠를 걷는다
+- [ ] 표시 계산 고정: 견본 씬(값 · 흐름 · 이동 바인딩이 있는 것)에 정한 값을 넣고 `canvas.props.statusEmissive` · `canvas.props.animation` 을 `toEqual` 로 고정한다. 끊긴 채널은 회색(발광 0)이다
+- [ ] 되감기에서 기록을 고르면 `ReplayBar` 의 재생 · 속도 · 반복이 `useTwinReplay` 의 상태를 바꾼다
+
+**1-4. 동결**
+
+- [ ] 이 Phase 의 커밋 해시를 이 파일 §6 Phase 1 아래에 "동결 기준 커밋" 으로 적는다. 이후 `git diff <해시> -- src/**/TwinSceneEditor.test.tsx src/**/TwinViewer.test.tsx e2e-tests/` 에는 import · `vi.mock` 경로 줄만 남아야 한다(D12)
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 2. 폴더 재배치(동작 변화 없음)
+
+§4.1 의 자리로 `git mv` 만 한다. 코드의 뜻은 바꾸지 않는다(D11).
+
+- [ ] `src/components/TwinCanvas.tsx` · `ThreeCanvas.tsx` · `TwinViewMenu.tsx` → `src/canvas/`. `hooks/useTwinViewHotkeys.ts` · `hooks/useTwinScreenMedia.ts` → `src/canvas/`
+- [ ] `src/components/SceneHeader.tsx` → `src/scene/`
+- [ ] `src/components/editor/*` → `src/editor/components/`. `hooks/useTwinEditorHotkeys.ts` · `hooks/useWallDrawing.ts` → `src/editor/hooks/`. `store/twin-editor.ts` → `src/editor/state/store.ts`
+- [ ] `src/components/viewer/*` · `TwinStatusOverlay.tsx` · `TwinEnterSiteMenu.tsx` · `TwinImmersiveOverlay.tsx` → `src/viewer/components/`. `hooks/useTwinLiveData.ts` · `useTwinReplay.ts` · `useTwinRecorder.ts` · `useTwinSimulation.ts` → `src/viewer/hooks/`
+- [ ] `src/TwinSceneEditor.tsx` → `src/editor/`, `src/TwinViewer.tsx` → `src/viewer/`. 시험 · 스토리도 함께 옮긴다
+- [ ] `hooks/useResizableSidebar.ts` → `src/ui/`
+- [ ] 모든 `@/…` import 와 `vi.mock('…')` 경로를 고친다. **대역 경로가 틀리면 `vi.mock` 이 조용히 무시되고 실제 WebGL 캔버스가 그려진다.** 두 화면 시험에 "캔버스 대역이 쓰였다(`canvas.props` 가 `null` 이 아님)" 단언이 있는지 확인하고, 없으면 준비 함수에 더한다
+- [ ] 스토리 `title` 이 경로를 따르면 새 자리에 맞게 고친다
+- [ ] `src/index.ts` 의 경로만 고친다(내보내는 이름은 그대로)
+- [ ] `docs/guides/origin.md` 의 "경로 대응" 표를 새 자리로 고친다
+- [ ] 동결 diff(Phase 1-4)에 경로 줄만 있음을 확인한다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 3. 경계 장치와 공용 기초
+
+- [ ] `src/ui/useControllableState.ts`: `useControllableState<T>({value, defaultValue, onChange})` → `[value, setValue]`. controlled 일 때 내부 상태를 쓰지 않고, uncontrolled 에서 controlled 로 바뀌면 개발 중 경고 없이 바깥 값을 따른다. 시험: controlled · uncontrolled · `onChange` 가 같은 값에는 불리지 않음
+- [ ] `src/ui/usePersistentState.ts`: `usePersistentState(key, defaultValue, {parse, serialize})`. `localStorage` 를 쓸 수 없는 환경(예외)에서 기본값으로 동작한다. 시험 포함
+- [ ] `useResizableSidebar` 를 `{width?, defaultWidth, onWidthChange?, min, max}` 로 바꾼다. 저장은 하지 않는다. `TwinSceneEditor` 는 `usePersistentState('cvp.twin.sidebarWidth', …)` 로 같은 키에 저장한다(D9). Phase 1-2 의 사이드바 시험이 그대로 통과해야 한다
+- [ ] `eslint.config.js`: §4.2 의 층별 `no-restricted-imports` 블록을 더한다. 진입점(`@/core` · `@/editor` · `@/viewer` · `@/index`)을 진입점 파일 밖에서 가져오지 못하게 한다. 아직 어기는 파일은 `BOUNDARY_EXCEPTIONS` 배열에 경로로 둔다(D13)
+- [ ] `src/boundary.test.ts`: L1 경로의 소스에 `localStorage` · `sessionStorage` · `@/host` 문자열이 없음을 본다(주석 제외, 기존 `stripComments` 재사용). 같은 `BOUNDARY_EXCEPTIONS` 를 읽는다(`eslint.config.js` 와 시험이 함께 쓰도록 `scripts/boundary-exceptions.mjs` 에 둔다)
+- [ ] `ValuesPanel` · `TwinStatusOverlay` 에 `formatTime(value): string` prop 을 더하고 `useFormatDateTime` 을 지운다. `TwinViewer` 가 `useFormatDateTime().formatTime` 을 넘긴다. 두 스토리에서 `withHost` 를 뗀다. 두 파일을 예외 목록에서 뺀다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 4. 순수 파생을 `core` 로
+
+- [ ] `src/lib/twin/readings.ts`: §4.6 의 `nodeReadings` · `statusEmissiveOf` · `STATUS_EMISSIVE` · `nodeAnimations` · `valueEntriesOf` 를 `TwinViewer` 에서 그대로 옮긴다. 시험: 끊긴 채널은 `unknown` · 화면 이미지 바인딩은 읽기에 없음 · 노드 상태는 가장 나쁜 것 · `travel` 을 물린 노드는 값 0 이어도 기록이 있음 · 아무것도 물리지 않은 노드는 기록이 없음
+- [ ] `paramOverrides` · `flowSpeed` · `travelOffset` · `hasTravelInput` 의 import 그래프가 three 에 닿지 않는지 `boundary.test.ts` 로 확인한다. 닿으면 `readings.ts` 를 루트 진입점에서만 내고 그 사실을 적는다
+- [ ] `src/lib/twin/editor-bindings.ts`: `bindingSummaryOf` · `bindingsReadyToSave(nodes, bindings): boolean` · `liveBindings(nodes, bindings)`. 시험: 미완성 대상 · 틀린 키 · 겹친 키 · 지운 노드의 바인딩
+- [ ] `src/lib/twin/placement.ts`: `assetNodeSource(asset)`(파라메트릭이면 빌더 기본값) · `modelNodePlacement(model, scale)`(`{source, overrides}`, 바닥 높이). 언어별 이름은 인자로 받는다(`t` 를 가져오지 않는다). 시험 포함
+- [ ] `TwinViewer` · `TwinSceneEditor` 가 새 함수를 쓰게 바꾼다. Phase 1-3 의 표시 계산 고정 시험이 그대로 통과해야 한다
+- [ ] `src/core.ts` 에서 낸다. `docs/guides/api.md` 의 `core` 표에 더한다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 5. 편집 세션(스토어 팩토리)
+
+- [ ] `src/editor/state/store.ts`: `createTwinEditorStore(init)`(§4.3). 모듈 변수 `dragBaseline` 과 `withoutHistory` 를 팩토리 안의 클로저로 옮기고, 액션 안의 `useTwinEditorStore.temporal` 을 그 인스턴스의 `temporal` 로 바꾼다. 바인딩 슬라이스(`bindings` · `bindingsDirty` · `setBindings` · `loadScene` · `markSaved({bindings})`)를 더한다. `partialize` 는 `{nodes}` 그대로다(D4). 모듈 싱글턴 `useTwinEditorStore` 를 지운다
+- [ ] `src/editor/state/store.test.ts`: 지금 시험(269줄)을 `createTwinEditorStore()` 인스턴스로 바꾼다. 더할 시험: 두 인스턴스는 노드 · 선택 · 기록을 나누지 않는다 · 한쪽의 드래그 중(`beginTransform`)이 다른 쪽 commit 에 영향을 주지 않는다 · `setBindings` 는 기록에 남지 않는다 · `loadScene` 은 기록을 비운다
+- [ ] `src/editor/hooks/useTwinEditor.ts`: `createTwinEditor` · `useTwinEditor` · `useTwinEditorState`(§4.3). `actions` 객체는 인스턴스마다 한 번 만든다. 시험: 렌더가 거듭되어도 `actions` 가 같은 객체 · `useTwinEditorState` 가 고른 조각이 바뀔 때만 다시 그린다
+- [ ] `useTwinEditorHotkeys(editor, enabled, handlers)` 로 바꾸고 시험을 인스턴스로 바꾼다
+- [ ] `TwinSceneEditor` 가 `useTwinEditor()` 로 자기 세션을 만들고, `bindings` · `bindingsDirty` 의 `useState` 를 세션으로 옮긴다. 언마운트 때 `clear()` 를 부르던 effect 를 지운다(인스턴스가 함께 사라진다). 선택 prop `editor?: TwinEditor` 를 더한다(주면 그것을 쓴다)
+- [ ] 새 시험(`src/editor/TwinSceneEditor.test.tsx` 의 동결 블록 밖): 편집기 둘을 한 페이지에 그리면 한쪽에서 놓은 장비가 다른 쪽 캔버스에 없다(단축키는 한쪽만 켠다, D16)
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 6. 편집기의 잎 조각을 controlled 로
+
+- [ ] `useTwinAssetCatalog()` 를 만들고 `AssetBrowser` 를 §4.5 대로 바꾼다. 탭 · 분류 · 검색은 `useControllableState`. 시험(`AssetBrowser.test.tsx`)은 host 대신 props 로 그리도록 바꾸고, 훅 시험(`useTwinAssetCatalog.test.tsx`)은 `createFakeHost` + `renderHook` 으로 쓴다. 카탈로그 썸네일 3단(구운 주소 → 임시 썸네일 → 도형)은 그대로다
+- [ ] `BindingPanel` · `BindingTargets` 가 `screenImages` prop 을 받게 한다. 지금 시험의 "host 에 화면 그림 묶음이 없으면 화면 이미지 종류가 없다" 는 "`screenImages` 가 없으면" 으로 같은 단언을 유지한다
+- [ ] `useScreenImageLibrary()` 를 만들고 `ScreenImageLibrary` 를 그리기만 하게 바꾼다. 올리기 전 검사(`inspectScreenImage`)는 훅이 한다
+- [ ] `useModelImport({onImported})` 를 만들고 `ModelImportDialog` 를 그리기만 하게 바꾼다. 열림이 바뀔 때 상태를 비우는 지금의 `syncedOpen` 처리는 훅의 `reset()` 과 L3 의 `onOpenChange` 로 옮긴다. 중단(`AbortSignal`) · 진행률이 그대로인지 시험한다
+- [ ] `useFloorplanImport({file, open})` 를 만들고 `FloorplanImportDialog` 를 그리기만 하게 바꾼다. 시험: DXF 고정 파일(`src/lib/dxf/__fixtures__/room.dxf`)로 레이어 역할 · 단위 · 원점 · 바닥판 · 기둥 선택이 `build()` 결과에 반영된다
+- [ ] 다섯 조각의 스토리에서 `withHost` 를 떼고 props 로 그린다. 훅을 쓰는 조립 예는 `*.composed.stories.tsx` 로 따로 둔다
+- [ ] 예외 목록에서 이 조각들을 뺀다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 7. 편집기 데이터 훅과 조립
+
+- [ ] `useTwinSceneEditing(editor, sceneId)`: 씬 단계 · 싣기(씬 id 가 바뀔 때 한 번, `useLayoutEffect` 로. 렌더 중에 바깥 스토어를 고치면 React 경고가 난다) · 저장 순서(검사 → 문서 → 썸네일(실패 무시) → 바인딩) · 충돌 · 다시 불러오기를 옮긴다. 시험(`renderHook` + 가짜 host): 저장 순서 · 충돌 뒤 덮어쓰기는 서버 버전으로 · 썸네일 묶음이 없으면 찍지 않는다 · 썸네일 실패가 저장을 막지 않는다
+- [ ] `useTwinLeaveGuard` · `useTwinEditorDirty`: 시험(바뀜이 없으면 곧바로 `go` · 있으면 `pending` · `confirm` 이 `go` 를 부른다 · `beforeunload`)
+- [ ] `useTwinModelLibrary` · `usePlacement` · `useWallDrawingTool` · `useFloorplanUnderlay` · `useEditorCamera` · `useSceneTreeFold` · `useEditorImports` 를 §4.4 대로 만든다. 각 훅에 `renderHook` 시험을 둔다. `useFloorplanUnderlay` 는 언마운트 때 URL 을 푼다(§2.5, "옮기며 바꾼 것" 에 적는다)
+- [ ] 새 L1 조각(§4.5 의 "새 …")을 `TwinSceneEditor` 의 JSX 에서 그대로 떼어 낸다. 클래스 · 문구 · aria 속성을 바꾸지 않는다(E2E 와 화면 시험이 찾는다). 조각마다 props 만으로 그리는 스토리와 짧은 시험(콜백이 없으면 단추가 없다 등)을 둔다
+- [ ] `src/editor/TwinSceneEditor.tsx` 를 L2 훅과 L1 조각의 조립으로 다시 쓴다. 목표 250줄 이하. props 는 그대로이고(D14) 선택 prop `editor?` · `sidebarWidth?` · `defaultSidebarWidth?` · `onSidebarWidthChange?` · `onSaved?` 만 더한다. 고정 처리기(`SceneTree` 의 memo 행에 가는 것)는 `editor.actions` 를 그대로 넘겨 렌더마다 새로 만들지 않는다
+- [ ] 동결 시험(Phase 1)과 E2E 6 ~ 11 · 13 번이 그대로 통과함을 확인한다
+- [ ] 예외 목록에 편집기 파일이 남지 않았음을 확인한다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 8. 뷰어 데이터 훅과 조립
+
+- [ ] `useTwinViewerScene` · `useTwinValueControls` · `useTwinScenarioSet` · `useTwinRecordingSet` · `useTwinTimeline` 을 §4.4 대로 만든다. 각각 `renderHook` + 가짜 host 시험(값 쓰기와 되돌리기 · 각본 만들기/고치기/지우기 · 기록 시작 실패의 알림 · 기록 중인 것은 지우지 못함)
+- [ ] `useTwinSite`: 몰입 상태를 옮긴다. **VR 세션 요청은 메뉴 항목 처리기 안에서 동기로 부른다**(사용자 활성화 안에서만 성공한다). `enter('vr')` 가 `await` 앞에서 `requestImmersiveSession()` 을 부르는지 시험한다. `vrSettings` 는 controllable 이고 L3 가 `usePersistentState` 로 지금 키에 저장한다(D9). `lib/twin/vr-settings.ts` 의 `load` · `save` 는 L3 의 기본값에서만 부른다
+- [ ] 새 L1 조각(`ViewerHeaderActions` · `ViewerNoticeBar` · `ViewerSkeleton` · `EntryDeleteDialog` · `ValuesDrawer`)을 `TwinViewer` 의 JSX 에서 그대로 떼어 낸다. 스토리와 짧은 시험
+- [ ] `ScenePhaseFrame` 으로 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 만든다(`data-testid="twin-editor-skeleton"` 등 시험이 찾는 표지는 그대로)
+- [ ] `src/viewer/TwinViewer.tsx` 를 조립으로 다시 쓴다. 목표 250줄 이하. props 는 그대로이고 선택 prop `vrSettings?` · `onVrSettingsChange?` 만 더한다
+- [ ] 동결 시험과 E2E 2 ~ 5 · 8 · 11 · 12 번이 그대로 통과함을 확인한다. 예외 목록에 뷰어 파일이 남지 않았음을 확인한다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 9. `TwinCanvas` 핸들
+
+- [ ] `TwinCanvasHandle`(§4.7)을 정의하고 `ref` prop 으로 받는다(`useImperativeHandle`). `onViewReady` · `onCaptureReady` · `onImmersiveReady` 를 지운다. 엔진 내부(effect · three 객체)는 바꾸지 않는다(사용자 결정)
+- [ ] `useTwinSceneEditing` 의 캡처 · `useEditorCamera` 의 보기 · `useTwinSite` 의 몰입을 `canvasRef.current?.…` 로 바꾼다
+- [ ] 두 화면 시험의 캔버스 대역을 `ref` 로 핸들을 주는 대역으로 바꾼다. 동결 단언은 그대로다(대역 구현만 바뀐다)
+- [ ] `TwinCanvas.stories.tsx` · `docs/guides/api.md` 의 "캔버스만 쓰기" 표를 고친다
+- [ ] E2E 12 번(보기 프리셋 · 1인칭)과 13 번(내보내기 · 썸네일 경로)이 통과함을 확인한다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 10. 진입점과 공개 API
+
+- [ ] `package.json` 의 `exports` 에 `./editor` · `./viewer` 를 더한다. `scripts/package-info.mjs` 가 `src/editor.ts` · `src/viewer.ts` 를 진입점으로 읽는지, `./run pack:check` 의 진입점 점검(attw · publint · 소비자 import)이 새 둘을 포함하는지 확인한다
+- [ ] `src/editor.ts`: `TwinSceneEditor` · 세션(`createTwinEditor` · `useTwinEditor` · `useTwinEditorState` · 타입) · §4.4 편집기 훅 · §4.5 편집기 조각 · `TWIN_SNAP_STEPS`
+- [ ] `src/viewer.ts`: `TwinViewer` · §4.4 뷰어 훅 · §4.5 뷰어 조각
+- [ ] `src/index.ts`: `core` · `editor` · `viewer` 를 다시 내고 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu`) · host 포트 · 파일 검사 · `twinI18n` · `useControllableState` 를 낸다. 지운 것: `useTwinEditorStore`
+- [ ] 조립 시험 `src/editor/composition.test.tsx`: `@/editor` 진입점만 가져와 `useTwinEditor` + `SceneTree` + `NodeInspector` + `TwinCanvas`(대역)로 host 없이 작은 편집기를 짜고, 놓기 · 고르기 · 되돌리기가 되는지 본다. `src/viewer/composition.test.tsx`: `@/viewer` 만으로 가짜 host 위에 값 패널과 상태 덮개를 짠다
+- [ ] Storybook 에 "직접 조립" 스토리 둘(편집기 · 뷰어)을 둔다
+- [ ] `src/core.ts` 의 `VERSION` 을 `package.json` 과 같은 `0.3.0` 으로 하고, 둘이 같음을 시험한다(§2.5). `package.json` 의 `version` 을 `0.3.0` 으로 올린다
+- [ ] 문서: `docs/guides/api.md` 를 층(§4.2) · 진입점 · controlled 규약(D5 ~ D8) · 세션 API · 훅 표 · 조각 표 · 조립 예로 다시 쓴다. `docs/guides/host-port.md` 에 "포트 항목을 부르는 L2 훅" 표를 더한다. `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 이 플랜의 변경을 적는다. `README.md` · `README.ko.md` 의 구조와 진입점, `CLAUDE.md` 의 "경계" 절을 고친다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+### Phase 11. 전체 검증
+
+- [ ] `./check-all.sh` 의 모든 단계(format · lint · build · pack · storybook · test · e2e)가 통과한다
+- [ ] 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류가 0 이다(`env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run`). 경고가 있으면 원인을 고친다(끄거나 가리지 않는다)
+- [ ] 시험 수가 기준선(139 파일 · 2,472 시험) 이상이다. E2E 17 개가 모두 통과한다
+- [ ] `BOUNDARY_EXCEPTIONS` 가 비어 있다
+- [ ] 동결 diff(Phase 1-4 의 커밋 기준)에 import · `vi.mock` 경로 줄과 Phase 9 의 대역 구현 줄만 있다. 단언 줄의 변경이 있으면 각각 "구현 중 드러난 것" 에 이유가 있다
+- [ ] `src/editor/TwinSceneEditor.tsx` · `src/viewer/TwinViewer.tsx` 가 각각 250줄 이하다
+- [ ] `src/components/` · `src/hooks/` · `src/store/` 가 없다
+- [ ] 브라우저 확인(`./dev`, 사람이 본다): 견본 씬 열기 · 장비 끌어 옮기기와 되돌리기 · 벽 그리기 · 평면도 이미지 · DXF · GLB 끌어다 놓기 · 바인딩 연결 뒤 뷰어에서 슬라이더 · What-if · 녹화와 되감기 · 1인칭 · 사이드바 폭이 새로 고침 뒤에도 남음. 콘솔 오류 0
+- [ ] 사용자 실행: WebXR 기기에서 VR 들어가기 · 나오기(헤드리스로 볼 수 없다)
+- [ ] 이 파일의 상태 줄을 "구현 완료" 로 바꾼다
+- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
