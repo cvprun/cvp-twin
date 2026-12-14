@@ -16,6 +16,7 @@ export {
   default as TwinSceneEditor,
   type TwinSceneEditorProps,
 } from '@/editor/TwinSceneEditor';
+export type {TwinSceneSaved} from '@/editor/hooks/useTwinSceneEditing';
 
 // host 포트(docs/guides/host-port.md).
 export {

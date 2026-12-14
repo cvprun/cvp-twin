@@ -49,18 +49,23 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
 </TwinHostProvider>;
 ```
 
-| prop             | 뜻                                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| `sceneId`        | 편집할 씬                                                                                        |
-| `onExit?`        | 나가기 단추. 저장하지 않은 변경이 있으면 편집기가 먼저 묻고, 확인하면 부른다. 없으면 단추가 없다 |
-| `onOpenViewer?`  | 뷰어로 가는 단추. 나가기와 같이 먼저 묻는다. 없으면 단추가 없다                                  |
-| `onDirtyChange?` | 바뀜(배치 · 데이터 연결) 상태가 바뀔 때. host 의 라우터가 떠나기를 막는 데 쓴다                  |
-| `importFile?`    | 가져오기 대화상자로 넘길 파일. 아래                                                              |
-| `headerStart?`   | 제목 줄의 앞                                                                                     |
-| `headerEnd?`     | 제목 줄의 끝                                                                                     |
-| `className?`     | 바깥 틀의 클래스. 받은 영역을 채운다                                                             |
-| `editor?`        | 편집 세션(아래). 주면 그 세션을 쓰고, 없으면 마운트마다 자기 세션을 만든다                       |
-| `hotkeys?`       | 단축키(삭제 · Esc · 보기)를 `window` 에 거는가. 기본은 `true`                                    |
+| prop                    | 뜻                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `sceneId`               | 편집할 씬                                                                                             |
+| `onExit?`               | 나가기 단추. 저장하지 않은 변경이 있으면 편집기가 먼저 묻고, 확인하면 부른다. 없으면 단추가 없다      |
+| `onOpenViewer?`         | 뷰어로 가는 단추. 나가기와 같이 먼저 묻는다. 없으면 단추가 없다                                       |
+| `onDirtyChange?`        | 바뀜(배치 · 데이터 연결) 상태가 바뀔 때. host 의 라우터가 떠나기를 막는 데 쓴다                       |
+| `onSaved?`              | 저장이 끝날 때마다. `{sceneId, version, nodes, bindings}`(새 버전 · 보낸 노드 · 남긴 바인딩)를 받는다 |
+| `importFile?`           | 가져오기 대화상자로 넘길 파일. 아래                                                                   |
+| `headerStart?`          | 제목 줄의 앞                                                                                          |
+| `headerEnd?`            | 제목 줄의 끝                                                                                          |
+| `className?`            | 바깥 틀의 클래스. 받은 영역을 채운다                                                                  |
+| `editor?`               | 편집 세션(아래). 주면 그 세션을 쓰고, 없으면 마운트마다 자기 세션을 만든다                            |
+| `hotkeys?`              | 단축키(삭제 · Esc · 보기)를 `window` 에 거는가. 기본은 `true`                                         |
+| `sidebarWidth?`         | 오른쪽 사이드바의 폭(px, controlled). 아래                                                            |
+| `defaultSidebarWidth?`  | 처음 폭(uncontrolled). 아래                                                                           |
+| `onSidebarWidthChange?` | 구분선을 끄는 동안 폭이 바뀔 때마다                                                                   |
+| `onSidebarWidthCommit?` | 구분선에서 손을 뗄 때 마지막 폭으로 한 번                                                             |
 
 - 편집 상태(노드 · 선택 · 되돌리기 기록 · 데이터 연결)는 편집 세션에 있다. 세션은 편집기마다 따로라 한 페이지에
   편집기를 여럿 그릴 수 있다. 단축키는 `window` 에 걸리므로 하나만 켜고 나머지는 `hotkeys={false}` 로 둔다.
@@ -72,6 +77,9 @@ import {TwinHostProvider, TwinSceneEditor} from '@cvprun/twin';
 - `importFile` 은 host 가 받은 파일(끌어다 놓기 등)을 편집기의 가져오기로 넘긴다. 새 `File` 이 올 때마다 `.glb` 는 모델
   가져오기(모델 묶음이 있을 때), `.dxf` 는 평면도 가져오기를 그 파일로 연다. 쓸 수 없는 씬이거나 다른 확장자면
   무시한다. 같은 파일 객체를 다시 넘겨도 다시 열지 않는다(대화상자를 닫은 뒤 다시 열려면 `null` 을 거쳐 넘긴다)
+- 사이드바 폭은 `sidebarWidth` 도 `defaultSidebarWidth` 도 주지 않으면 편집기가 브라우저에 기억한다
+  (`localStorage` 의 `cvp.twin.sidebarWidth`, 손을 뗄 때). 둘 중 하나를 주면 기억한 폭을 읽거나 쓰지 않고, 폭을
+  남기려면 host 가 `onSidebarWidthCommit` 으로 받아 둔다
 
 ## 편집 세션
 
