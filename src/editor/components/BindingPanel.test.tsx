@@ -1,12 +1,8 @@
-import type {ReactElement} from 'react';
-
-import {fireEvent, render as draw, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
-import BindingPanel from '@/editor/components/BindingPanel';
-import TwinHostProvider from '@/host/HostProvider';
-import {createFakeHost} from '@/host/fake-host';
-import type {TwinHost} from '@/host/host';
+import BindingPanel, {type BindingPanelProps} from '@/editor/components/BindingPanel';
+import type {BindingScreenImages} from '@/editor/components/BindingTargets';
 import type {TwinBindingInput} from '@/types/twin';
 
 vi.mock('react-i18next', () => ({
@@ -16,30 +12,14 @@ vi.mock('react-i18next', () => ({
 const IMAGE_ID = '11111111-1111-4111-8111-111111111111';
 
 /** host 의 화면 그림은 하나다. */
-function hostWith(overrides: Partial<TwinHost> = {}) {
-  const base = createFakeHost();
-  return createFakeHost(
-    {},
-    {
-      screenImages: {
-        ...base.screenImages!,
-        useScreenImages: () => ({
-          data: [{id: IMAGE_ID, name: 'Line A board'}] as never,
-          isLoading: false,
-        }),
-      },
-      ...overrides,
-    }
-  );
-}
+const SCREEN_IMAGES: BindingScreenImages = {
+  images: [{id: IMAGE_ID, name: 'Line A board'}],
+  phase: 'ready',
+};
 
-/** host 안에서 그린다. `rerender` 도 같은 host 안이다(`wrapper`). */
-function render(ui: ReactElement, host: TwinHost = hostWith()) {
-  return draw(ui, {
-    wrapper: ({children}) => (
-      <TwinHostProvider host={host}>{children}</TwinHostProvider>
-    ),
-  });
+/** host 에 화면 그림 묶음이 있는 편집기처럼 그린다. `screenImages` 를 주면 그것을 쓴다. */
+function Panel(props: BindingPanelProps) {
+  return <BindingPanel screenImages={SCREEN_IMAGES} {...props} />;
 }
 
 const selectBinding: TwinBindingInput = {
@@ -76,17 +56,14 @@ function pick(label: string, option: string) {
 
 describe('BindingPanel — 목록', () => {
   it('노드가 없으면 안내만 보인다', () => {
-    render(<BindingPanel nodeId={null} />);
+    render(<Panel nodeId={null} />);
 
     expect(screen.getByText('binding.selectNode')).toBeInTheDocument();
   });
 
   it('자기 노드의 바인딩만 보인다', () => {
     render(
-      <BindingPanel
-        nodeId="n1"
-        bindings={[selectBinding, {...numberBinding, nodeId: 'n2'}]}
-      />
+      <Panel nodeId="n1" bindings={[selectBinding, {...numberBinding, nodeId: 'n2'}]} />
     );
 
     expect(screen.getAllByLabelText('binding.slot')).toHaveLength(1);
@@ -97,12 +74,7 @@ describe('BindingPanel — 목록', () => {
     const onChange = vi.fn();
     const other: TwinBindingInput = {...numberBinding, nodeId: 'n2'};
     render(
-      <BindingPanel
-        nodeId="n1"
-        nodeName="Belt 1"
-        bindings={[other]}
-        onChange={onChange}
-      />
+      <Panel nodeId="n1" nodeName="Belt 1" bindings={[other]} onChange={onChange} />
     );
 
     fireEvent.click(screen.getByText('binding.add'));
@@ -122,7 +94,7 @@ describe('BindingPanel — 목록', () => {
     const onChange = vi.fn();
     const taken: TwinBindingInput = {...numberBinding, nodeId: 'n2', key: 'belt.speed'};
     render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         nodeName="Belt"
         bindings={[{...selectBinding, key: 'belt.state'}, taken]}
@@ -139,7 +111,7 @@ describe('BindingPanel — 목록', () => {
 
   it('한글 이름 노드는 노드 id 로 키를 짓는다', () => {
     const onChange = vi.fn();
-    render(<BindingPanel nodeId="n1" nodeName="컨베이어" onChange={onChange} />);
+    render(<Panel nodeId="n1" nodeName="컨베이어" onChange={onChange} />);
 
     fireEvent.click(screen.getByText('binding.add'));
 
@@ -147,7 +119,7 @@ describe('BindingPanel — 목록', () => {
   });
 
   it('읽기 전용이면 추가 · 삭제 단추가 없다', () => {
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} readOnly />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} readOnly />);
 
     expect(screen.queryByText('binding.add')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('binding.remove')).not.toBeInTheDocument();
@@ -157,7 +129,7 @@ describe('BindingPanel — 목록', () => {
   it('삭제하면 그 바인딩만 빠진다', () => {
     const onChange = vi.fn();
     render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         bindings={[selectBinding, numberBinding]}
         onChange={onChange}
@@ -172,7 +144,7 @@ describe('BindingPanel — 목록', () => {
   it('화면 이미지로 바꾸면 키를 떼고, 값 채널로 되돌리면 키를 새로 짓는다', () => {
     const onChange = vi.fn();
     const {rerender} = render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         nodeName="Panel"
         bindings={[selectBinding]}
@@ -192,7 +164,7 @@ describe('BindingPanel — 목록', () => {
     });
 
     rerender(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         nodeName="Panel"
         bindings={[screenBinding]}
@@ -209,7 +181,7 @@ describe('BindingPanel — 목록', () => {
   });
 
   it('규칙 편집을 펼치면 임계값 칸이 나온다', () => {
-    render(<BindingPanel nodeId="n1" bindings={[numberBinding]} />);
+    render(<Panel nodeId="n1" bindings={[numberBinding]} />);
 
     fireEvent.click(screen.getByText('binding.showRules'));
 
@@ -220,7 +192,7 @@ describe('BindingPanel — 목록', () => {
 describe('BindingPanel — 별칭 키', () => {
   it('키를 고치면 그 바인딩의 키가 바뀐다', () => {
     const onChange = vi.fn();
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
 
     fireEvent.change(screen.getByLabelText('binding.value.key'), {
       target: {value: 'line-1.mode'},
@@ -230,9 +202,7 @@ describe('BindingPanel — 별칭 키', () => {
   });
 
   it('형식이 틀리면 그 칸에 오류를 보인다', () => {
-    render(
-      <BindingPanel nodeId="n1" bindings={[{...selectBinding, key: 'Line State'}]} />
-    );
+    render(<Panel nodeId="n1" bindings={[{...selectBinding, key: 'Line State'}]} />);
 
     const input = screen.getByLabelText('binding.value.key');
     expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -241,7 +211,7 @@ describe('BindingPanel — 별칭 키', () => {
 
   it('다른 노드의 채널과 키가 겹치면 그 칸에 오류를 보인다', () => {
     render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         bindings={[selectBinding, {...numberBinding, nodeId: 'n2', key: 'line.state'}]}
       />
@@ -253,7 +223,7 @@ describe('BindingPanel — 별칭 키', () => {
   });
 
   it('문제가 없으면 안내를 보이고 오류 표시가 없다', () => {
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} />);
 
     const input = screen.getByLabelText('binding.value.key');
     expect(input).not.toHaveAttribute('aria-invalid');
@@ -264,7 +234,7 @@ describe('BindingPanel — 별칭 키', () => {
 describe('BindingPanel — 값 채널', () => {
   it('입력 형태를 바꾸면 처음 값도 그 자료형의 처음 값이 된다', () => {
     const onChange = vi.fn();
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
 
     pick('binding.value.input', 'binding.value.inputs.toggle');
 
@@ -276,7 +246,7 @@ describe('BindingPanel — 값 채널', () => {
 
   it('숫자 범위 밖의 처음 값은 미완성이다', () => {
     render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         bindings={[
           {
@@ -292,7 +262,7 @@ describe('BindingPanel — 값 채널', () => {
 
   it('선택지를 고치면 목록에 없는 처음 값은 첫 선택지로 바뀐다', () => {
     const onChange = vi.fn();
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} onChange={onChange} />);
 
     const options = screen.getByLabelText('binding.value.options');
     fireEvent.change(options, {target: {value: 'idle, alarm'}});
@@ -307,7 +277,7 @@ describe('BindingPanel — 값 채널', () => {
   it('끊김 기준을 적으면 싣고, 비우면 뗀다', () => {
     const onChange = vi.fn();
     const {rerender} = render(
-      <BindingPanel nodeId="n1" bindings={[numberBinding]} onChange={onChange} />
+      <Panel nodeId="n1" bindings={[numberBinding]} onChange={onChange} />
     );
 
     const field = screen.getByLabelText('binding.value.staleAfter');
@@ -316,7 +286,7 @@ describe('BindingPanel — 값 채널', () => {
     const withStale = lastOwn(onChange)[0];
     expect(withStale.target).toMatchObject({staleAfterSec: 30});
 
-    rerender(<BindingPanel nodeId="n1" bindings={[withStale]} onChange={onChange} />);
+    rerender(<Panel nodeId="n1" bindings={[withStale]} onChange={onChange} />);
     fireEvent.change(screen.getByLabelText('binding.value.staleAfter'), {
       target: {value: ''},
     });
@@ -327,7 +297,7 @@ describe('BindingPanel — 값 채널', () => {
 describe('BindingPanel — 화면 유무', () => {
   // 화면이 없는 노드에 이미지를 걸면 아무것도 보이지 않는다 — 고를 수 없게 한다.
   it('화면이 없는 노드에서는 화면 이미지 종류가 없다', () => {
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} />);
 
     fireEvent.click(screen.getByLabelText('binding.kind'));
 
@@ -340,7 +310,7 @@ describe('BindingPanel — 화면 유무', () => {
   });
 
   it('화면이 있는 노드에서는 화면 이미지 종류가 있다', () => {
-    render(<BindingPanel nodeId="n1" bindings={[selectBinding]} hasScreen />);
+    render(<Panel nodeId="n1" bindings={[selectBinding]} hasScreen />);
 
     fireEvent.click(screen.getByLabelText('binding.kind'));
 
@@ -349,10 +319,14 @@ describe('BindingPanel — 화면 유무', () => {
     ).toBeInTheDocument();
   });
 
-  it('host 에 화면 그림 묶음이 없으면 화면이 있어도 화면 이미지 종류가 없다', () => {
+  it('screenImages 가 없으면 화면이 있어도 화면 이미지 종류가 없다', () => {
     render(
-      <BindingPanel nodeId="n1" bindings={[selectBinding]} hasScreen />,
-      hostWith({screenImages: undefined})
+      <Panel
+        nodeId="n1"
+        bindings={[selectBinding]}
+        hasScreen
+        screenImages={undefined}
+      />
     );
 
     fireEvent.click(screen.getByLabelText('binding.kind'));
@@ -367,7 +341,7 @@ describe('BindingPanel — 화면 이미지', () => {
   it('고르기 전에는 미완성이고, 고르면 이미지 id 를 싣는다', () => {
     const onChange = vi.fn();
     render(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         bindings={[
           {
@@ -398,11 +372,11 @@ describe('BindingPanel — 화면 이미지', () => {
       rules: {},
     });
     const {rerender} = render(
-      <BindingPanel nodeId="n1" bindings={[screenBinding({})]} onChange={vi.fn()} />
+      <Panel nodeId="n1" bindings={[screenBinding({})]} onChange={vi.fn()} />
     );
 
     rerender(
-      <BindingPanel
+      <Panel
         nodeId="n1"
         bindings={[screenBinding({imageId: IMAGE_ID})]}
         onChange={vi.fn()}
@@ -414,5 +388,77 @@ describe('BindingPanel — 화면 이미지', () => {
     );
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  const screenBinding: TwinBindingInput = {
+    nodeId: 'n1',
+    slot: 'screen',
+    kind: 'screen_image',
+    target: {imageId: IMAGE_ID},
+    rules: {},
+  };
+
+  it('받는 중이면 고르는 칸이 불러오는 중을 보인다', () => {
+    render(
+      <Panel
+        nodeId="n1"
+        bindings={[{...screenBinding, target: {} as never}]}
+        screenImages={{phase: 'loading'}}
+      />
+    );
+
+    expect(screen.getByLabelText('binding.screen.image')).toHaveTextContent(
+      'binding.screen.loading'
+    );
+  });
+
+  it('라이브러리 슬롯이 없거나 읽기 전용이면 관리 단추가 없다', () => {
+    const renderLibrary = vi.fn(() => null);
+    const {rerender} = render(<Panel nodeId="n1" bindings={[screenBinding]} />);
+    expect(screen.queryByText('screenImage.manage')).not.toBeInTheDocument();
+
+    rerender(
+      <Panel
+        nodeId="n1"
+        bindings={[screenBinding]}
+        readOnly
+        screenImages={{...SCREEN_IMAGES, renderLibrary}}
+      />
+    );
+    expect(screen.queryByText('screenImage.manage')).not.toBeInTheDocument();
+    expect(renderLibrary).not.toHaveBeenCalled();
+  });
+
+  // 라이브러리 창은 닫힌 채로 그려 두고 단추가 연다. 창에서 고른 그림이 그 바인딩에 실린다.
+  it('관리 단추가 라이브러리 슬롯을 열고, 슬롯에서 고른 그림을 싣는다', () => {
+    const onChange = vi.fn();
+    const renderLibrary = vi.fn(
+      (props: {
+        open: boolean;
+        selectedId: string | null;
+        onPick: (id: string) => void;
+      }) =>
+        props.open ? (
+          <button type="button" onClick={() => props.onPick('22222222')}>
+            library:{props.selectedId}
+          </button>
+        ) : null
+    );
+    render(
+      <Panel
+        nodeId="n1"
+        bindings={[screenBinding]}
+        screenImages={{...SCREEN_IMAGES, renderLibrary}}
+        onChange={onChange}
+      />
+    );
+    expect(renderLibrary).toHaveBeenLastCalledWith(
+      expect.objectContaining({open: false, selectedId: IMAGE_ID})
+    );
+
+    fireEvent.click(screen.getByText('screenImage.manage'));
+    fireEvent.click(screen.getByText(`library:${IMAGE_ID}`));
+
+    expect(lastOwn(onChange)[0].target).toEqual({imageId: '22222222'});
   });
 });

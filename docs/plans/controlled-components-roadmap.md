@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 5 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 6 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -228,11 +228,11 @@ export function useTwinEditorState<T>(
 | `useTwinSceneEditing(editor, sceneId)`                     | `{phase, scene, canAuthor, retry, save({overVersion?}), saving, saveError, dismissSaveError, conflict, reloadAfterConflict, canvasRef}` | 씬 싣기 · `handleSave` · `reloadAfterConflict` · 캡처   |
 | `useTwinLeaveGuard({dirty, onDirtyChange})`                | `{leave(go), pending: boolean, confirm(), cancel()}` · `beforeunload`                                                                   | `anyDirty` · `leaving` · `beforeunload` effect          |
 | `useTwinEditorDirty(editor)`                               | `dirty \|\| bindingsDirty`                                                                                                              | `anyDirty`                                              |
-| `useTwinAssetCatalog()`                                    | `{assets, phase, retry, thumbnailUrl}`(`AssetBrowser` 에 넘길 값)                                                                       | `AssetBrowser` 안의 `useAssets` 등                      |
+| `useTwinAssetCatalog()`                                    | `{assets, phase, stale, onRetry, thumbnailUrl}`(`AssetBrowser` 에 펼쳐 넘길 값. Phase 6 에서 이름을 prop 에 맞췄다)                     | `AssetBrowser` 안의 `useAssets` 등                      |
 | `useTwinModelLibrary(editor)`                              | `{models, enabled, place(model, scale?), rename, remove(model, force), blockedDelete, dismissBlocked, error}`                           | `placeModel` · `removeModel` · `blockedDelete`          |
-| `useModelImport({onImported})`                             | `{file, setFile, inspection, inspecting, name, setName, scale, setScale, percent, error, submit(), cancel(), reset()}`                  | `ModelImportDialog` 안의 상태 8                         |
-| `useScreenImageLibrary()`                                  | `{images, phase, retry, imageUrl, upload(file), uploading, remove(image), deleting, deleteError, message, broken, markBroken}`          | `ScreenImageLibrary` 안                                 |
-| `useFloorplanImport({file, open})`                         | `{document, roles, setRole, unitScale, setUnitScale, options, setOption, reading, error, preview, build(): TwinNode[]}`                 | `FloorplanImportDialog` 안의 상태 11                    |
+| `useModelImport({open, file, onImported})`                 | `{inspection, inspecting, name, onNameChange, scale, onScaleChange, percent, error, onFileChange, onSubmit}`(Phase 6 에서 바꿨다)       | `ModelImportDialog` 안의 상태 8                         |
+| `useScreenImageLibrary()`                                  | 묶음이 없으면 `undefined`. `{images, phase, onRetry, imageUrl, onUpload, uploading, message, pendingDelete, onDeleteRequest, …}`        | `ScreenImageLibrary` 안                                 |
+| `useFloorplanImport({open, file, onImport})`               | `{document, roles, onRoleChange, unitScale, onUnitScaleChange, options, onOptionChange, reading, error, plan, onFileChange, onSubmit}`  | `FloorplanImportDialog` 안의 상태 11                    |
 | `usePlacement(editor)`                                     | `{placeAsset(asset), placedEnvironment}`                                                                                                | `placeAsset` · `placedEnvironment`                      |
 | `useWallDrawingTool(editor)`                               | `{drawing, start(), stop(), height, setHeight, thickness, setThickness, cursor, preview, pick}`                                         | `useWallDrawing` + 그리기 상태                          |
 | `useFloorplanUnderlay()`                                   | `{underlay, pickFile(file), setWidth(width), clear()}` · 언마운트 때 URL 을 푼다                                                        | `underlay` · `underlayRatioRef` · 숨은 `<input>` 처리기 |
@@ -260,7 +260,7 @@ export function useTwinEditorState<T>(
 | 조각                                                                                | props 변화 또는 내용                                                                                                                                            |
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AssetBrowser`                                                                      | `assets` · `phase` · `onRetry` · `thumbnailUrl(asset)` 를 더한다. `tab`/`defaultTab`/`onTabChange` · `category`/… · `search`/… 를 controllable 로. host 훅 제거 |
-| `BindingPanel` · `BindingTargets`                                                   | `screenImages?: {images, phase, imageUrl, onOpenLibrary}` 를 더한다. 없으면 화면 이미지 종류가 없다(D7)                                                         |
+| `BindingPanel` · `BindingTargets`                                                   | `screenImages?: {images?, phase?, renderLibrary?}` 를 더한다. 없으면 화면 이미지 종류가 없다(D7). 라이브러리 창은 슬롯으로 받는다                               |
 | `ScreenImageLibrary`                                                                | `useScreenImageLibrary()` 의 값을 props 로 받는다. host 훅 제거                                                                                                 |
 | `ModelImportDialog`                                                                 | `useModelImport()` 의 값을 props 로 받는다. `open` · `onOpenChange` 는 그대로                                                                                   |
 | `FloorplanImportDialog`                                                             | `useFloorplanImport()` 의 값을 props 로 받는다                                                                                                                  |
@@ -497,14 +497,30 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 6. 편집기의 잎 조각을 controlled 로
 
-- [ ] `useTwinAssetCatalog()` 를 만들고 `AssetBrowser` 를 §4.5 대로 바꾼다. 탭 · 분류 · 검색은 `useControllableState`. 시험(`AssetBrowser.test.tsx`)은 host 대신 props 로 그리도록 바꾸고, 훅 시험(`useTwinAssetCatalog.test.tsx`)은 `createFakeHost` + `renderHook` 으로 쓴다. 카탈로그 썸네일 3단(구운 주소 → 임시 썸네일 → 도형)은 그대로다
-- [ ] `BindingPanel` · `BindingTargets` 가 `screenImages` prop 을 받게 한다. 지금 시험의 "host 에 화면 그림 묶음이 없으면 화면 이미지 종류가 없다" 는 "`screenImages` 가 없으면" 으로 같은 단언을 유지한다
-- [ ] `useScreenImageLibrary()` 를 만들고 `ScreenImageLibrary` 를 그리기만 하게 바꾼다. 올리기 전 검사(`inspectScreenImage`)는 훅이 한다
-- [ ] `useModelImport({onImported})` 를 만들고 `ModelImportDialog` 를 그리기만 하게 바꾼다. 열림이 바뀔 때 상태를 비우는 지금의 `syncedOpen` 처리는 훅의 `reset()` 과 L3 의 `onOpenChange` 로 옮긴다. 중단(`AbortSignal`) · 진행률이 그대로인지 시험한다
-- [ ] `useFloorplanImport({file, open})` 를 만들고 `FloorplanImportDialog` 를 그리기만 하게 바꾼다. 시험: DXF 고정 파일(`src/lib/dxf/__fixtures__/room.dxf`)로 레이어 역할 · 단위 · 원점 · 바닥판 · 기둥 선택이 `build()` 결과에 반영된다
-- [ ] 다섯 조각의 스토리에서 `withHost` 를 떼고 props 로 그린다. 훅을 쓰는 조립 예는 `*.composed.stories.tsx` 로 따로 둔다
-- [ ] 예외 목록에서 이 조각들을 뺀다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `useTwinAssetCatalog()` 를 만들고 `AssetBrowser` 를 §4.5 대로 바꾼다. 탭 · 분류 · 검색은 `useControllableState`. 시험(`AssetBrowser.test.tsx`)은 host 대신 props 로 그리도록 바꾸고, 훅 시험(`useTwinAssetCatalog.test.tsx`)은 `createFakeHost` + `renderHook` 으로 쓴다. 카탈로그 썸네일 3단(구운 주소 → 임시 썸네일 → 도형)은 그대로다
+- [x] `BindingPanel` · `BindingTargets` 가 `screenImages` prop 을 받게 한다. 지금 시험의 "host 에 화면 그림 묶음이 없으면 화면 이미지 종류가 없다" 는 "`screenImages` 가 없으면" 으로 같은 단언을 유지한다
+- [x] `useScreenImageLibrary()` 를 만들고 `ScreenImageLibrary` 를 그리기만 하게 바꾼다. 올리기 전 검사(`inspectScreenImage`)는 훅이 한다
+- [x] `useModelImport({onImported})` 를 만들고 `ModelImportDialog` 를 그리기만 하게 바꾼다. 열림이 바뀔 때 상태를 비우는 지금의 `syncedOpen` 처리는 훅의 `reset()` 과 L3 의 `onOpenChange` 로 옮긴다. 중단(`AbortSignal`) · 진행률이 그대로인지 시험한다
+- [x] `useFloorplanImport({file, open})` 를 만들고 `FloorplanImportDialog` 를 그리기만 하게 바꾼다. 시험: DXF 고정 파일(`src/lib/dxf/__fixtures__/room.dxf`)로 레이어 역할 · 단위 · 원점 · 바닥판 · 기둥 선택이 `build()` 결과에 반영된다
+- [x] 다섯 조각의 스토리에서 `withHost` 를 떼고 props 로 그린다. 훅을 쓰는 조립 예는 `*.composed.stories.tsx` 로 따로 둔다
+- [x] 예외 목록에서 이 조각들을 뺀다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 훅이 돌려주는 이름을 조각의 prop 이름(D5 의 `x` · `onXChange` · `onVerb`)과 맞췄다. 편집기는 `<AssetBrowser {...assetCatalog} />` · `<ModelImportDialog {...modelImport} open onOpenChange />` 처럼 펼쳐 넘긴다. §4.4 의 `retry` · `setName` · `submit()` 같은 이름은 그래서 `onRetry` · `onNameChange` · `onSubmit` 이 됐다(§4.4 의 네 줄을 고쳤다). 훅의 값 타입(`TwinAssetCatalog` · `TwinScreenImageLibrary` · `TwinModelImport` · `TwinFloorplanImport`)은 훅 파일에 두고, 조각은 자기 props 타입만 안다. L2 가 L1 을 가져오지 않고 구조 타입으로 맞는다
+- `useTwinAssetCatalog()`: `{assets, phase, stale, onRetry, thumbnailUrl}`. 다시 받기 실패의 알림 줄(지금의 `phase === 'ready' && isError`)을 조각이 알 수 있게 `stale` 을 더했다(`resolveCardState` 의 `stale` 과 같은 뜻). `AssetBrowser` 는 `assets` · `phase`(기본 `'ready'`) · `stale` · `onRetry` · `thumbnailUrl(asset)` 와 controllable 셋(`tab` · `category` · `search`, 각각 `default…` · `on…Change`)을 받는다. 탭 타입은 `AssetBrowserTab`. 분류 · 검색으로 거르기는 번역된 빌더 이름을 보므로 조각에 남겼다. 썸네일 3단(구운 주소 → 임시 그림 → 도형)은 `AssetPreview` 가 host 대신 `thumbnailUrl` 을 부를 뿐 그대로이고, 기존 썸네일 시험 11 개가 props 로 그대로 통과한다. 올린 모델 탭은 `models` 가 없으면 없다(D7). 편집기는 `features.models ? (models ?? []) : undefined` 를 넘긴다 — 모델 목록을 받는 중에도 탭이 지금처럼 남는다
+- 화면 그림이 `BindingTargets` 에 닿는 길: **슬롯**으로 했다. `BindingPanel` · `ScreenImagePicker` 는 `screenImages?: BindingScreenImages`(`{images?, phase?, renderLibrary?(props)}`)를 받는다. `renderLibrary` 는 `{open, onOpenChange, selectedId, onPick}`(`ScreenImageLibrarySlotProps`)를 받아 라이브러리 창을 그린다. 창의 열림은 지금처럼 고르는 칸(L1, D6)이 든다. 계획의 `{images, phase, imageUrl, onOpenLibrary}` 는 창을 화면 하나에 두는 모양이라, 어느 바인딩이 창을 열었는지 화면이 따로 들고 고른 그림을 그 바인딩에 되돌려야 해서 버렸다. `imageUrl` 은 고르는 칸이 쓰지 않아 뺐다. 편집기는 `useScreenImageLibrary()` 를 한 번 불러 목록 · 단계를 넘기고, 슬롯은 파일 안의 `ManagedScreenImageLibrary`(훅 + 창)를 그린다. 창마다 훅을 부르므로 알림 · 지우기 확인이 지금처럼 창마다 따로다. 묶음이 없는 host 에서는 `screenImages` 를 넘기지 않는다. 시험 "host 에 화면 그림 묶음이 없으면 …" 은 "screenImages 가 없으면 화면이 있어도 화면 이미지 종류가 없다" 로 이름만 바꾸고 단언은 그대로다
+- `useScreenImageLibrary()`: 묶음이 없으면 `undefined`(D7). 지우기 확인 대상(`pendingDelete`)과 `onDeleteRequest` · `onDeleteCancel` · `onDeleteConfirm` 을 훅에 두었다. 확인 창이 닫히는지가 지우기의 결과(실패면 이유를 남기고 연 채로 둔다)에 달려서다. D6 의 "삭제 확인은 L1" 은 결과를 기다리지 않는 확인(`ModelLibrary`)의 경우다. 계획의 `broken` · `markBroken`(읽지 못한 그림)은 그리기의 일이라 `AssetPreview` 의 `brokenUrl` 처럼 조각에 남겼다. 단계는 지금 판정(`isLoading` → 받는 중, 받아 둔 것 없이 `isError` → 실패, 그 밖은 목록)을 그대로 옮겼다. 알림 문구(거절 · 지운 그림을 건 씬 수)는 훅이 `t` 로 만든다(host 의 `errorText` 와 같이 문구가 데이터로 온다)
+- `useModelImport({open, file, onImported})` · `useFloorplanImport({open, file, onImport})`: 바깥에서 받은 파일(`file`)과 닫힐 때 비우기(`syncedOpen`)를 열림을 받는 훅 안으로 옮겼다. 계획의 `reset()` · L3 의 `onOpenChange` 대신 이 모양으로 한 것은 비우는 때(열림이 거짓으로 바뀔 때)가 지금과 정확히 같아서다. 가져오기가 끝나면 훅이 `onImported` · `onImport` 를 부르고, 편집기가 그 안에서 놓고 닫는다(전에는 대화상자가 `onImported` 뒤에 `onOpenChange(false)` 를 불렀다. 순서가 같다). 계획의 `build(): TwinNode[]` 는 두지 않고 `onSubmit()` 이 노드를 `onImport` 로 넘긴다. 시험은 그 노드로 역할 · 단위 · 원점 · 바닥판 · 기둥 · 벽 높이가 결과에 반영됨을 본다(`useFloorplanImport.test.ts`, `room.dxf`). 평면도의 변환 선택(벽 높이 · 두께 · 원점 · 바닥판 · 기둥)은 지금처럼 닫아도 남는다. 오류 문구(`floorplan.error.*` · `floorplan.warn.tooLarge`)는 훅이 만든다
+- 중단(`AbortSignal`): 지금 대화상자는 `signal` 을 넘기지 않았다(포트에는 `signal?` 이 있다). 올리는 중에는 닫기 · 취소가 잠겨 있어 사용자가 중단할 길은 없다. 그래서 `useModelImport` 는 올릴 때마다 `AbortController` 를 만들어 `signal` 을 넘기고, 훅을 쓰는 화면이 사라질 때(편집기를 떠났다)만 중단하며 그 뒤의 결과(`onImported` · 오류)를 버린다. 화면 안의 동작은 바뀌지 않는다. `docs/guides/host-port.md` 의 모델 가져오기 줄에 적었다. 진행률(`onProgress` → 백분율)은 그대로이고 시험으로 고정했다
+- 미리보기 캔버스(three 를 동적으로 불러 GLB 장면을 한 장 그린다)는 그리기의 일이라 `ModelImportDialog` 에 남겼다
+- 스토리: 다섯 조각의 스토리에서 `withHost` 를 뗐다. props 로 단계별 상태(받는 중 · 실패 · 다시 받기 실패 · 검사 중 · 거절 · 올리는 중 · 지우기 확인 · 읽은 도면 · 벽 없음 등)를 그린다. 평면도 스토리는 시험의 `room.dxf` 를 `?raw` 로 읽는다. 훅을 쓰는 조립 예는 `*.composed.stories.tsx` 다섯 개(제목 `editor/composed/…`)에 두었다(`withHost` 는 여기서만 쓴다. 평면도는 host 가 필요 없다)
+- 예외 목록: 다섯 줄을 모두 지워 `BOUNDARY_EXCEPTIONS = []` 다. 층 규칙(ESLint · `src/boundary.test.ts`)이 이제 모든 L1 조각에 걸린다. `TwinSceneEditor`(L3)는 아직 host 훅을 직접 부르지만 L3 는 층 블록 밖이다(Phase 7 에서 L2 로 옮긴다)
+- 시험: 조각 시험은 host 없이 props 로 그린다. 전에 host 로 넣던 데이터(카탈로그 · 썸네일 주소 · 화면 그림 · 검사 결과)는 같은 값을 props 로 넣었고, 흐름 시험(파일 고르기 → 검사 → 올리기, DXF 읽기 → 역할 바꾸기 → 가져오기, 올리기 거절 · 지운 그림의 씬 수)은 훅 시험(`renderHook` + `createFakeHost`, 평면도는 host 없음)으로 옮겨 같은 단언을 둔다. 조각 시험 +16(`AssetBrowser` 18 → 22 · `BindingPanel` 22 → 25 · `ScreenImageLibrary` 9 → 11 · `ModelImportDialog` 7 → 11 · `FloorplanImportDialog` 6 → 9), 훅 시험 4 파일 39(`useTwinAssetCatalog` 5 · `useScreenImageLibrary` 12 · `useModelImport` 11 · `useFloorplanImport` 11)
+- 동결 diff(`git diff -M 0770526 -- src/TwinSceneEditor.test.tsx src/TwinViewer.test.tsx src/editor/TwinSceneEditor.test.tsx src/viewer/TwinViewer.test.tsx e2e-tests/`)는 Phase 2 와 같이 파일마다 경로 3 줄뿐이다. 편집기 화면 시험은 캔버스만 대역이고 바꾼 조각이 가짜 host 위에서 그대로 그려져 통과한다(바깥 파일 GLB · DXF, 모델 탭, 바인딩 저장 포함)
+- 줄 수: `TwinSceneEditor` 1,170 → 1,230(훅 넷과 슬롯 조립. Phase 7 에서 조립으로 다시 쓴다)
+- `./check-all.sh` 전체 통과(54 초). format 3 초 · lint 6 초 · build 5 초 · pack 8 초 · storybook 4 초 · test 16 초 · e2e 12 초(17 시험). 시험은 152 파일 · 2,632 시험(Phase 5 보다 4 파일 · 55 시험 늘었다). 콘솔 블록 · 미처리 오류 0
 
 ### Phase 7. 편집기 데이터 훅과 조립
 

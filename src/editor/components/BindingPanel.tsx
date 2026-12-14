@@ -20,7 +20,6 @@ import {
   defaultChannelKey,
   type ChannelKeyProblem,
 } from '@/lib/twin/values';
-import {useHostFeatures} from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
 import {
   TWIN_BINDING_KINDS,
@@ -31,7 +30,11 @@ import {
   type TwinValueTarget,
 } from '@/types/twin';
 
-import {ScreenImagePicker, ValueTargetEditor} from '@/editor/components/BindingTargets';
+import {
+  ScreenImagePicker,
+  ValueTargetEditor,
+  type BindingScreenImages,
+} from '@/editor/components/BindingTargets';
 
 /** 자주 쓰는 채널 이름. 자유 입력이지만, 뷰어가 아는 이름을 먼저 권한다. */
 const SLOT_SUGGESTIONS = [
@@ -54,9 +57,14 @@ export interface BindingPanelProps {
   readOnly?: boolean;
   /**
    * 노드에 이미지를 걸 화면이 있는가. 없으면 종류에서 `screen_image` 를 숨긴다(이미 그 종류인 줄은 그대로 둔다).
-   * host 에 화면 그림 묶음이 없어도 숨긴다.
+   * `screenImages` 가 없어도 숨긴다.
    */
   hasScreen?: boolean;
+  /**
+   * 화면 이미지 바인딩이 고를 그림과 라이브러리 슬롯. 없으면(host 에 화면 그림 묶음이 없다) 화면 이미지 종류가
+   * 없다.
+   */
+  screenImages?: BindingScreenImages;
   onChange?: (next: TwinBindingInput[]) => void;
   className?: string;
 }
@@ -76,12 +84,12 @@ export default function BindingPanel({
   bindings = [],
   readOnly = false,
   hasScreen: nodeHasScreen = false,
+  screenImages,
   onChange,
   className,
 }: BindingPanelProps) {
   const {t} = useTranslation(twinNs);
-  const {screenImages} = useHostFeatures();
-  const hasScreen = nodeHasScreen && screenImages;
+  const hasScreen = nodeHasScreen && screenImages !== undefined;
 
   if (!nodeId) {
     return (
@@ -138,6 +146,7 @@ export default function BindingPanel({
                 binding={binding}
                 readOnly={readOnly}
                 hasScreen={hasScreen}
+                screenImages={screenImages}
                 keyProblem={problems.get(binding)}
                 newKey={slot => defaultChannelKey(nodeName, nodeId, slot, takenKeys())}
                 onChange={next => {
@@ -172,6 +181,7 @@ function BindingRow({
   binding,
   readOnly,
   hasScreen,
+  screenImages,
   keyProblem,
   newKey,
   onChange,
@@ -180,6 +190,7 @@ function BindingRow({
   binding: TwinBindingInput;
   readOnly: boolean;
   hasScreen: boolean;
+  screenImages?: BindingScreenImages;
   keyProblem?: ChannelKeyProblem;
   /** 이 노드 · 슬롯의 새 별칭 키. 종류를 값 채널로 바꿀 때 짓는다. */
   newKey: (slot: string) => string;
@@ -304,6 +315,7 @@ function BindingRow({
         <ScreenImagePicker
           target={binding.target as TwinScreenImageTarget}
           readOnly={readOnly}
+          screenImages={screenImages}
           onChange={setTarget}
         />
       )}

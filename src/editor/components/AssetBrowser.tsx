@@ -10,9 +10,9 @@ import LoadErrorPanel from '@/ui/LoadErrorPanel';
 import ShimmerBlock from '@/ui/ShimmerBlock';
 import {Input} from '@/ui/input';
 import {ScrollArea} from '@/ui/scroll-area';
-import {useAssets, useHostFeatures, useHostFunctions} from '@/host/hooks';
 import {cn} from '@/ui/cn';
-import {resolveQueryPhase} from '@/lib/view-phase';
+import {useControllableState} from '@/ui/useControllableState';
+import type {QueryViewPhase} from '@/lib/view-phase';
 import {localThumbnailKey, localThumbnails} from '@/lib/twin/asset-thumbnail-cache';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinModel} from '@/types/twin';
@@ -68,7 +68,35 @@ function AssetGridSkeleton() {
   );
 }
 
+/** 에셋 브라우저의 탭. 올린 모델 탭은 `models` 가 있을 때만 있다. */
+export type AssetBrowserTab = 'catalog' | 'models';
+
 export interface AssetBrowserProps {
+  /** 카탈로그 전체(`useTwinAssetCatalog`). 분류 · 검색은 여기서 거른다. 받기 전이면 `undefined` 다. */
+  assets?: readonly TwinAsset[];
+  /** 카탈로그의 받기 상태. 받기 전 · 실패를 "조건에 맞는 에셋 없음" 으로 보이지 않는다. */
+  phase?: QueryViewPhase;
+  /** 받아 둔 카탈로그를 다시 받다가 실패했다. 목록 위에 한 줄로 알린다. */
+  stale?: boolean;
+  /** 실패 패널 · 알림 줄의 '다시 시도'. */
+  onRetry?: () => void;
+  /**
+   * 구워 둔 썸네일 주소. 없거나 `null` 이면 이 브라우저가 그린 임시 그림, 그것도 없으면 발자국 도형이다
+   * (`AssetPreview`).
+   */
+  thumbnailUrl?: (asset: TwinAsset) => string | null;
+  /** 지금 탭. 주면 controlled 다. */
+  tab?: AssetBrowserTab;
+  defaultTab?: AssetBrowserTab;
+  onTabChange?: (tab: AssetBrowserTab) => void;
+  /** 고른 분류. `null` 은 전체다. 주면 controlled 다. */
+  category?: TwinAssetCategory | null;
+  defaultCategory?: TwinAssetCategory | null;
+  onCategoryChange?: (category: TwinAssetCategory | null) => void;
+  /** 검색어. slug · 태그 · 이름(번역된 빌더 이름 포함)에 건다. 주면 controlled 다. */
+  search?: string;
+  defaultSearch?: string;
+  onSearchChange?: (search: string) => void;
   /** 카탈로그 항목을 씬에 놓는다. */
   onPlace?: (asset: TwinAsset) => void;
   /**
@@ -79,7 +107,7 @@ export interface AssetBrowserProps {
   /**
    * 프로젝트가 올린 GLB 목록. 전역 카탈로그와 탭으로 갈라 둔 이유는 출처가 다르기
    * 때문이다 — 카탈로그는 플랫폼이 큐레이션해 모두에게 같은 것을 주고, 이쪽은 이
-   * 프로젝트의 파일이라 지우면 우리 씬이 손상된다.
+   * 프로젝트의 파일이라 지우면 우리 씬이 손상된다. 없으면(host 에 모델 묶음이 없다) 올린 모델 탭이 없다.
    */
   models?: readonly TwinModel[];
   /** 모델 탭의 저작 버튼(가져오기·배치·이름 변경·삭제)을 연다. */
@@ -101,6 +129,20 @@ export interface AssetBrowserProps {
  * 늘리고, 배치 작업 중에는 패널 폭을 캔버스에 내주는 편이 낫다.
  */
 export default function AssetBrowser({
+  assets: catalog,
+  phase = 'ready',
+  stale = false,
+  onRetry,
+  thumbnailUrl,
+  tab: tabProp,
+  defaultTab = 'catalog',
+  onTabChange,
+  category: categoryProp,
+  defaultCategory = null,
+  onCategoryChange,
+  search: searchProp,
+  defaultSearch = '',
+  onSearchChange,
   onPlace,
   placedBuilderIds,
   models,
@@ -114,17 +156,27 @@ export default function AssetBrowser({
   className,
 }: AssetBrowserProps) {
   const {t} = useTranslation(twinNs);
-  const [tab, setTab] = useState<'catalog' | 'models'>('catalog');
-  const [category, setCategory] = useState<TwinAssetCategory | null>(null);
-  const [search, setSearch] = useState('');
+  const [tab, setTab] = useControllableState({
+    value: tabProp,
+    defaultValue: defaultTab,
+    onChange: onTabChange,
+  });
+  const [category, setCategory] = useControllableState({
+    value: categoryProp,
+    defaultValue: defaultCategory,
+    onChange: onCategoryChange,
+  });
+  const [search, setSearch] = useControllableState({
+    value: searchProp,
+    defaultValue: defaultSearch,
+    onChange: onSearchChange,
+  });
 
-  // 카탈로그는 113행 남짓이라 한 번에 받고 분류 · 검색은 여기서 거른다(원본은 서버에 물었다). 검색은 slug ·
-  // 태그 · 이름(번역된 빌더 이름 포함)에 건다.
-  const assetsQuery = useAssets();
-  // 모델 묶음이 없는 host 는 올린 GLB 가 없다 — 탭을 그리지 않는다.
-  const hasModels = useHostFeatures().models;
+  // 분류 · 검색은 받은 카탈로그에서 거른다. 검색은 slug · 태그 · 이름(번역된 빌더 이름 포함)에 건다.
+  // 모델 목록이 없으면(host 에 모델 묶음이 없다) 올린 GLB 가 없다 — 탭을 그리지 않는다.
+  const hasModels = models !== undefined;
   const query = search.trim().toLowerCase();
-  const assets = assetsQuery.data?.filter(
+  const assets = catalog?.filter(
     asset =>
       (!category || asset.category === category) &&
       (!query ||
@@ -135,13 +187,6 @@ export default function AssetBrowser({
           asset.is_parametric ? t(`parametric.${asset.name}` as never) : '',
         ].some(text => String(text).toLowerCase().includes(query)))
   );
-  // 받기 전 · 실패를 "조건에 맞는 에셋 없음" 으로 보이지 않는다.
-  const phase = resolveQueryPhase({
-    isLoading: assetsQuery.isLoading,
-    isError: assetsQuery.isError ?? false,
-    hasData: assets !== undefined,
-  });
-
   const grouped = useMemo(() => {
     const map = new Map<TwinAssetCategory, TwinAsset[]>();
     for (const asset of assets ?? []) {
@@ -236,11 +281,8 @@ export default function AssetBrowser({
           </div>
 
           <ScrollArea className="h-[calc(100%-6.5rem)]">
-            {phase === 'ready' && assetsQuery.isError && (
-              <LoadErrorNotice
-                onRetry={() => void assetsQuery.refetch?.()}
-                className="m-3 mb-0"
-              />
+            {phase === 'ready' && stale && (
+              <LoadErrorNotice onRetry={onRetry} className="m-3 mb-0" />
             )}
             {phase === 'loading' ? (
               <BusyRegion label={t('common.loading')} className="p-3">
@@ -248,10 +290,7 @@ export default function AssetBrowser({
               </BusyRegion>
             ) : phase === 'failed' ? (
               <div className="p-3">
-                <LoadErrorPanel
-                  size="compact"
-                  onRetry={() => void assetsQuery.refetch?.()}
-                />
+                <LoadErrorPanel size="compact" onRetry={onRetry} />
               </div>
             ) : !assets?.length ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
@@ -284,7 +323,7 @@ export default function AssetBrowser({
                               onClick={() => onPlace?.(asset)}
                               className="flex flex-col items-start gap-1 rounded-md border p-2 text-left transition-colors hover:border-primary hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-transparent"
                             >
-                              <AssetPreview asset={asset} />
+                              <AssetPreview asset={asset} thumbnailUrl={thumbnailUrl} />
                               <span className="line-clamp-2 text-xs leading-tight">
                                 {asset.is_parametric
                                   ? t(`parametric.${asset.name}` as never)
@@ -352,16 +391,21 @@ function useLocalThumbnail(
 /**
  * 썸네일. 세 단으로 물러난다:
  *
- * 1. host 가 준 주소(구워 둔 그림). 있으면 늘 이것이다
+ * 1. `thumbnailUrl` 이 준 주소(host 가 구워 둔 그림). 있으면 늘 이것이다
  * 2. 주소가 없거나 읽지 못한 파라메트릭 에셋은 이 브라우저가 한 번 그린 임시 그림
  * 3. 그것도 없으면(굽는 중 · 그릴 수 없다 · GLB 에셋) 발자국 비율을 그린 도형
  *
  * 카드마다 3D 미리보기를 렌더링하면 수십 개짜리 그리드가 첫 화면부터 멈춘다. 2 는 그것이 아니다 — 보이는 카드만
  * 한 장씩 구워 `<img>` 로 건다. 구워서 올리는 일은 여전히 host 의 것이고, host 가 나중에 주소를 주면 1 로 돌아간다.
  */
-function AssetPreview({asset}: {asset: TwinAsset}) {
-  const {assetThumbnailUrl} = useHostFunctions();
-  const hosted = assetThumbnailUrl(asset);
+function AssetPreview({
+  asset,
+  thumbnailUrl,
+}: {
+  asset: TwinAsset;
+  thumbnailUrl?: (asset: TwinAsset) => string | null;
+}) {
+  const hosted = thumbnailUrl?.(asset) ?? null;
   // 읽지 못한 주소를 기억한다(참 · 거짓이 아니라 주소다). 다시 구워 주소가 바뀌면 새 주소로 다시 건다.
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   // 그린 그림을 걸지 못했다(CSP 가 blob: 을 막는다). 다시 굽지 않고 도형으로 둔다.

@@ -1,23 +1,49 @@
 import {useState} from 'react';
 
 import BindingPanel from '@/editor/components/BindingPanel';
-import {createFakeHost} from '@/host/fake-host';
-import {withHost} from '@/host/story';
-import type {TwinBindingInput} from '@/types/twin';
+import type {BindingScreenImages} from '@/editor/components/BindingTargets';
+import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
+import type {TwinBindingInput, TwinScreenImage} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 
 const IMAGE_ID = '33333333-3333-4333-8333-333333333333';
 
+const IMAGES: TwinScreenImage[] = [
+  {
+    id: IMAGE_ID,
+    project_id: 'project-1',
+    name: 'Line A 안내판',
+    content_type: 'image/png',
+    byte_size: 20480,
+    width: 1280,
+    height: 720,
+    created_by: null,
+    created_at: '2026-11-17T00:00:00.000Z',
+  },
+];
+
+/** 화면 이미지는 host 의 화면 그림 하나다. 라이브러리 창은 고르기만 한다(올리기 · 지우기는 조립 예에 있다). */
+const SCREEN_IMAGES: BindingScreenImages = {
+  images: IMAGES,
+  phase: 'ready',
+  renderLibrary: props => (
+    <ScreenImageLibrary {...props} images={IMAGES} phase="ready" />
+  ),
+};
+
 function Panel({
   initial,
   readOnly = false,
   hasScreen = true,
+  screenImages = SCREEN_IMAGES,
 }: {
   initial: TwinBindingInput[];
   readOnly?: boolean;
   /** 디스플레이 패널처럼 화면이 있는 노드인가. */
   hasScreen?: boolean;
+  /** host 의 화면 그림. `undefined` 면 화면 그림 묶음이 없는 host 다. */
+  screenImages?: BindingScreenImages;
 }) {
   const [bindings, setBindings] = useState(initial);
   return (
@@ -27,6 +53,7 @@ function Panel({
         bindings={bindings}
         readOnly={readOnly}
         hasScreen={hasScreen}
+        screenImages={screenImages}
         onChange={setBindings}
       />
     </div>
@@ -36,26 +63,6 @@ function Panel({
 const meta = {
   title: 'editor/components/BindingPanel',
   component: Panel,
-  // 화면 이미지는 host 의 화면 그림 하나다.
-  decorators: [
-    withHost(
-      createFakeHost({
-        screenImages: [
-          {
-            id: IMAGE_ID,
-            project_id: 'project-1',
-            name: 'Line A 안내판',
-            content_type: 'image/png',
-            byte_size: 20480,
-            width: 1280,
-            height: 720,
-            created_by: null,
-            created_at: '2026-11-17T00:00:00.000Z',
-          },
-        ],
-      })
-    ),
-  ],
 } satisfies Meta<typeof Panel>;
 
 export default meta;

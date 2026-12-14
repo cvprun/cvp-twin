@@ -1,7 +1,4 @@
 import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
-import {createFakeHost} from '@/host/fake-host';
-import type {TwinHost} from '@/host/host';
-import {withHost} from '@/host/story';
 import type {TwinScreenImage} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
@@ -32,33 +29,26 @@ const IMAGES = [
 ];
 
 /** 이미지 이름을 적은 SVG. 가로세로는 이미지의 것이다. */
-function picture(item: TwinScreenImage): string {
+function picture(imageId: string): string | null {
+  const item = IMAGES.find(entry => entry.id === imageId);
+  if (!item) {
+    return null;
+  }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${item.width}" height="${item.height}"><rect width="100%" height="100%" fill="#1e293b"/><text x="50%" y="50%" fill="#e2e8f0" font-size="${Math.round(item.height / 10)}" text-anchor="middle" dominant-baseline="middle">${item.name}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
-function host(images: TwinScreenImage[], overrides: Partial<TwinHost> = {}) {
-  const base = createFakeHost({screenImages: images});
-  return createFakeHost(
-    {screenImages: images},
-    {
-      screenImages: {
-        ...base.screenImages!,
-        imageUrl: imageId => {
-          const found = images.find(item => item.id === imageId);
-          return found ? picture(found) : null;
-        },
-      },
-      ...overrides,
-    }
-  );
 }
 
 const meta = {
   title: 'editor/components/ScreenImageLibrary',
   component: ScreenImageLibrary,
-  args: {open: true, selectedId: IMAGES[0].id, canManage: true},
-  decorators: [withHost(host(IMAGES))],
+  args: {
+    open: true,
+    selectedId: IMAGES[0].id,
+    canManage: true,
+    images: IMAGES,
+    phase: 'ready',
+    imageUrl: picture,
+  },
 } satisfies Meta<typeof ScreenImageLibrary>;
 
 export default meta;
@@ -71,29 +61,22 @@ export const Manage: Story = {};
 export const PickOnly: Story = {args: {canManage: false}};
 
 /** 아직 올린 이미지가 없다. */
-export const Empty: Story = {decorators: [withHost(host([]))]};
+export const Empty: Story = {args: {images: []}};
+
+/** 목록을 받는 중이다. */
+export const Loading: Story = {args: {images: undefined, phase: 'loading'}};
 
 /** 목록을 받지 못했다. */
 export const Failed: Story = {
-  decorators: [
-    withHost(
-      (() => {
-        const base = host([]);
-        return createFakeHost(
-          {},
-          {
-            screenImages: {
-              ...base.screenImages!,
-              useScreenImages: () => ({
-                data: undefined,
-                isLoading: false,
-                isError: true,
-                refetch: () => {},
-              }),
-            },
-          }
-        );
-      })()
-    ),
-  ],
+  args: {images: undefined, phase: 'failed', onRetry: () => {}},
+};
+
+/** 올리기를 거절했다 — 이유를 한 줄로 알린다. */
+export const Rejected: Story = {
+  args: {message: '이미지가 10 MiB 를 넘습니다.'},
+};
+
+/** 지우기를 확인받는다. */
+export const ConfirmDelete: Story = {
+  args: {open: false, pendingDelete: IMAGES[1]},
 };

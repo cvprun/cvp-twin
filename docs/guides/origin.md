@@ -107,9 +107,10 @@
   와 `onOpenViewer` 로 바꾸고, 바뀐 것이 있으면 편집기가 먼저 묻는다(앱은 라우터의 차단기가 물었다). 바뀜 상태는
   `onDirtyChange` 로 알린다. 저장 충돌(`scene_conflict`)은 `saveConflict`, 쓰이는 모델 지우기(`model_in_use`)는
   `models.modelInUse`, 썸네일 올리기는 `thumbnail.save` 다. 썸네일 묶음이 없으면 캔버스를 찍지 않는다
-- **`projectId` prop 을 지웠다**: `BindingPanel` · `ScreenImageLibrary` · `ModelImportDialog` 는 포트를 읽는다.
-  `AssetBrowser` 는 모델 묶음이 없으면 올린 모델 탭을, `BindingPanel` 은 화면 그림 묶음이 없으면 화면 이미지
-  종류를 그리지 않는다
+- **`projectId` prop 을 지웠다**: 화면 그림 · 모델 가져오기 · 에셋 카탈로그는 포트를 읽는 훅
+  (`useScreenImageLibrary` · `useModelImport` · `useTwinAssetCatalog`)이 잇고, 조각은 그 값을 props 로 받는다.
+  `AssetBrowser` 는 모델 목록(`models`)이 없으면 올린 모델 탭을, `BindingPanel` 은 화면 그림(`screenImages`)이
+  없으면 화면 이미지 종류를 그리지 않는다. 편집기는 묶음이 없는 host 에서 두 값을 넘기지 않는다
 - **목록 질의**: 에셋 · 화면 그림 목록은 `TwinListQuery`(`isError` · `refetch` 를 더 실을 수 있다)다. 앱의 질의
   키로 실패 상태를 미리 넣던 스토리는 가짜 host 의 덮어쓰기로 바꿨다
 - **`useLeaveGuard`**: 라우터에 매여 옮기지 않았다. 떠나기 확인은 위의 `onExit` · `onDirtyChange` 가 한다
@@ -119,7 +120,7 @@
 - **놓은 파라메트릭 에셋의 이름**: 앱은 카탈로그 행의 `name`(빌더의 문구 키, 예: `conveyorBelt`)을 노드 이름으로
   적었다. 편집기는 지금 언어의 이름(`parametric.<키>`)을 적는다
 - **놓은 파일 넘기기**(새로 더함): `TwinSceneEditor` 의 `importFile` 이 GLB · DXF 를 가져오기 대화상자로 넘긴다.
-  `ModelImportDialog` · `FloorplanImportDialog` 는 `file` prop 으로 받은 파일을 곧바로 검사한다. 앱은 대화상자 안의
+  `useModelImport` · `useFloorplanImport` 는 `file` 로 받은 파일을 열릴 때 곧바로 검사한다. 앱은 대화상자 안의
   파일 고르기만 있었다
 - **모델 주소 다시 읽기**: 앱은 모델 질의가 무효화되면 `projectId` 로 만든 주소 함수가 같아도 캔버스가 다시
   읽었다(질의가 다시 그렸다). 포트의 `modelContentUrl` 은 모듈 상수라, 화면이 `useModelContentUrl()`(모델 목록이

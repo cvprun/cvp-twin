@@ -15,13 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/ui/dialog';
-import {
-  useDeleteScreenImage,
-  useHostFunctions,
-  useScreenImages,
-  useUploadScreenImage,
-} from '@/host/hooks';
-import {inspectScreenImage} from '@/lib/twin/screen-image-file';
+import type {QueryViewPhase} from '@/lib/view-phase';
 import {twinNs} from '@/i18n/useTwinI18n';
 import {TWIN_SCREEN_IMAGE_TYPES, type TwinScreenImage} from '@/types/twin';
 
@@ -34,11 +28,34 @@ export interface ScreenImageLibraryProps {
   onPick?: (imageId: string) => void;
   /** 올리기 · 지우기를 할 수 있는가(editor 이상). 아니면 고르기만 한다. */
   canManage?: boolean;
+  /** 화면 그림(`useScreenImageLibrary`). 받기 전이면 `undefined` 다. */
+  images?: readonly TwinScreenImage[];
+  phase?: QueryViewPhase;
+  /** 실패 패널의 '다시 시도'. */
+  onRetry?: () => void;
+  /** 카드의 그림 주소. 없거나 `null` 이면 대체 칸을 그린다. */
+  imageUrl?: (imageId: string) => string | null;
+  /** 고른 파일을 올린다. 검사(형식 · 10 MiB · 가로세로)는 받는 쪽이 한다. */
+  onUpload?: (file: File) => void;
+  uploading?: boolean;
+  /** 올리기 거절 · 실패, 지운 그림을 걸었던 씬 수 같은 한 줄 알림. */
+  message?: string | null;
+  /** 지우기를 확인받는 그림. 있으면 확인 창이 열린다. */
+  pendingDelete?: TwinScreenImage | null;
+  /** 카드의 지우기 단추. */
+  onDeleteRequest?: (image: TwinScreenImage) => void;
+  /** 확인 창을 닫는다. */
+  onDeleteCancel?: () => void;
+  /** 확인 창의 지우기. */
+  onDeleteConfirm?: () => void;
+  deleting?: boolean;
+  deleteError?: string | null;
 }
 
 /**
- * 화면 이미지 라이브러리. host 의 화면 그림(`screenImages` 묶음)을 카드로 보이고, 고르면 바인딩의 이미지가 된다. 올리기 전에
- * 브라우저가 형식 · 10 MiB · 가로세로를 거른다. 지우면 그 이미지를 건 화면은 꺼진 채가 된다(바인딩은 남는다).
+ * 화면 이미지 라이브러리. host 의 화면 그림을 카드로 보이고, 고르면 바인딩의 이미지가 된다. 올리기 전에 브라우저가
+ * 형식 · 10 MiB · 가로세로를 거른다(`useScreenImageLibrary`). 지우면 그 이미지를 건 화면은 꺼진 채가 된다(바인딩은
+ * 남는다).
  */
 export default function ScreenImageLibrary({
   open = false,
@@ -46,61 +63,24 @@ export default function ScreenImageLibrary({
   selectedId = null,
   onPick,
   canManage = false,
+  images,
+  phase = 'ready',
+  onRetry,
+  imageUrl,
+  onUpload,
+  uploading = false,
+  message = null,
+  pendingDelete = null,
+  onDeleteRequest,
+  onDeleteCancel,
+  onDeleteConfirm,
+  deleting = false,
+  deleteError = null,
 }: ScreenImageLibraryProps) {
   const {t} = useTranslation(twinNs);
-  // 목록은 창이 닫혀 있어도 읽는다(포트의 목록은 켜고 끌 수 없다). 캐시는 host 의 일이다.
-  const query = useScreenImages();
-  const upload = useUploadScreenImage();
-  const remove = useDeleteScreenImage();
-  const {errorText, screenImageUrl} = useHostFunctions();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<TwinScreenImage | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  /** 그림을 읽지 못한 이미지(깨진 파일 등). 빈 칸 대신 대체 칸을 그린다. */
+  /** 그림을 읽지 못한 이미지(손상된 파일 등). 빈 칸 대신 대체 칸을 그린다. */
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
-
-  const images = query.data;
-
-  const choose = async (file: File | undefined) => {
-    if (!file) {
-      return;
-    }
-    setMessage(null);
-    const inspection = await inspectScreenImage(file);
-    if (!inspection.ok) {
-      setMessage(t(`screenImage.rejected.${inspection.reason}` as never));
-      return;
-    }
-    try {
-      await upload.mutateAsync({
-        file,
-        name: inspection.name,
-        width: inspection.width,
-        height: inspection.height,
-      });
-    } catch (error) {
-      setMessage(errorText(error));
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!deleting) {
-      return;
-    }
-    setDeleteError(null);
-    try {
-      const result = await remove.mutateAsync(deleting.id);
-      setDeleting(null);
-      setMessage(
-        result.referencing_scenes > 0
-          ? t('screenImage.deletedInUse', {count: result.referencing_scenes})
-          : null
-      );
-    } catch (error) {
-      setDeleteError(errorText(error));
-    }
-  };
 
   return (
     <>
@@ -122,16 +102,18 @@ export default function ScreenImageLibrary({
                 onChange={event => {
                   const file = event.target.files?.[0];
                   event.target.value = '';
-                  void choose(file);
+                  if (file) {
+                    onUpload?.(file);
+                  }
                 }}
               />
               <Button
                 variant="outline"
                 size="sm"
-                disabled={upload.isPending}
+                disabled={uploading}
                 onClick={() => inputRef.current?.click()}
               >
-                {upload.isPending ? (
+                {uploading ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
                   <Upload className="mr-2 h-4 w-4" />
@@ -150,7 +132,7 @@ export default function ScreenImageLibrary({
             </p>
           )}
 
-          {query.isLoading ? (
+          {phase === 'loading' ? (
             <BusyRegion label={t('common.loading')} className="grid grid-cols-3 gap-3">
               {[0, 1, 2].map(index => (
                 <ShimmerBlock
@@ -160,8 +142,8 @@ export default function ScreenImageLibrary({
                 />
               ))}
             </BusyRegion>
-          ) : query.isError && !images ? (
-            <LoadErrorPanel size="compact" onRetry={() => void query.refetch?.()} />
+          ) : phase === 'failed' ? (
+            <LoadErrorPanel size="compact" onRetry={onRetry} />
           ) : (images ?? []).length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {t('screenImage.empty')}
@@ -179,13 +161,13 @@ export default function ScreenImageLibrary({
                       onOpenChange?.(false);
                     }}
                   >
-                    {broken.has(image.id) || !screenImageUrl?.(image.id) ? (
+                    {broken.has(image.id) || !imageUrl?.(image.id) ? (
                       <span className="flex aspect-video w-full items-center justify-center bg-muted text-muted-foreground">
                         <ImageOff className="h-5 w-5" />
                       </span>
                     ) : (
                       <img
-                        src={screenImageUrl?.(image.id) ?? undefined}
+                        src={imageUrl?.(image.id) ?? undefined}
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -211,10 +193,7 @@ export default function ScreenImageLibrary({
                       size="icon"
                       className="absolute right-1.5 top-1.5 h-7 w-7"
                       aria-label={t('screenImage.delete', {name: image.name})}
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleting(image);
-                      }}
+                      onClick={() => onDeleteRequest?.(image)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -227,21 +206,21 @@ export default function ScreenImageLibrary({
       </Dialog>
 
       <DeleteFileDialog
-        open={deleting !== null}
+        open={pendingDelete !== null}
         onOpenChange={next => {
           if (!next) {
-            setDeleting(null);
+            onDeleteCancel?.();
           }
         }}
         title={t('screenImage.deleteTitle')}
         description={t('screenImage.deleteDescription')}
-        fileName={deleting?.name ?? ''}
+        fileName={pendingDelete?.name ?? ''}
         cancelLabel={t('common.cancel')}
         deleteLabel={t('common.delete')}
         deletingLabel={t('screenImage.deleting')}
-        isDeleting={remove.isPending}
+        isDeleting={deleting}
         error={deleteError}
-        onConfirm={() => void confirmDelete()}
+        onConfirm={() => onDeleteConfirm?.()}
       />
     </>
   );

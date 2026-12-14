@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useRef} from 'react';
 
 import {Loader2, Upload} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -24,26 +24,30 @@ import {
   SelectValue,
 } from '@/ui/select';
 import {TWIN_MODEL_NAME_MAX} from '@/constants/twin';
-import {useHostFunctions, useImportModel} from '@/host/hooks';
 import {submitOnEnter} from '@/lib/submit-on-enter';
-import {
-  defaultModelName,
-  inspectGlb,
-  modelImportOf,
-  UNIT_SCALES,
-  type GlbInspection,
-  type UnitScale,
-} from '@/lib/twin/model-import';
+import {UNIT_SCALES, type GlbInspection, type UnitScale} from '@/lib/twin/model-import';
 import {twinNs} from '@/i18n/useTwinI18n';
-import type {TwinModel} from '@/types/twin';
 
 export interface ModelImportDialogProps {
   open?: boolean;
+  /** 올리는 중(`percent` 가 있다)에는 닫지 않는다. */
   onOpenChange?: (open: boolean) => void;
-  /** 가져오기가 끝났다. `scale` 은 단위 배율(1 이면 그대로). */
-  onImported?: (model: TwinModel, scale: number) => void;
-  /** 열 때 고른 것으로 둘 파일(바깥에서 놓은 GLB). 열리면 곧바로 검사한다. */
-  file?: File | null;
+  /** 고른 파일의 검사 결과(`useModelImport`). 고르기 전이면 `null`. */
+  inspection?: GlbInspection | null;
+  /** 검사하는 중이다. */
+  inspecting?: boolean;
+  name?: string;
+  onNameChange?: (name: string) => void;
+  /** 단위 배율. 치수 표시가 이 배율을 곱해 보인다. */
+  scale?: UnitScale;
+  onScaleChange?: (scale: UnitScale) => void;
+  /** 올리는 중의 진행률(0 ~ 100). 올리는 중이 아니면 `null` 이다. 올리는 중에는 입력 · 닫기가 잠긴다. */
+  percent?: number | null;
+  error?: string | null;
+  /** 파일 칸에서 고른 파일. */
+  onFileChange?: (file: File | undefined) => void;
+  /** 가져오기 단추 · 이름 칸의 Enter. */
+  onSubmit?: () => void;
 }
 
 /** 단위 배율 → i18n 접미. 1 은 "그대로"다. */
@@ -75,37 +79,19 @@ function round(value: number): number {
 export default function ModelImportDialog({
   open = false,
   onOpenChange,
-  onImported,
-  file: initialFile = null,
+  inspection = null,
+  inspecting = false,
+  name = '',
+  onNameChange,
+  scale = 1,
+  onScaleChange,
+  percent = null,
+  error = null,
+  onFileChange,
+  onSubmit,
 }: ModelImportDialogProps) {
   const {t} = useTranslation(twinNs);
-  // 검사는 여기서, 올리기는 host 의 `models.useImportModel` 이 한다.
-  const importModel = useImportModel();
-  const {errorText} = useHostFunctions();
-
-  const [file, setFile] = useState<File | null>(null);
-  const [inspection, setInspection] = useState<GlbInspection | null>(null);
-  const [inspecting, setInspecting] = useState(false);
-  const [name, setName] = useState('');
-  const [scale, setScale] = useState<UnitScale>(1);
-  const [percent, setPercent] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // 닫았다 다시 열면 앞사람의 파일이 남아 있지 않아야 한다 — 그대로 두면 "가져오기"
-  // 가 방금 고르지 않은 파일을 올린다.
-  const [syncedOpen, setSyncedOpen] = useState(false);
-  if (open !== syncedOpen) {
-    setSyncedOpen(open);
-    if (!open) {
-      setFile(null);
-      setInspection(null);
-      setName('');
-      setScale(1);
-      setPercent(null);
-      setError(null);
-    }
-  }
 
   // 미리보기. WebGL 이 없는 환경(테스트·구형 브라우저)에서는 조용히 넘어간다 —
   // 그림이 없다고 가져오기를 막을 이유가 없다.
@@ -170,64 +156,6 @@ export default function ModelImportDialog({
     };
   }, [inspection]);
 
-  const choose = async (chosen: File | null | undefined) => {
-    if (!chosen) {
-      return;
-    }
-    setError(null);
-    setFile(chosen);
-    setName(defaultModelName(chosen.name));
-    setInspecting(true);
-    try {
-      const result = await inspectGlb(chosen);
-      setInspection(result);
-      // 치수가 수백 m 를 넘으면 mm 로 저장된 파일일 가능성이 높다. 값을 바꿔
-      // 두지는 않는다 — 추측으로 배율을 걸면 정말 큰 모델이 조용히 작아진다.
-      setScale(1);
-    } catch (caught) {
-      setError(errorText(caught));
-      setInspection(null);
-    } finally {
-      setInspecting(false);
-    }
-  };
-
-  // 바깥에서 받은 파일로 열리면 고른 것처럼 검사한다.
-  const chooseRef = useRef(choose);
-  useLayoutEffect(() => {
-    chooseRef.current = choose;
-  });
-  useEffect(() => {
-    if (open && initialFile) {
-      void chooseRef.current(initialFile);
-    }
-  }, [open, initialFile]);
-
-  const submit = async () => {
-    if (!file || !inspection?.ok) {
-      return;
-    }
-    setError(null);
-    setPercent(0);
-    try {
-      const model = await importModel.mutateAsync({
-        ...modelImportOf(file, inspection, name),
-        onProgress: progress =>
-          setPercent(
-            progress.total > 0
-              ? Math.round((progress.loaded / progress.total) * 100)
-              : 0
-          ),
-      });
-      onImported?.(model, scale);
-      onOpenChange?.(false);
-    } catch (caught) {
-      setError(errorText(caught));
-    } finally {
-      setPercent(null);
-    }
-  };
-
   const bbox = inspection?.bbox ?? {};
   const uploading = percent !== null;
 
@@ -247,7 +175,7 @@ export default function ModelImportDialog({
               type="file"
               accept=".glb,model/gltf-binary"
               disabled={uploading}
-              onChange={event => void choose(event.target.files?.[0])}
+              onChange={event => onFileChange?.(event.target.files?.[0])}
             />
           </div>
 
@@ -311,11 +239,11 @@ export default function ModelImportDialog({
                   id="twin-model-name"
                   value={name}
                   disabled={uploading}
-                  onChange={event => setName(event.target.value)}
+                  onChange={event => onNameChange?.(event.target.value)}
                   maxLength={TWIN_MODEL_NAME_MAX}
                   aria-describedby="twin-model-name-count"
                   onKeyDown={event =>
-                    submitOnEnter(event, () => void submit(), {
+                    submitOnEnter(event, () => onSubmit?.(), {
                       disabled: uploading || !inspection?.ok || !name.trim(),
                     })
                   }
@@ -332,7 +260,7 @@ export default function ModelImportDialog({
                 <Select
                   value={String(scale)}
                   disabled={uploading}
-                  onValueChange={value => setScale(Number(value) as UnitScale)}
+                  onValueChange={value => onScaleChange?.(Number(value) as UnitScale)}
                 >
                   <SelectTrigger id="twin-model-unit">
                     <SelectValue />
@@ -371,7 +299,7 @@ export default function ModelImportDialog({
             {t('common.cancel')}
           </Button>
           <Button
-            onClick={() => void submit()}
+            onClick={() => onSubmit?.()}
             disabled={uploading || !inspection?.ok || !name.trim()}
           >
             {uploading ? (

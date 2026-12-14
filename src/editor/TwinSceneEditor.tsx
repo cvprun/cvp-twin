@@ -35,11 +35,16 @@ import TwinCanvas, {type TwinViewApi} from '@/canvas/TwinCanvas';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
 import AssetBrowser from '@/editor/components/AssetBrowser';
 import BindingPanel from '@/editor/components/BindingPanel';
+import type {
+  BindingScreenImages,
+  ScreenImageLibrarySlotProps,
+} from '@/editor/components/BindingTargets';
 import FloorplanImportDialog from '@/editor/components/FloorplanImportDialog';
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
 import NodeDetails, {type NodeDetailsTab} from '@/editor/components/NodeDetails';
 import NodeInspector from '@/editor/components/NodeInspector';
 import SceneTree from '@/editor/components/SceneTree';
+import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
 import {usePersistentState} from '@/ui/usePersistentState';
 import {parseSidebarWidth, useResizableSidebar} from '@/ui/useResizableSidebar';
 import {
@@ -48,6 +53,10 @@ import {
   type TwinEditor,
 } from '@/editor/hooks/useTwinEditor';
 import {useTwinEditorHotkeys} from '@/editor/hooks/useTwinEditorHotkeys';
+import {useFloorplanImport} from '@/editor/hooks/useFloorplanImport';
+import {useModelImport} from '@/editor/hooks/useModelImport';
+import {useScreenImageLibrary} from '@/editor/hooks/useScreenImageLibrary';
+import {useTwinAssetCatalog} from '@/editor/hooks/useTwinAssetCatalog';
 import {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
 import {useTwinViewHotkeys} from '@/canvas/useTwinViewHotkeys';
 import {useWallDrawing} from '@/editor/hooks/useWallDrawing';
@@ -202,6 +211,19 @@ function ToolButton({
 }
 
 /**
+ * 바인딩의 '관리' 단추가 여는 화면 그림 라이브러리. 고르는 칸마다 하나씩 그리므로 창마다 자기 알림 · 지우기 확인을
+ * 든다(전에 창이 host 를 직접 읽던 때와 같다).
+ */
+function ManagedScreenImageLibrary(props: ScreenImageLibrarySlotProps) {
+  const library = useScreenImageLibrary();
+  return library ? <ScreenImageLibrary {...props} {...library} canManage /> : null;
+}
+
+const renderScreenImageLibrary = (props: ScreenImageLibrarySlotProps) => (
+  <ManagedScreenImageLibrary {...props} />
+);
+
+/**
  * 트윈 씬 에디터.
  *
  * 저작과 런타임을 갈라 둔 쪽의 "저작" 절반이다. 뷰어(`TwinViewer`)는 이 화면을
@@ -310,6 +332,24 @@ export default function TwinSceneEditor({
 
   // 고른 영상을 그 자리에서 화면에 표시한다 — 어느 패널에 무엇을 걸었는지 보여야 한다.
   const screenMedia = useTwinScreenMedia(bindings);
+
+  // 에셋 카탈로그 · 화면 그림 · 가져오기는 L2 훅이 host 를 잇고, 조각은 그 값을 props 로 받는다.
+  const assetCatalog = useTwinAssetCatalog();
+  const screenImageLibrary = useScreenImageLibrary();
+  const screenImageImages = screenImageLibrary?.images;
+  const screenImagePhase = screenImageLibrary?.phase;
+  // host 에 화면 그림 묶음이 없으면 바인딩에 화면 이미지 종류가 없다.
+  const screenImages = useMemo<BindingScreenImages | undefined>(
+    () =>
+      screenImagePhase === undefined
+        ? undefined
+        : {
+            images: screenImageImages,
+            phase: screenImagePhase,
+            renderLibrary: renderScreenImageLibrary,
+          },
+    [screenImageImages, screenImagePhase]
+  );
 
   // --- 오른쪽 사이드바: 오브젝트 행 아래에 속성·데이터 연결을 접었다 펼친다 ---
   // 저장은 손을 뗄 때 한 번 한다(`onWidthCommit`). 끄는 동안의 폭은 사이드바 훅이 든다.
@@ -549,6 +589,38 @@ export default function TwinSceneEditor({
     [actions]
   );
 
+  /** 가져오기 대화상자를 열고 닫는다. 닫으면 바깥에서 받은 파일도 놓는다(다시 열면 고르기부터다). */
+  const setModelImportOpen = (open: boolean) => {
+    setImportOpen(open);
+    if (!open) {
+      setModelSeed(null);
+    }
+  };
+  const setFloorplanImportOpen = (open: boolean) => {
+    setFloorplanOpen(open);
+    if (!open) {
+      setFloorplanSeed(null);
+    }
+  };
+  const modelImport = useModelImport({
+    open: importOpen,
+    file: modelSeed,
+    // 가져온 직후 바로 놓는다. 라이브러리를 다시 찾아 누르게 하면 "가져왔는데 아무 일도 안 일어났다" 로 읽힌다.
+    onImported: (model, scale) => {
+      placeModel(model, scale);
+      setModelImportOpen(false);
+    },
+  });
+  const floorplanImport = useFloorplanImport({
+    open: floorplanOpen,
+    file: floorplanSeed,
+    // 한 번에 넣어야 되돌리기 한 칸으로 임포트 전체가 사라진다.
+    onImport: imported => {
+      actions.addNodes(imported);
+      setFloorplanImportOpen(false);
+    },
+  });
+
   /** 서버가 "씬이 쓰고 있다"고 거절한 결과. 라이브러리가 개수를 들고 다시 묻는다. */
   const [blockedDelete, setBlockedDelete] = useState<{
     model: TwinModel;
@@ -693,13 +765,14 @@ export default function TwinSceneEditor({
               bindings={bindings}
               readOnly={!canAuthor}
               hasScreen={nodeHasScreen(node)}
+              screenImages={screenImages}
               onChange={actions.setBindings}
             />
           }
         />
       );
     },
-    [actions, bindingSummary, bindings, canAuthor, detailsTab, models]
+    [actions, bindingSummary, bindings, canAuthor, detailsTab, models, screenImages]
   );
 
   const frame = cn('flex h-full min-h-0 flex-col bg-background', className);
@@ -824,10 +897,12 @@ export default function TwinSceneEditor({
 
       <div className="flex min-h-0 flex-1">
         <AssetBrowser
+          {...assetCatalog}
           className="hidden w-64 shrink-0 border-r lg:block"
           onPlace={canAuthor ? placeAsset : undefined}
           placedBuilderIds={placedEnvironment}
-          models={models}
+          // 모델 묶음이 없는 host 는 올린 GLB 가 없다 — 목록을 넘기지 않아 탭이 없다. 받는 중이면 빈 목록이다.
+          models={features.models ? (models ?? []) : undefined}
           canAuthor={canAuthor}
           onPlaceModel={model => placeModel(model)}
           onImportModel={() => setImportOpen(true)}
@@ -1108,31 +1183,16 @@ export default function TwinSceneEditor({
       />
 
       <FloorplanImportDialog
+        {...floorplanImport}
         open={floorplanOpen}
-        onOpenChange={open => {
-          setFloorplanOpen(open);
-          if (!open) {
-            setFloorplanSeed(null);
-          }
-        }}
-        file={floorplanSeed}
-        // 한 번에 넣어야 되돌리기 한 칸으로 임포트 전체가 사라진다.
-        onImport={nodes => actions.addNodes(nodes)}
+        onOpenChange={setFloorplanImportOpen}
       />
 
       {features.models && (
         <ModelImportDialog
+          {...modelImport}
           open={importOpen}
-          onOpenChange={open => {
-            setImportOpen(open);
-            if (!open) {
-              setModelSeed(null);
-            }
-          }}
-          file={modelSeed}
-          // 가져온 직후 바로 놓는다. 라이브러리를 다시 찾아 누르게 하면 "가져왔는데
-          // 아무 일도 안 일어났다" 로 읽힌다.
-          onImported={(model, scale) => placeModel(model, scale)}
+          onOpenChange={setModelImportOpen}
         />
       )}
 

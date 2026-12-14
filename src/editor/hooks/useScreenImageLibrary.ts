@@ -1,0 +1,130 @@
+import {useState} from 'react';
+
+import {useTranslation} from 'react-i18next';
+
+import {
+  useDeleteScreenImage,
+  useHostFeatures,
+  useHostFunctions,
+  useScreenImages,
+  useUploadScreenImage,
+} from '@/host/hooks';
+import {twinNs} from '@/i18n/useTwinI18n';
+import {inspectScreenImage} from '@/lib/twin/screen-image-file';
+import type {QueryViewPhase} from '@/lib/view-phase';
+import type {TwinScreenImage} from '@/types/twin';
+
+/**
+ * 화면 그림 라이브러리. 이름이 `ScreenImageLibrary` 의 prop 과 같아 그대로 펼쳐 넘긴다
+ * (`<ScreenImageLibrary {...library} open … />`).
+ */
+export interface TwinScreenImageLibrary {
+  /** host 의 화면 그림. 받기 전이면 `undefined` 다. */
+  images: readonly TwinScreenImage[] | undefined;
+  phase: QueryViewPhase;
+  /** 다시 받는다. */
+  onRetry: () => void;
+  /** 그림의 주소. `null` 이면 그 그림은 읽을 수 없다. */
+  imageUrl: (imageId: string) => string | null;
+  /** 파일을 검사(형식 · 10 MiB · 가로세로)하고 올린다. 거절 · 실패는 `message` 로 알린다. */
+  onUpload: (file: File) => Promise<void>;
+  uploading: boolean;
+  /** 올리기 거절 · 실패, 지운 그림을 걸었던 씬 수. 없으면 `null`. */
+  message: string | null;
+  /** 지우기를 확인받는 그림. 없으면 `null`. */
+  pendingDelete: TwinScreenImage | null;
+  /** 이 그림을 지울지 묻는다. */
+  onDeleteRequest: (image: TwinScreenImage) => void;
+  /** 묻기를 걷는다. */
+  onDeleteCancel: () => void;
+  /** 묻던 그림을 지운다. 성공하면 묻기를 걷고, 실패하면 `deleteError` 를 남긴 채 묻기를 둔다. */
+  onDeleteConfirm: () => Promise<void>;
+  deleting: boolean;
+  deleteError: string | null;
+}
+
+/**
+ * host 의 화면 그림 묶음(`screenImages`)을 라이브러리 창이 받는 값으로 묶는다. 묶음이 없는 host 에서는 `undefined`
+ * 다(D7). 그 화면에는 화면 이미지 바인딩도 라이브러리도 없다.
+ *
+ * 목록은 창이 닫혀 있어도 읽는다(포트의 목록은 켜고 끌 수 없다). 캐시는 host 의 일이다.
+ */
+export function useScreenImageLibrary(): TwinScreenImageLibrary | undefined {
+  const {t} = useTranslation(twinNs);
+  const enabled = useHostFeatures().screenImages;
+  const query = useScreenImages();
+  const upload = useUploadScreenImage();
+  const remove = useDeleteScreenImage();
+  const {errorText, screenImageUrl} = useHostFunctions();
+  const [message, setMessage] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<TwinScreenImage | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  if (!enabled) {
+    return undefined;
+  }
+
+  const images = query.data;
+
+  const onUpload = async (file: File) => {
+    setMessage(null);
+    const inspection = await inspectScreenImage(file);
+    if (!inspection.ok) {
+      setMessage(t(`screenImage.rejected.${inspection.reason}` as never));
+      return;
+    }
+    try {
+      await upload.mutateAsync({
+        file,
+        name: inspection.name,
+        width: inspection.width,
+        height: inspection.height,
+      });
+    } catch (error) {
+      setMessage(errorText(error));
+    }
+  };
+
+  const onDeleteConfirm = async () => {
+    if (!pendingDelete) {
+      return;
+    }
+    setDeleteError(null);
+    try {
+      const result = await remove.mutateAsync(pendingDelete.id);
+      setPendingDelete(null);
+      setMessage(
+        result.referencing_scenes > 0
+          ? t('screenImage.deletedInUse', {count: result.referencing_scenes})
+          : null
+      );
+    } catch (error) {
+      setDeleteError(errorText(error));
+    }
+  };
+
+  return {
+    images,
+    // 받는 중이면 골격, 받아 둔 것 없이 실패했으면 다시 시도, 그 밖은 목록(빈 목록 포함)이다.
+    phase: query.isLoading ? 'loading' : query.isError && !images ? 'failed' : 'ready',
+    onRetry: () => {
+      // 묶음이 없는 host 의 빈 목록에는 다시 받기가 없다.
+      if ('refetch' in query) {
+        void query.refetch?.();
+      }
+    },
+    imageUrl: imageId => screenImageUrl?.(imageId) ?? null,
+    onUpload,
+    uploading: upload.isPending,
+    message,
+    pendingDelete,
+    onDeleteRequest: image => {
+      setDeleteError(null);
+      setPendingDelete(image);
+    },
+    onDeleteCancel: () => setPendingDelete(null),
+    onDeleteConfirm,
+    deleting: remove.isPending,
+    deleteError,
+  };
+}

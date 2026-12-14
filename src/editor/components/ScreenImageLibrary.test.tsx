@@ -1,18 +1,8 @@
-import type {ReactElement} from 'react';
-
-import {
-  fireEvent,
-  render as draw,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
 import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
-import TwinHostProvider from '@/host/HostProvider';
-import {createFakeHost} from '@/host/fake-host';
 import type {TwinScreenImage} from '@/types/twin';
 
 vi.mock('react-i18next', () => ({
@@ -25,28 +15,6 @@ vi.mock('@/i18n/useTwinI18n', () => ({
   twinNs: 'cvpTwin',
   useTwinI18n: () => ({t: (key: string) => key}),
 }));
-
-const h = vi.hoisted(() => ({
-  list: vi.fn(),
-  upload: {mutateAsync: vi.fn(), isPending: false},
-  remove: {mutateAsync: vi.fn(), isPending: false},
-}));
-
-/** 화면 그림 묶음을 대역으로 둔 host. 주소는 `/images/<id>` 다. */
-function render(ui: ReactElement) {
-  const host = createFakeHost(
-    {},
-    {
-      screenImages: {
-        useScreenImages: () => h.list(),
-        useUploadScreenImage: () => ({mutate: () => {}, ...h.upload}),
-        useDeleteScreenImage: () => ({mutate: () => {}, ...h.remove}),
-        imageUrl: imageId => `/images/${imageId}`,
-      },
-    }
-  );
-  return draw(<TwinHostProvider host={host}>{ui}</TwinHostProvider>);
-}
 
 function image(id: string, name: string): TwinScreenImage {
   return {
@@ -64,63 +32,39 @@ function image(id: string, name: string): TwinScreenImage {
 
 const IMAGES = [image('i1', 'Line A 안내판'), image('i2', '안전 수칙')];
 
-function seed(
-  data: TwinScreenImage[] | undefined,
-  extra: Record<string, unknown> = {}
-) {
-  h.list.mockReturnValue({
-    data,
-    isLoading: false,
-    isError: false,
-    refetch: vi.fn(),
-    ...extra,
-  });
-}
+/** host 의 그림 주소 대역. 주소는 `/images/<id>` 다. */
+const imageUrl = (imageId: string) => `/images/${imageId}`;
 
 function file(name: string, type: string) {
   return new File([new Uint8Array(4)], name, {type});
 }
 
-beforeEach(() => {
-  h.upload.mutateAsync.mockReset();
-  h.remove.mutateAsync.mockReset();
-  vi.stubGlobal(
-    'createImageBitmap',
-    vi.fn(async () => ({width: 1920, height: 1080, close: () => {}}))
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('ScreenImageLibrary', () => {
   it('받는 동안에는 카드 자리 빛 상자만 그린다', () => {
-    seed(undefined, {isLoading: true});
-    render(<ScreenImageLibrary open />);
+    render(<ScreenImageLibrary open phase="loading" />);
 
     expect(screen.getByText('common.loading')).toHaveClass('sr-only');
     expect(screen.queryByText('screenImage.empty')).not.toBeInTheDocument();
   });
 
   it('받지 못하면 빈 목록이 아니라 다시 시도를 묻는다', async () => {
-    const refetch = vi.fn();
-    seed(undefined, {isError: true, refetch});
-    render(<ScreenImageLibrary open />);
+    const onRetry = vi.fn();
+    render(<ScreenImageLibrary open phase="failed" onRetry={onRetry} />);
 
     await userEvent.click(screen.getByRole('button', {name: 'common.retry'}));
 
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('screenImage.empty')).not.toBeInTheDocument();
   });
 
   it('카드를 고르면 그 이미지를 올리고 닫힌다. 지금 건 이미지는 눌린 상태다', async () => {
-    seed(IMAGES);
     const onPick = vi.fn();
     const onOpenChange = vi.fn();
     render(
       <ScreenImageLibrary
         open
+        images={IMAGES}
+        imageUrl={imageUrl}
         selectedId="i1"
         onPick={onPick}
         onOpenChange={onOpenChange}
@@ -138,68 +82,86 @@ describe('ScreenImageLibrary', () => {
   });
 
   it('관리 권한이 없으면 올리기 · 지우기가 없다', () => {
-    seed(IMAGES);
-    render(<ScreenImageLibrary open />);
+    render(<ScreenImageLibrary open images={IMAGES} imageUrl={imageUrl} />);
 
     expect(screen.queryByText('screenImage.upload')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', {name: /screenImage\.delete/})).toBeNull();
   });
 
-  it('형식이 아니면 보내지 않고 이유를 보인다', async () => {
-    seed(IMAGES);
-    render(<ScreenImageLibrary open canManage />);
-
-    fireEvent.change(screen.getByTestId('screen-image-input'), {
-      target: {files: [file('clip.gif', 'image/gif')]},
-    });
-
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'screenImage.rejected.type'
+  // 검사(형식 · 크기 · 가로세로)와 올리기는 받는 쪽(`useScreenImageLibrary`)이 한다. 거절 이유는 알림 줄로 온다.
+  it('고른 파일을 넘기고, 알림을 보인다', () => {
+    const onUpload = vi.fn();
+    const {rerender} = render(
+      <ScreenImageLibrary open canManage images={IMAGES} onUpload={onUpload} />
     );
-    expect(h.upload.mutateAsync).not.toHaveBeenCalled();
-  });
 
-  it('브라우저가 읽은 가로 · 세로와 이름을 실어 올린다', async () => {
-    seed(IMAGES);
-    h.upload.mutateAsync.mockResolvedValue(image('i3', 'board'));
-    render(<ScreenImageLibrary open canManage />);
-
-    const chosen = file('board.png', 'image/png');
+    const chosen = file('clip.gif', 'image/gif');
     fireEvent.change(screen.getByTestId('screen-image-input'), {
       target: {files: [chosen]},
     });
+    expect(onUpload).toHaveBeenCalledWith(chosen);
 
-    await waitFor(() =>
-      expect(h.upload.mutateAsync).toHaveBeenCalledWith({
-        file: chosen,
-        name: 'board',
-        width: 1920,
-        height: 1080,
-      })
+    rerender(
+      <ScreenImageLibrary
+        open
+        canManage
+        images={IMAGES}
+        onUpload={onUpload}
+        message="screenImage.rejected.type"
+      />
     );
+    expect(screen.getByRole('status')).toHaveTextContent('screenImage.rejected.type');
   });
 
-  // 바인딩은 남고 화면만 꺼진다 — 몇 씬이 영향을 받았는지 알린다.
-  it('지우면 그 이미지를 건 씬 수를 알린다', async () => {
-    seed(IMAGES);
-    h.remove.mutateAsync.mockResolvedValue({referencing_scenes: 2});
-    render(<ScreenImageLibrary open canManage />);
+  it('올리는 중에는 올리기 단추가 잠긴다', () => {
+    render(<ScreenImageLibrary open canManage images={IMAGES} uploading />);
+
+    expect(screen.getByText('screenImage.upload').closest('button')).toBeDisabled();
+  });
+
+  it('지우기 단추는 그 그림을 묻고, 확인 창의 지우기가 확인을 알린다', async () => {
+    const onDeleteRequest = vi.fn();
+    const onDeleteConfirm = vi.fn();
+    const onDeleteCancel = vi.fn();
+    const props = {
+      open: true,
+      canManage: true,
+      images: IMAGES,
+      onDeleteRequest,
+      onDeleteConfirm,
+      onDeleteCancel,
+    };
+    const {rerender} = render(<ScreenImageLibrary {...props} />);
 
     await userEvent.click(
       screen.getByRole('button', {name: 'screenImage.delete:{"name":"안전 수칙"}'})
     );
+    expect(onDeleteRequest).toHaveBeenCalledWith(IMAGES[1]);
+
+    rerender(<ScreenImageLibrary {...props} pendingDelete={IMAGES[1]} />);
     const dialog = await screen.findByRole('dialog', {name: 'screenImage.deleteTitle'});
     await userEvent.click(within(dialog).getByRole('button', {name: 'common.delete'}));
 
-    expect(h.remove.mutateAsync).toHaveBeenCalledWith('i2');
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'screenImage.deletedInUse:{"count":2}'
+    expect(onDeleteConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  // 확인 창은 라이브러리 창과 따로 열린다. 실패하면 닫히지 않고 이유를 보인다.
+  it('지우지 못한 이유를 확인 창에 보인다', () => {
+    render(
+      <ScreenImageLibrary
+        canManage
+        images={IMAGES}
+        pendingDelete={IMAGES[0]}
+        deleteError="forbidden"
+      />
     );
+
+    const dialog = screen.getByRole('dialog', {name: 'screenImage.deleteTitle'});
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('forbidden');
   });
 
   it('그림을 읽지 못한 카드는 대체 칸을 그린다', () => {
-    seed(IMAGES);
-    render(<ScreenImageLibrary open />);
+    render(<ScreenImageLibrary open images={IMAGES} imageUrl={imageUrl} />);
     const [first] = screen.getAllByRole('presentation') as HTMLImageElement[];
     expect(first.getAttribute('src')).toBe('/images/i1');
 
@@ -210,9 +172,14 @@ describe('ScreenImageLibrary', () => {
     expect(screen.getByRole('button', {name: /Line A 안내판/})).toBeInTheDocument();
   });
 
+  it('주소가 없는 그림은 대체 칸을 그린다', () => {
+    render(<ScreenImageLibrary open images={IMAGES} />);
+
+    expect(screen.queryAllByRole('presentation')).toHaveLength(0);
+  });
+
   it('올린 이미지가 없으면 그렇다고 말한다', () => {
-    seed([]);
-    render(<ScreenImageLibrary open />);
+    render(<ScreenImageLibrary open images={[]} />);
 
     expect(screen.getByText('screenImage.empty')).toBeInTheDocument();
   });

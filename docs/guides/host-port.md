@@ -75,7 +75,8 @@ export interface HostMutation<V, R = unknown> {
 
 - **모델 가져오기**: GLB 검사(`inspectGlb`)와 발자국 · 삼각형 수 계산은 라이브러리가 한다. host 는
   `{file, name, triangleCount, bbox, onProgress?, signal?}` 를 받아 올리고 모델 행을 돌려준다. 모델의 `key` 는 host
-  가 정하는 글자다(라이브러리는 뜻을 모른다)
+  가 정하는 글자다(라이브러리는 뜻을 모른다). 올리는 중에 편집기가 사라지면 `signal` 을 중단한다(`useModelImport`).
+  중단을 따르지 않아도 되며, 그때 돌려준 모델은 놓지 않는다
 - **모델 삭제**: 씬에 놓인 모델이면 거절하고, `modelInUse(error)` 가 `{scenes}`(놓인 씬 수)를 돌려준다. 편집기가
   확인을 받고 `force: true` 로 다시 부른다
 - **녹화 조각**: `putSegment(recordingId, index, samples)` 는 번호 순서로 온다. 같은 번호를 다시 받아도 안전해야

@@ -1,7 +1,8 @@
-import type {ReactElement} from 'react';
+import {fireEvent, render, screen} from '@testing-library/react';
+import {describe, expect, it, vi} from 'vitest';
 
-import {fireEvent, render as draw, screen, waitFor} from '@testing-library/react';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import ModelImportDialog from '@/editor/components/ModelImportDialog';
+import type {GlbInspection} from '@/lib/twin/model-import';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({t: (key: string) => key}),
@@ -12,158 +13,160 @@ vi.mock('@/i18n/useTwinI18n', () => ({
   useTwinI18n: () => ({t: (key: string) => key}),
 }));
 
-const h = vi.hoisted(() => ({
-  inspectGlb: vi.fn(),
-  importTwinModel: vi.fn(),
-}));
+/** 검사에 통과한 GLB(`useModelImport` 의 `inspection`). */
+const PASSED: GlbInspection = {
+  ok: true,
+  reasons: [],
+  warnings: [],
+  bbox: {w: 12.4, h: 3.2, d: 8, minY: 0},
+  triangles: 1200,
+  byteSize: 1024,
+};
 
-vi.mock('@/lib/twin/model-import', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/lib/twin/model-import')>();
-  return {
-    ...actual,
-    inspectGlb: h.inspectGlb,
-  };
-});
-
-import ModelImportDialog from '@/editor/components/ModelImportDialog';
-import TwinHostProvider from '@/host/HostProvider';
-import {createFakeHost} from '@/host/fake-host';
-
-/** 올리기는 host 의 `models.useImportModel` 이다. 그 변경의 `mutateAsync` 를 대역으로 둔다. */
-function render(ui: ReactElement) {
-  const base = createFakeHost();
-  const host = createFakeHost(
-    {},
-    {
-      models: {
-        ...base.models!,
-        useImportModel: () => ({
-          mutate: () => {},
-          mutateAsync: h.importTwinModel,
-          isPending: false,
-        }),
-      },
-    }
-  );
-  return draw(<TwinHostProvider host={host}>{ui}</TwinHostProvider>);
+function importButton() {
+  return screen.getByText('model.import').closest('button');
 }
-
-function glb(name = 'hall.glb'): File {
-  return new File(['GLB'], name, {type: 'model/gltf-binary'});
-}
-
-function pick(file: File) {
-  const input = screen.getByLabelText('model.fileLabel') as HTMLInputElement;
-  fireEvent.change(input, {target: {files: [file]}});
-}
-
-beforeEach(() => {
-  h.inspectGlb.mockReset();
-  h.importTwinModel.mockReset();
-  h.inspectGlb.mockResolvedValue({
-    ok: true,
-    reasons: [],
-    warnings: [],
-    bbox: {w: 12.4, h: 3.2, d: 8, minY: 0},
-    triangles: 1200,
-    byteSize: 1024,
-  });
-  h.importTwinModel.mockResolvedValue({id: 'm1', name: 'hall'});
-});
 
 describe('ModelImportDialog', () => {
   it('파일을 고르기 전에는 가져오기가 잠겨 있다', () => {
     render(<ModelImportDialog open />);
 
-    expect(screen.getByText('model.import').closest('button')).toBeDisabled();
+    expect(importButton()).toBeDisabled();
   });
 
-  it('검사에 통과하면 치수와 삼각형 수를 보인다', async () => {
-    render(<ModelImportDialog open />);
-    pick(glb());
+  it('고른 파일을 넘긴다', () => {
+    const onFileChange = vi.fn();
+    render(<ModelImportDialog open onFileChange={onFileChange} />);
 
-    expect(await screen.findByText('model.sizeValue')).toBeInTheDocument();
+    const file = new File(['GLB'], 'hall.glb', {type: 'model/gltf-binary'});
+    fireEvent.change(screen.getByLabelText('model.fileLabel'), {
+      target: {files: [file]},
+    });
+
+    expect(onFileChange).toHaveBeenCalledWith(file);
+  });
+
+  it('검사하는 중이면 그렇다고 말한다', () => {
+    render(<ModelImportDialog open inspecting />);
+
+    expect(screen.getByText('model.inspecting')).toBeInTheDocument();
+  });
+
+  it('검사에 통과하면 치수와 삼각형 수를 보인다', () => {
+    render(<ModelImportDialog open inspection={PASSED} name="hall" />);
+
+    expect(screen.getByText('model.sizeValue')).toBeInTheDocument();
     expect(screen.getByText('1,200')).toBeInTheDocument();
-  });
-
-  it('바깥에서 받은 파일로 열리면 고르지 않아도 그 파일을 검사한다', async () => {
-    const file = glb('line.glb');
-    render(<ModelImportDialog open file={file} />);
-
-    expect(await screen.findByText('model.sizeValue')).toBeInTheDocument();
-    expect(h.inspectGlb).toHaveBeenCalledWith(file);
-    expect(screen.getByDisplayValue('line')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('hall')).toBeInTheDocument();
   });
 
   // 거부 사유를 보여 주지 않으면 사용자는 왜 버튼이 안 눌리는지 알 수 없다.
-  it('거부되면 사유를 보이고 가져오기를 잠근다', async () => {
-    h.inspectGlb.mockResolvedValue({
-      ok: false,
-      reasons: ['draco'],
-      warnings: [],
-      bbox: {},
-      triangles: 0,
-      byteSize: 1024,
+  it('거부되면 사유를 보이고 가져오기를 잠근다', () => {
+    render(
+      <ModelImportDialog
+        open
+        name="hall"
+        inspection={{
+          ok: false,
+          reasons: ['draco'],
+          warnings: [],
+          bbox: {},
+          triangles: 0,
+          byteSize: 1024,
+        }}
+      />
+    );
+
+    expect(screen.getByText('model.reject.draco')).toBeInTheDocument();
+    expect(importButton()).toBeDisabled();
+  });
+
+  it('경고는 보이되 가져오기를 막지 않는다', () => {
+    render(
+      <ModelImportDialog
+        open
+        name="hall"
+        inspection={{
+          ok: true,
+          reasons: [],
+          warnings: ['unitSuspect'],
+          bbox: {w: 12400, h: 3200, d: 8000},
+          triangles: 100,
+          byteSize: 1024,
+        }}
+      />
+    );
+
+    expect(screen.getByText('model.warn.unitSuspect')).toBeInTheDocument();
+    expect(importButton()).toBeEnabled();
+  });
+
+  it('이름이 비면 가져오기를 잠근다', () => {
+    render(<ModelImportDialog open inspection={PASSED} name="  " />);
+
+    expect(importButton()).toBeDisabled();
+  });
+
+  it('가져오기 단추와 이름 칸의 Enter 가 제출을 알린다', () => {
+    const onSubmit = vi.fn();
+    const onNameChange = vi.fn();
+    render(
+      <ModelImportDialog
+        open
+        inspection={PASSED}
+        name="hall"
+        onNameChange={onNameChange}
+        onSubmit={onSubmit}
+      />
+    );
+
+    fireEvent.click(screen.getByText('model.import'));
+    fireEvent.keyDown(screen.getByLabelText('model.nameLabel'), {key: 'Enter'});
+    fireEvent.change(screen.getByLabelText('model.nameLabel'), {
+      target: {value: 'line'},
     });
 
-    render(<ModelImportDialog open />);
-    pick(glb());
-
-    expect(await screen.findByText('model.reject.draco')).toBeInTheDocument();
-    expect(screen.getByText('model.import').closest('button')).toBeDisabled();
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(onNameChange).toHaveBeenCalledWith('line');
   });
 
-  it('경고는 보이되 가져오기를 막지 않는다', async () => {
-    h.inspectGlb.mockResolvedValue({
-      ok: true,
-      reasons: [],
-      warnings: ['unitSuspect'],
-      bbox: {w: 12400, h: 3200, d: 8000},
-      triangles: 100,
-      byteSize: 1024,
-    });
-
-    render(<ModelImportDialog open />);
-    pick(glb());
-
-    expect(await screen.findByText('model.warn.unitSuspect')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByText('model.import').closest('button')).toBeEnabled()
+  // 올리는 중에 닫으면 결과를 받을 곳이 없다.
+  it('올리는 중이면 진행률을 보이고 입력 · 취소 · 닫기를 잠근다', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ModelImportDialog
+        open
+        inspection={PASSED}
+        name="hall"
+        percent={40}
+        onOpenChange={onOpenChange}
+      />
     );
+
+    expect(screen.getByText('model.uploading')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(importButton()).toBeDisabled();
+    expect(screen.getByText('common.cancel').closest('button')).toBeDisabled();
+    expect(screen.getByLabelText('model.nameLabel')).toBeDisabled();
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {key: 'Escape'});
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('가져오면 모델과 단위 배율을 함께 올려 보낸다', async () => {
-    const onImported = vi.fn();
-    render(<ModelImportDialog open onImported={onImported} />);
-    pick(glb());
-
-    await screen.findByText('model.sizeValue');
-    fireEvent.click(screen.getByText('model.import'));
-
-    await waitFor(() =>
-      expect(onImported).toHaveBeenCalledWith({id: 'm1', name: 'hall'}, 1)
+  it('업로드가 실패하면 오류를 보인다', () => {
+    render(
+      <ModelImportDialog open inspection={PASSED} name="hall" error="quota exceeded" />
     );
-    // 검사한 삼각형 수 · 경계 상자를 실어 host 에 올린다.
-    expect(h.importTwinModel).toHaveBeenCalledWith(
-      expect.objectContaining({
-        file: expect.any(File),
-        name: 'hall',
-        triangleCount: 1200,
-        bbox: {w: 12.4, h: 3.2, d: 8, minY: 0},
-        onProgress: expect.any(Function),
-      })
-    );
+
+    expect(screen.getByText('quota exceeded')).toBeInTheDocument();
   });
 
-  it('업로드가 실패하면 오류를 보인다', async () => {
-    h.importTwinModel.mockRejectedValue(new Error('quota exceeded'));
+  it('취소는 닫기를 알린다', () => {
+    const onOpenChange = vi.fn();
+    render(<ModelImportDialog open onOpenChange={onOpenChange} />);
 
-    render(<ModelImportDialog open />);
-    pick(glb());
+    fireEvent.click(screen.getByText('common.cancel'));
 
-    await screen.findByText('model.sizeValue');
-    fireEvent.click(screen.getByText('model.import'));
-
-    expect(await screen.findByText('quota exceeded')).toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

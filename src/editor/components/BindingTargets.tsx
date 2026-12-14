@@ -1,4 +1,4 @@
-import {useId, useState} from 'react';
+import {type ReactNode, useId, useState} from 'react';
 
 import {Images} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -15,19 +15,44 @@ import {
   SelectValue,
 } from '@/ui/select';
 import {Switch} from '@/ui/switch';
-import {useHostFeatures, useScreenImages} from '@/host/hooks';
 import {defaultValueTarget, valueInputKind} from '@/lib/twin/binding';
+import type {QueryViewPhase} from '@/lib/view-phase';
 import {twinNs} from '@/i18n/useTwinI18n';
 import {
   TWIN_STALE_AFTER_MAX_SEC,
   TWIN_VALUE_INPUTS,
   TWIN_VALUE_TEXT_MAX,
+  type TwinScreenImage,
   type TwinScreenImageTarget,
   type TwinValueInputKind,
   type TwinValueTarget,
 } from '@/types/twin';
 
-import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
+/** 그림 라이브러리 창(`ScreenImageLibrary`)을 그리는 슬롯이 받는 값. 창의 열림은 고르는 칸이 든다. */
+export interface ScreenImageLibrarySlotProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** 지금 화면에 건 이미지. */
+  selectedId: string | null;
+  /** 라이브러리에서 고른 이미지. 고르는 칸이 바인딩에 싣는다. */
+  onPick: (imageId: string) => void;
+}
+
+/**
+ * 화면 이미지 바인딩이 고를 그림(host 의 화면 그림). 이 값이 없으면 화면 이미지 종류가 없다 — host 에 화면 그림 묶음이
+ * 없다는 뜻이다(D7).
+ */
+export interface BindingScreenImages {
+  /** 고를 수 있는 그림. 받기 전이면 `undefined` 다. */
+  images?: readonly Pick<TwinScreenImage, 'id' | 'name'>[];
+  /** 받는 중이면 고르는 칸이 "불러오는 중" 을 보인다. */
+  phase?: QueryViewPhase;
+  /**
+   * 그림 라이브러리(고르기 · 올리기 · 지우기) 창을 그린다. 고르는 칸마다 하나씩 그리고 닫힌 채로 둔다. 없으면 '관리'
+   * 단추가 없다.
+   */
+  renderLibrary?: (props: ScreenImageLibrarySlotProps) => ReactNode;
+}
 
 /** 숫자 칸 하나. 비우거나 숫자가 아니면 `undefined` 를 올린다 — 미완성으로 보여 저장을 막는다. */
 export function NumberField({
@@ -310,23 +335,28 @@ function InitialValueField({
 // ── 화면 이미지 ──────────────────────────────────────
 
 /**
- * 화면에 걸 이미지를 host 의 화면 그림에서 고른다. 그림은 씬과 따로 산다(여러 씬이 함께 쓴다). 라이브러리
- * 단추가 그림으로 고르기 · 올리기 · 지우기를 연다. host 에 화면 그림 묶음이 없으면 단추가 없다.
+ * 화면에 걸 이미지를 host 의 화면 그림(`screenImages`)에서 고른다. 그림은 씬과 따로 산다(여러 씬이 함께 쓴다).
+ * 라이브러리 단추가 그림으로 고르기 · 올리기 · 지우기를 연다. 라이브러리 슬롯(`renderLibrary`)이 없으면 단추가 없다.
  */
 export function ScreenImagePicker({
   target,
   readOnly,
+  screenImages,
   onChange,
 }: {
   target: TwinScreenImageTarget;
   readOnly: boolean;
+  /** 없으면 고를 그림이 없다. */
+  screenImages?: BindingScreenImages;
   onChange: (next: TwinScreenImageTarget) => void;
 }) {
   const {t} = useTranslation(twinNs);
-  const {data: images, isLoading} = useScreenImages();
-  const hasLibrary = useHostFeatures().screenImages;
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const options = (images ?? []).map(image => ({value: image.id, label: image.name}));
+  const renderLibrary = screenImages?.renderLibrary;
+  const options = (screenImages?.images ?? []).map(image => ({
+    value: image.id,
+    label: image.name,
+  }));
   return (
     <div className="space-y-2">
       <ChoiceField
@@ -335,7 +365,7 @@ export function ScreenImagePicker({
         disabled={readOnly}
         options={options}
         placeholder={
-          isLoading
+          screenImages?.phase === 'loading'
             ? t('binding.screen.loading')
             : options.length === 0
               ? t('binding.screen.empty')
@@ -343,7 +373,7 @@ export function ScreenImagePicker({
         }
         onChange={imageId => onChange({imageId})}
       />
-      {hasLibrary && !readOnly && (
+      {renderLibrary && !readOnly && (
         <>
           <Button
             variant="outline"
@@ -354,13 +384,12 @@ export function ScreenImagePicker({
             <Images className="mr-1 h-3.5 w-3.5" />
             {t('screenImage.manage')}
           </Button>
-          <ScreenImageLibrary
-            open={libraryOpen}
-            onOpenChange={setLibraryOpen}
-            selectedId={target.imageId ?? null}
-            onPick={imageId => onChange({imageId})}
-            canManage
-          />
+          {renderLibrary({
+            open: libraryOpen,
+            onOpenChange: setLibraryOpen,
+            selectedId: target.imageId ?? null,
+            onPick: imageId => onChange({imageId}),
+          })}
         </>
       )}
     </div>

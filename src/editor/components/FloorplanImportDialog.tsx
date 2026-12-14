@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {useMemo} from 'react';
 
 import {Loader2, Ruler} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -23,16 +23,11 @@ import {
   SelectValue,
 } from '@/ui/select';
 import {Switch} from '@/ui/switch';
-import {DxfParseError, parseDxf, type DxfDocument} from '@/lib/dxf';
-import {errorMessage} from '@/lib/errors';
-import type {TwinNode} from '@/lib/twin/document';
+import type {DxfDocument} from '@/lib/dxf';
 import {
   DEFAULT_FLOORPLAN_OPTIONS,
-  FloorplanTooLargeError,
-  MAX_NODES,
-  floorplanToNodes,
-  guessLayerRoles,
-  readFloorplan,
+  type Floorplan,
+  type FloorplanOptions,
   type LayerRole,
   type LayerRoles,
 } from '@/lib/twin/floorplan';
@@ -40,13 +35,34 @@ import {twinNs} from '@/i18n/useTwinI18n';
 
 import FloorplanPreview from '@/editor/components/FloorplanPreview';
 
+/** 도면 밖에서 정하는 변환 선택(벽 높이 · 기본 두께 · 원점 · 바닥판 · 기둥). */
+export type FloorplanDialogOptions = Omit<FloorplanOptions, 'unitScale' | 'roles'>;
+
 export interface FloorplanImportDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** 해석이 끝난 노드들. 페이지가 한 번에 스토어에 넣는다(undo 한 칸). */
-  onImport?: (nodes: TwinNode[]) => void;
-  /** 열 때 고른 것으로 둘 파일(바깥에서 놓은 DXF). 열리면 곧바로 읽는다. */
-  file?: File | null;
+  /** 읽은 도면(`useFloorplanImport`). 없으면 파일 칸만 있다. */
+  document?: DxfDocument | null;
+  /** 레이어별 역할. 없는 레이어는 무시다. */
+  roles?: LayerRoles;
+  onRoleChange?: (layer: string, role: LayerRole) => void;
+  /** 도면 단위의 미터 배율. 도면이 단위를 말하지 않으면 `null` 이다. */
+  unitScale?: number | null;
+  onUnitScaleChange?: (unitScale: number) => void;
+  options?: FloorplanDialogOptions;
+  onOptionChange?: <K extends keyof FloorplanDialogOptions>(
+    key: K,
+    value: FloorplanDialogOptions[K]
+  ) => void;
+  /** 도면을 읽는 중이다. */
+  reading?: boolean;
+  error?: string | null;
+  /** 지금 역할 · 단위 · 선택으로 해석한 결과. 미리보기 · 요약이 이것을 그린다. 벽이 없으면 가져오기가 잠긴다. */
+  plan?: Floorplan | null;
+  /** 파일 칸에서 고른 파일. */
+  onFileChange?: (file: File | undefined) => void;
+  /** 가져오기 단추. */
+  onSubmit?: () => void;
 }
 
 const ROLES: LayerRole[] = ['wall', 'door', 'window', 'column', 'outline', 'ignore'];
@@ -74,38 +90,20 @@ function unitLabel(scale: number): string {
 export default function FloorplanImportDialog({
   open = false,
   onOpenChange,
-  onImport,
-  file: initialFile = null,
+  document = null,
+  roles = {},
+  onRoleChange,
+  unitScale = null,
+  onUnitScaleChange,
+  options = DEFAULT_FLOORPLAN_OPTIONS,
+  onOptionChange,
+  reading = false,
+  error = null,
+  plan = null,
+  onFileChange,
+  onSubmit,
 }: FloorplanImportDialogProps) {
   const {t} = useTranslation(twinNs);
-
-  const [document, setDocument] = useState<DxfDocument | null>(null);
-  const [roles, setRoles] = useState<LayerRoles>({});
-  const [unitScale, setUnitScale] = useState<number | null>(null);
-  const [reading, setReading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const [wallHeight, setWallHeight] = useState(DEFAULT_FLOORPLAN_OPTIONS.wallHeight);
-  const [thickness, setThickness] = useState(
-    DEFAULT_FLOORPLAN_OPTIONS.defaultThickness
-  );
-  const [origin, setOrigin] = useState<'center' | 'dxf'>(
-    DEFAULT_FLOORPLAN_OPTIONS.origin
-  );
-  const [includeSlab, setIncludeSlab] = useState(true);
-  const [includeColumns, setIncludeColumns] = useState(true);
-
-  // 닫았다 열면 앞 도면이 남아 있지 않아야 한다.
-  const [syncedOpen, setSyncedOpen] = useState(false);
-  if (open !== syncedOpen) {
-    setSyncedOpen(open);
-    if (!open) {
-      setDocument(null);
-      setRoles({});
-      setUnitScale(null);
-      setError(null);
-    }
-  }
 
   /** 레이어별 엔티티 수 — 어느 레이어가 도면의 본체인지 한눈에 보인다. */
   const counts = useMemo(() => {
@@ -115,71 +113,6 @@ export default function FloorplanImportDialog({
     }
     return map;
   }, [document]);
-
-  const plan = useMemo(() => {
-    if (!document || unitScale === null) {
-      return null;
-    }
-    return readFloorplan(document, {
-      unitScale,
-      roles,
-      defaultThickness: thickness,
-      includeSlab,
-      includeColumns,
-    });
-  }, [document, unitScale, roles, thickness, includeSlab, includeColumns]);
-
-  const choose = async (file: File | null | undefined) => {
-    if (!file) {
-      return;
-    }
-    setError(null);
-    setReading(true);
-    try {
-      const parsed = parseDxf(await file.text());
-      setDocument(parsed);
-      setRoles(guessLayerRoles(parsed.layers));
-      setUnitScale(parsed.unitScale);
-    } catch (caught) {
-      setDocument(null);
-      setError(
-        caught instanceof DxfParseError
-          ? t(`floorplan.error.${caught.reason}` as never)
-          : errorMessage(caught)
-      );
-    } finally {
-      setReading(false);
-    }
-  };
-
-  // 바깥에서 받은 파일로 열리면 고른 것처럼 읽는다.
-  const chooseRef = useRef(choose);
-  useLayoutEffect(() => {
-    chooseRef.current = choose;
-  });
-  useEffect(() => {
-    if (open && initialFile) {
-      void chooseRef.current(initialFile);
-    }
-  }, [open, initialFile]);
-
-  const submit = () => {
-    if (!plan) {
-      return;
-    }
-    setError(null);
-    try {
-      const {nodes} = floorplanToNodes(plan, {wallHeight, origin});
-      onImport?.(nodes);
-      onOpenChange?.(false);
-    } catch (caught) {
-      setError(
-        caught instanceof FloorplanTooLargeError
-          ? t('floorplan.warn.tooLarge', {count: caught.count, max: MAX_NODES})
-          : errorMessage(caught)
-      );
-    }
-  };
 
   const openingCounts = useMemo(() => {
     let doors = 0;
@@ -213,7 +146,7 @@ export default function FloorplanImportDialog({
               id="twin-dxf-file"
               type="file"
               accept=".dxf,image/vnd.dxf"
-              onChange={event => void choose(event.target.files?.[0])}
+              onChange={event => onFileChange?.(event.target.files?.[0])}
             />
           </div>
 
@@ -233,7 +166,7 @@ export default function FloorplanImportDialog({
                   <Label htmlFor="twin-dxf-unit">{t('floorplan.unitLabel')}</Label>
                   <Select
                     value={unitScale === null ? '' : String(unitScale)}
-                    onValueChange={value => setUnitScale(Number(value))}
+                    onValueChange={value => onUnitScaleChange?.(Number(value))}
                   >
                     <SelectTrigger id="twin-dxf-unit">
                       <SelectValue />
@@ -271,7 +204,7 @@ export default function FloorplanImportDialog({
                         <Select
                           value={roles[layer.name] ?? 'ignore'}
                           onValueChange={value =>
-                            setRoles({...roles, [layer.name]: value as LayerRole})
+                            onRoleChange?.(layer.name, value as LayerRole)
                           }
                         >
                           <SelectTrigger className="h-7 w-28" aria-label={layer.name}>
@@ -307,11 +240,11 @@ export default function FloorplanImportDialog({
                       id="twin-dxf-height"
                       spinnerSize="sm"
                       step={0.1}
-                      value={wallHeight}
+                      value={options.wallHeight}
                       onChange={event => {
                         const next = Number(event.target.value);
                         if (Number.isFinite(next)) {
-                          setWallHeight(next);
+                          onOptionChange?.('wallHeight', next);
                         }
                       }}
                     />
@@ -324,11 +257,11 @@ export default function FloorplanImportDialog({
                       id="twin-dxf-thickness"
                       spinnerSize="sm"
                       step={0.01}
-                      value={thickness}
+                      value={options.defaultThickness}
                       onChange={event => {
                         const next = Number(event.target.value);
                         if (Number.isFinite(next)) {
-                          setThickness(next);
+                          onOptionChange?.('defaultThickness', next);
                         }
                       }}
                     />
@@ -338,8 +271,13 @@ export default function FloorplanImportDialog({
                 <div className="space-y-1.5">
                   <Label htmlFor="twin-dxf-origin">{t('floorplan.origin')}</Label>
                   <Select
-                    value={origin}
-                    onValueChange={value => setOrigin(value as 'center' | 'dxf')}
+                    value={options.origin}
+                    onValueChange={value =>
+                      onOptionChange?.(
+                        'origin',
+                        value as FloorplanDialogOptions['origin']
+                      )
+                    }
                   >
                     <SelectTrigger id="twin-dxf-origin">
                       <SelectValue />
@@ -359,8 +297,10 @@ export default function FloorplanImportDialog({
                   </Label>
                   <Switch
                     id="twin-dxf-slab"
-                    checked={includeSlab}
-                    onCheckedChange={setIncludeSlab}
+                    checked={options.includeSlab}
+                    onCheckedChange={checked =>
+                      onOptionChange?.('includeSlab', checked)
+                    }
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -369,8 +309,10 @@ export default function FloorplanImportDialog({
                   </Label>
                   <Switch
                     id="twin-dxf-columns"
-                    checked={includeColumns}
-                    onCheckedChange={setIncludeColumns}
+                    checked={options.includeColumns}
+                    onCheckedChange={checked =>
+                      onOptionChange?.('includeColumns', checked)
+                    }
                   />
                 </div>
               </div>
@@ -408,7 +350,10 @@ export default function FloorplanImportDialog({
           <Button variant="outline" onClick={() => onOpenChange?.(false)}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={submit} disabled={!plan || plan.walls.length === 0}>
+          <Button
+            onClick={() => onSubmit?.()}
+            disabled={!plan || plan.walls.length === 0}
+          >
             <Ruler className="mr-2 h-4 w-4" />
             {t('floorplan.import')}
           </Button>
