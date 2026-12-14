@@ -26,10 +26,10 @@ function installedCopies(scope: string): Map<string, string[]> {
   const copies = new Map<string, string[]>();
   for (const [path, entry] of Object.entries(LOCK.packages)) {
     const at = path.lastIndexOf(marker);
-    if (at === -1) continue;
-    const name = path.slice(at + marker.length);
-    if (!name.startsWith(scope)) continue;
-    copies.set(name, [...(copies.get(name) ?? []), `${path}@${entry.version}`]);
+    const name = at === -1 ? '' : path.slice(at + marker.length);
+    if (name.startsWith(scope)) {
+      copies.set(name, [...(copies.get(name) ?? []), `${path}@${entry.version}`]);
+    }
   }
   return copies;
 }
