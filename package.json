@@ -1,6 +1,6 @@
 {
   "name": "@cvprun/twin",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Digital twin scene engine, viewer and scene editor for React and three.js, with a server-less demo app.",
   "license": "MIT",
   "author": "cvprun",
@@ -34,6 +34,14 @@
     "./core": {
       "types": "./dist-lib/core.d.ts",
       "import": "./dist-lib/core.js"
+    },
+    "./editor": {
+      "types": "./dist-lib/editor.d.ts",
+      "import": "./dist-lib/editor.js"
+    },
+    "./viewer": {
+      "types": "./dist-lib/viewer.d.ts",
+      "import": "./dist-lib/viewer.js"
     },
     "./style.css": "./dist-lib/style.css",
     "./theme.css": "./dist-lib/theme.css",

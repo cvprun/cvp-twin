@@ -6,8 +6,8 @@ import {describe, expect, it, vi} from 'vitest';
 
 import {
   useFloorplanImport,
-  type FloorplanImportHookOptions,
-  type TwinFloorplanImport,
+  type FloorplanImportOptions,
+  type TwinFloorplanImportState,
 } from '@/editor/hooks/useFloorplanImport';
 import type {TwinNode} from '@/lib/twin/document';
 
@@ -28,9 +28,9 @@ function dxfFile(content = FIXTURE, name = 'plan.dxf'): File {
 }
 
 /** 고정 도면(room.dxf, 12 m × 8 m, mm 단위)을 읽은 훅. `onImport` 가 받은 노드를 `imported` 에 둔다. */
-async function readRoom(options: Partial<FloorplanImportHookOptions> = {}) {
+async function readRoom(options: Partial<FloorplanImportOptions> = {}) {
   const imported: TwinNode[][] = [];
-  const view = renderHook<TwinFloorplanImport, FloorplanImportHookOptions>(
+  const view = renderHook<TwinFloorplanImportState, FloorplanImportOptions>(
     props => useFloorplanImport(props),
     {
       initialProps: {

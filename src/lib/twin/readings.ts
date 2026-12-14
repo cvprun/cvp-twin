@@ -42,7 +42,7 @@ export interface TwinNodeAnimation {
 }
 
 /** 값 바인딩 한 줄. 값 패널이 그리는 데 필요한 것만이다. */
-export interface ValueEntry {
+export interface TwinValueBindingEntry {
   /** 값 키(`nodeId::slot`). */
   key: string;
   /** 채널의 별칭 키. REST · CLI 가 쓰는 이름이고 쓰기도 이 키로 한다. */
@@ -158,7 +158,7 @@ export function nodeAnimations(
 export function valueEntriesOf(
   nodes: readonly NamedNode[],
   bindings: readonly TwinBindingInput[]
-): ValueEntry[] {
+): TwinValueBindingEntry[] {
   const names = nodeNames(nodes);
   return bindings.flatMap(binding =>
     binding.kind === 'value'

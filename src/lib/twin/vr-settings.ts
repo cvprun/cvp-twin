@@ -27,6 +27,7 @@ export interface TwinVrSettings {
   eyeLift: number;
 }
 
+/** 헤드셋 이동 방식의 기본값. `vrSettings` 를 controlled 로 쓸 때 처음 값으로 둔다. */
 export const TWIN_VR_DEFAULTS: TwinVrSettings = {
   smooth: false,
   snapDeg: 30,

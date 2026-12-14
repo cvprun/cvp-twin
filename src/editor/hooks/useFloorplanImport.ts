@@ -19,9 +19,9 @@ import {
 } from '@/lib/twin/floorplan';
 
 /** 도면 밖에서 정하는 변환 선택(벽 높이 · 기본 두께 · 원점 · 바닥판 · 기둥). 닫았다 열어도 남는다. */
-export type FloorplanImportOptions = typeof DEFAULT_FLOORPLAN_OPTIONS;
+export type FloorplanConversionOptions = typeof DEFAULT_FLOORPLAN_OPTIONS;
 
-export interface FloorplanImportHookOptions {
+export interface FloorplanImportOptions {
   /** 대화상자가 열려 있는가. 닫히면 읽은 도면 · 레이어 역할 · 단위 · 오류를 비운다. */
   open: boolean;
   /** 열 때 고른 것으로 둘 파일(바깥에서 놓은 DXF). 열려 있으면 곧바로 읽는다. */
@@ -36,7 +36,7 @@ export interface FloorplanImportHookOptions {
  * 평면도 가져오기. 이름이 `FloorplanImportDialog` 의 prop 과 같아 그대로 펼쳐 넘긴다
  * (`<FloorplanImportDialog {...floorplanImport} open … />`).
  */
-export interface TwinFloorplanImport {
+export interface TwinFloorplanImportState {
   /** 읽은 도면. 고르기 전 · 읽지 못했으면 `null`. */
   document: DxfDocument | null;
   /** 레이어별 역할. 읽을 때 이름으로 추정하고 사람이 고친다. */
@@ -45,10 +45,10 @@ export interface TwinFloorplanImport {
   /** 도면 단위의 미터 배율. 도면이 단위를 말하지 않으면 `null` 이고, 사람이 고를 때까지 해석하지 않는다. */
   unitScale: number | null;
   onUnitScaleChange: (unitScale: number) => void;
-  options: FloorplanImportOptions;
-  onOptionChange: <K extends keyof FloorplanImportOptions>(
+  options: FloorplanConversionOptions;
+  onOptionChange: <K extends keyof FloorplanConversionOptions>(
     key: K,
-    value: FloorplanImportOptions[K]
+    value: FloorplanConversionOptions[K]
   ) => void;
   reading: boolean;
   /** 읽기 · 변환의 오류 문구. */
@@ -69,7 +69,7 @@ export function useFloorplanImport({
   open,
   file: initialFile = null,
   onImport,
-}: FloorplanImportHookOptions): TwinFloorplanImport {
+}: FloorplanImportOptions): TwinFloorplanImportState {
   const {t} = useTranslation(twinNs);
 
   const [document, setDocument] = useState<DxfDocument | null>(null);
@@ -77,7 +77,7 @@ export function useFloorplanImport({
   const [unitScale, setUnitScale] = useState<number | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [options, setOptions] = useState<FloorplanImportOptions>(
+  const [options, setOptions] = useState<FloorplanConversionOptions>(
     DEFAULT_FLOORPLAN_OPTIONS
   );
 

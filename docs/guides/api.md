@@ -136,7 +136,7 @@ host 가 파일을 받기 전에 라이브러리의 검사를 쓸 수 있다. �
 | `nodeReadings(nodes, bindings, values, staleKeys?)` | 바인딩마다 규칙을 적용한 읽기(`TwinNodeReading[]`). 화면 이미지 바인딩은 없다. `staleKeys` 의 값 키는 상태가 `unknown` 이고 `stale` 이다            |
 | `statusEmissiveOf(readings)` · `STATUS_EMISSIVE`    | 노드별 발광 색(three 의 정수 hex). 노드의 상태는 그 노드가 문 채널 중 가장 나쁜 것이고, `unknown` 은 0(발광 없음)이다                               |
 | `nodeAnimations(nodes, bindings, values)`           | 노드별 움직임(`TwinNodeAnimation`: 파라미터 · 흐름 · 이동). 움직일 것이 없는 노드는 없다. `travel` 을 물린 노드는 값이 0 이어도 있다(순찰과 갈린다) |
-| `valueEntriesOf(nodes, bindings)`                   | 값 패널의 줄(`ValueEntry[]`). 값 바인딩만이다                                                                                                       |
+| `valueEntriesOf(nodes, bindings)`                   | 값 패널의 줄(`TwinValueBindingEntry[]`). 값 바인딩만이다                                                                                            |
 | `bindingSummaryOf(bindings)`                        | 노드별 바인딩 수와 미완성 여부(`NodeBindingSummary`). 미완성은 대상 칸이 덜 찼거나 별칭 키가 틀리거나 겹친 것이다                                   |
 | `bindingsReadyToSave(nodes, bindings)`              | 놓인 노드의 바인딩이 모두 완성인지. 아니면 host 가 바인딩 교체를 통째로 거절한다                                                                    |
 | `liveBindings(nodes, bindings)`                     | 놓인 노드의 바인딩만 남긴다. 저장할 때 지운 노드의 바인딩을 떨군다                                                                                  |

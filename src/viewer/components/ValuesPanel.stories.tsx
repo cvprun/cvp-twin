@@ -2,12 +2,12 @@ import {useState} from 'react';
 
 import ValuesPanel, {type ValuesPanelProps} from '@/viewer/components/ValuesPanel';
 import type {DateTimeValue} from '@/lib/datetime';
-import type {ValueEntry} from '@/lib/twin/readings';
+import type {TwinValueBindingEntry} from '@/lib/twin/readings';
 import type {TwinValueReading} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
 
-const ENTRIES: ValueEntry[] = [
+const ENTRIES: TwinValueBindingEntry[] = [
   {
     key: 'lamp::state',
     channel: 'lamp-1.state',

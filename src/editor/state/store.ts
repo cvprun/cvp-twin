@@ -107,6 +107,10 @@ function applyTransform(node: TwinNode, t: NodeTransform): TwinNode {
   return {...node, position: t.position, rotation: t.rotation, scale: t.scale};
 }
 
+/**
+ * 편집 세션의 스토어를 만든다(React · host 없음). 드래그 기준과 되돌리기 기록은 인스턴스마다 따로다. 화면에서는
+ * `createTwinEditor` · `useTwinEditor` 가 이것을 감싼 세션을 쓴다.
+ */
 export function createTwinEditorStore(init: TwinEditorInit = {}): TwinEditorStore {
   /** 드래그를 시작할 때의 노드. 끝날 때 이 값에서 한 번에 넘어가야 되돌리기 한 칸이 된다. */
   let dragBaseline: TwinNode[] | null = null;

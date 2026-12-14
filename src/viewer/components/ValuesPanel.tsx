@@ -18,12 +18,12 @@ import {Slider} from '@/ui/slider';
 import {Switch} from '@/ui/switch';
 import {type DateTimeValue, isoDateTime} from '@/lib/datetime';
 import {valueInputKind} from '@/lib/twin/binding';
-import type {ValueEntry} from '@/lib/twin/readings';
+import type {TwinValueBindingEntry} from '@/lib/twin/readings';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinChannelValue, TwinValueReading} from '@/types/twin';
 
 export interface ValuesPanelProps {
-  entries?: readonly ValueEntry[];
+  entries?: readonly TwinValueBindingEntry[];
   /** 서버의 채널 값(별칭 키 → 값 · 받은 시각). 없는 채널은 처음 값이다. */
   channels?: Readonly<Record<string, TwinValueReading>>;
   /** 끊긴 채널의 값 키. */
@@ -45,7 +45,7 @@ export interface ValuesPanelProps {
   className?: string;
 }
 
-const NO_ENTRIES: readonly ValueEntry[] = [];
+const NO_ENTRIES: readonly TwinValueBindingEntry[] = [];
 const NO_CHANNELS: Readonly<Record<string, TwinValueReading>> = {};
 const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -168,7 +168,7 @@ function ValueControl({
   disabled,
   onChange,
 }: {
-  entry: ValueEntry;
+  entry: TwinValueBindingEntry;
   value: TwinChannelValue;
   disabled: boolean;
   onChange: (value: TwinChannelValue) => void;

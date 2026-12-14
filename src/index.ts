@@ -1,7 +1,12 @@
-/** `@cvprun/twin`: 캔버스 · 뷰어 · 씬 편집기 · host 포트(docs/guides/api.md). `core` 의 것을 다시 낸다. */
+/**
+ * `@cvprun/twin`: `core` · `editor` · `viewer` 의 것을 모두 다시 내고, 둘이 함께 쓰는 캔버스 · 틀 · host 포트 · 파일
+ * 검사 · 문구 묶음을 더한다(docs/guides/api.md).
+ */
 export * from '@/core';
+export * from '@/editor';
+export * from '@/viewer';
 
-// 낮은 수준의 3D 캔버스(문서의 노드를 그린다).
+// 캔버스(문서의 노드를 그린다, L1)와 그 데이터 훅(L2).
 export {
   default as TwinCanvas,
   type TwinCanvasHandle,
@@ -10,15 +15,23 @@ export {
   type TwinViewApi,
   type TwinXrSession,
 } from '@/canvas/TwinCanvas';
-
-// 화면.
-export {default as TwinViewer, type TwinViewerProps} from '@/viewer/TwinViewer';
-export type {TwinVrSettings} from '@/lib/twin/vr-settings';
+export {default as TwinViewMenu, type TwinViewMenuProps} from '@/canvas/TwinViewMenu';
+export type {PresetAxis} from '@/lib/twin/view-presets';
+export type {TwinScreenMedia} from '@/lib/twin/screen-media';
+export {useTwinModelUrls, type TwinModelUrls} from '@/canvas/useTwinModelUrls';
+export {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
 export {
-  default as TwinSceneEditor,
-  type TwinSceneEditorProps,
-} from '@/editor/TwinSceneEditor';
-export type {TwinSceneSaved} from '@/editor/hooks/useTwinSceneEditing';
+  useTwinViewHotkeys,
+  type TwinViewHotkeyHandlers,
+} from '@/canvas/useTwinViewHotkeys';
+
+// 편집기 · 뷰어가 함께 쓰는 틀: 제목 줄 · 불러오는 중 · 실패 · 없음(L1)과 씬 받기(L2).
+export {default as SceneHeader, type SceneHeaderProps} from '@/scene/SceneHeader';
+export {
+  default as ScenePhaseFrame,
+  type ScenePhaseFrameProps,
+} from '@/scene/ScenePhaseFrame';
+export {useScenePhase, type ScenePhase} from '@/scene/useScenePhase';
 
 // host 포트(docs/guides/host-port.md).
 export {
@@ -45,6 +58,7 @@ export type {
   TwinValuesQuery,
   TwinValuesWriter,
 } from '@/host/host';
+export {useFormatDateTime, useHostFeatures, type TwinHostFeatures} from '@/host/hooks';
 
 // host 가 파일을 받을 때 쓰는 검사(가져오기 대화상자와 같은 판정).
 export {
@@ -61,23 +75,11 @@ export {
   type ScreenImageRejection,
 } from '@/lib/twin/screen-image-file';
 
-// 선택 묶음의 있고 없음(host 가 준 묶음).
-export {type TwinHostFeatures} from '@/host/hooks';
-
-// 편집 세션과 순수 훅.
+// controlled 와 uncontrolled 를 함께 받는 상태(L1 조각의 `x` · `defaultX` · `onXChange`).
 export {
-  createTwinEditor,
-  useTwinEditor,
-  useTwinEditorState,
-  type TwinEditor,
-} from '@/editor/hooks/useTwinEditor';
-export type {
-  TwinEditorActions,
-  TwinEditorInit,
-  TwinEditorSnapshot,
-  TwinEditorStore,
-} from '@/editor/state/store';
-export {useTwinSimulation} from '@/viewer/hooks/useTwinSimulation';
+  useControllableState,
+  type ControllableStateOptions,
+} from '@/ui/useControllableState';
 
 // 문구 묶음(host 가 i18next 에 등록한다).
 export {twinI18n} from '@/i18n/resources';

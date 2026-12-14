@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
 import type {DateTimeValue} from '@/lib/datetime';
-import type {ValueEntry} from '@/lib/twin/readings';
+import type {TwinValueBindingEntry} from '@/lib/twin/readings';
 import ValuesPanel from '@/viewer/components/ValuesPanel';
 
 vi.mock('react-i18next', () => ({
@@ -13,7 +13,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const ENTRIES: ValueEntry[] = [
+const ENTRIES: TwinValueBindingEntry[] = [
   {
     key: 'lamp::state',
     channel: 'lamp.state',

@@ -10,7 +10,7 @@ export type SceneTreeDetailsTab = 'properties' | 'bindings';
  * 오브젝트 목록(`SceneTree`)과 펼친 행(`SceneNodeDetails`)이 받는 화면 상태와 처리기. 처리기는 모두 렌더마다 같은
  * 함수다 — 목록 행이 memo 라 끄는 동안 바뀌지 않는 행이 다시 그려지지 않는다(노드는 세션에서 그때그때 읽는다).
  */
-export interface SceneTree {
+export interface SceneTreeState {
   /** 펼친 오브젝트 행. */
   unfoldedIds: string[];
   /** 행 하나를 펼치거나 접는다. */
@@ -31,7 +31,7 @@ export interface SceneTree {
  * 곧바로 보여야 한다. 목록에서 그 행을 찾아 펼치게 하면, 배치하고 치수를 고치는 가장 흔한 흐름에 단계가 하나 더
  * 붙는다. 다중 선택은 펼침을 건드리지 않는다.
  */
-export function useSceneTree(editor: TwinEditor): SceneTree {
+export function useSceneTree(editor: TwinEditor): SceneTreeState {
   const {selectedIds, bindings} = useTwinEditorState(editor, state => ({
     selectedIds: state.selectedIds,
     bindings: state.bindings,

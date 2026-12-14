@@ -5,7 +5,7 @@ import {useTranslation} from 'react-i18next';
 import {useHostFunctions, useWriteValues} from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinNode} from '@/lib/twin/document';
-import {valueEntriesOf, type ValueEntry} from '@/lib/twin/readings';
+import {valueEntriesOf, type TwinValueBindingEntry} from '@/lib/twin/readings';
 import {useTwinLiveData, type TwinLiveData} from '@/viewer/hooks/useTwinLiveData';
 import type {TwinBinding, TwinChannelValue, TwinValueReading} from '@/types/twin';
 
@@ -17,7 +17,7 @@ export interface TwinValueControlsOptions {
 /** 값 패널(`ValuesPanel`)에 펼쳐 넘길 값. 쓰기 권한(`readOnly`) · 시각 형식은 화면이 따로 넘긴다. */
 export interface TwinValuesPanelState {
   /** 값 바인딩마다 한 줄. 없으면 값 패널을 열 것이 없다. */
-  entries: readonly ValueEntry[];
+  entries: readonly TwinValueBindingEntry[];
   /** 서버의 채널 값(별칭 키 → 값 · 받은 시각). */
   channels: Readonly<Record<string, TwinValueReading>>;
   /** 끊긴 채널의 값 키. */

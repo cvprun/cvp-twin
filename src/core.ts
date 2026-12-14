@@ -24,6 +24,7 @@ export type {
   NodeTransform,
   PrimitiveKind,
   PrimitiveParams,
+  TransformMode,
   Vec3,
 } from '@/lib/modeler/types';
 
@@ -71,7 +72,7 @@ export {
   valueEntriesOf,
   type TwinNodeAnimation,
   type TwinNodeReading,
-  type ValueEntry,
+  type TwinValueBindingEntry,
 } from '@/lib/twin/readings';
 
 // 편집기의 바인딩 판정과 놓기
@@ -139,4 +140,4 @@ export type {
 } from '@/lib/twin/parametric/types';
 
 /** 패키지 버전. */
-export const VERSION = '0.1.0';
+export const VERSION = '0.3.0';

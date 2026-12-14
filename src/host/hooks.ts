@@ -6,7 +6,7 @@
 import {useMemo} from 'react';
 
 import {useTwinHost} from '@/host/context';
-import type {HostMutation, HostQuery} from '@/host/host';
+import type {HostMutation, HostQuery, TwinDateTimeFormat} from '@/host/host';
 
 /** 선택 묶음이 없을 때 돌려주는 아무것도 하지 않는 변경. 모듈 상수라 렌더마다 같은 값이다. */
 const NOOP_MUTATION: HostMutation<never, never> = {
@@ -29,6 +29,10 @@ export interface TwinHostFeatures {
   recordings: boolean;
 }
 
+/**
+ * host 가 준 선택 묶음의 있고 없음. 직접 짠 화면이 묶음이 없는 기능의 조각에 데이터 · 콜백을 넘기지 않을 때 쓴다
+ * (조각은 데이터나 콜백이 없으면 그 UI 를 그리지 않는다). `TwinHostProvider` 안에서 부른다.
+ */
 export function useHostFeatures(): TwinHostFeatures {
   const host = useTwinHost();
   return {
@@ -60,7 +64,11 @@ export function useAssets() {
   return useTwinHost().useAssets();
 }
 
-export function useFormatDateTime() {
+/**
+ * host 의 시각 형식(시간대 · 언어). 값 패널 · 상태 덮개의 `formatTime` · `toISOString` 으로 넘긴다.
+ * `TwinHostProvider` 안에서 부른다.
+ */
+export function useFormatDateTime(): TwinDateTimeFormat {
   return useTwinHost().useFormatDateTime();
 }
 

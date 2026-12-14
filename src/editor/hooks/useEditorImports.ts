@@ -2,9 +2,9 @@ import {useState} from 'react';
 
 import {
   useFloorplanImport,
-  type TwinFloorplanImport,
+  type TwinFloorplanImportState,
 } from '@/editor/hooks/useFloorplanImport';
-import {useModelImport, type TwinModelImport} from '@/editor/hooks/useModelImport';
+import {useModelImport, type TwinModelImportState} from '@/editor/hooks/useModelImport';
 import type {TwinNode} from '@/lib/twin/document';
 import type {TwinModel} from '@/types/twin';
 
@@ -33,9 +33,9 @@ interface WithOpen {
 
 export interface EditorImports {
   /** `<ModelImportDialog {...imports.model} />`. */
-  model: TwinModelImport & WithOpen;
+  model: TwinModelImportState & WithOpen;
   /** `<FloorplanImportDialog {...imports.floorplan} />`. */
-  floorplan: TwinFloorplanImport & WithOpen;
+  floorplan: TwinFloorplanImportState & WithOpen;
 }
 
 /**

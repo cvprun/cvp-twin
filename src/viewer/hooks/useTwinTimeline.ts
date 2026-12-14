@@ -20,7 +20,7 @@ export interface TwinTimelineInput {
   scenarios: TwinTimelineSet & {simulation: TwinDataSnapshot};
 }
 
-export interface TwinTimeline {
+export interface TwinTimelineState {
   source: TwinTimelineSource;
   /** 지금 그리는 값 공급원. 뷰어의 나머지는 값이 어디서 왔는지 모른 채 같은 방식으로 그린다. */
   snapshot: TwinDataSnapshot;
@@ -42,7 +42,7 @@ export function useTwinTimeline({
   live,
   recordings,
   scenarios,
-}: TwinTimelineInput): TwinTimeline {
+}: TwinTimelineInput): TwinTimelineState {
   const source: TwinTimelineSource = scenarios.selectedId
     ? 'simulation'
     : recordings.selectedId

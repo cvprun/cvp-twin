@@ -26,7 +26,7 @@ export interface ModelImportOptions {
  * 모델 가져오기. 이름이 `ModelImportDialog` 의 prop 과 같아 그대로 펼쳐 넘긴다
  * (`<ModelImportDialog {...modelImport} open … />`).
  */
-export interface TwinModelImport {
+export interface TwinModelImportState {
   /** 고른 파일의 검사 결과. 고르기 전 · 검사가 실패했으면 `null`. */
   inspection: GlbInspection | null;
   inspecting: boolean;
@@ -53,7 +53,7 @@ export function useModelImport({
   open,
   file: initialFile = null,
   onImported,
-}: ModelImportOptions): TwinModelImport {
+}: ModelImportOptions): TwinModelImportState {
   const importModel = useImportModel();
   const {errorText} = useHostFunctions();
 

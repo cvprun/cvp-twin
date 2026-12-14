@@ -3,19 +3,7 @@ import {useEffect, useRef} from 'react';
 import type {TwinEditor} from '@/editor/hooks/useTwinEditor';
 import {shouldIgnoreHotkey} from '@/lib/hotkeys';
 
-/**
- * 트윈 씬 에디터 단축키.
- *
- * 지금 거는 것은 **삭제 키 하나**다. 캔버스든 씬 트리든 어디를 클릭해 골랐든 같은
- * 키가 먹어야 해서 window 에 건다 — 캔버스에만 걸면 트리에서 고른 뒤 누른 Delete 가
- * 아무 일도 하지 않는다.
- *
- * `Backspace` 도 함께 받는다. 맥 키보드에서 `delete` 라고 적힌 키가 보내는 것이
- * 그 값이라, 이걸 빼면 맥 사용자에게는 삭제 키가 없는 셈이 된다.
- *
- * 키는 `window` 에 걸리므로 한 페이지에 편집기를 여럿 그리면 하나만 `enabled` 로 켠다. 둘을 켜면 한 키가 두
- * 세션에 함께 적용된다.
- */
+/** `useTwinEditorHotkeys` 의 처리기. */
 export interface TwinEditorHotkeyOptions {
   /**
    * Esc. 그리기 같은 "진행 중인 조작" 을 끊는다. 돌려주는 값이 `true` 면 그
@@ -25,6 +13,19 @@ export interface TwinEditorHotkeyOptions {
   onEscape?: () => boolean;
 }
 
+/**
+ * 편집 세션의 단축키. 삭제 키는 고른 노드를 지우고, Esc 는 `onEscape`(그리기 끊기 등)에 넘긴다.
+ *
+ * 삭제 키는 캔버스든 씬 트리든 어디를 클릭해 골랐든 같은
+ * 키가 먹어야 해서 window 에 건다 — 캔버스에만 걸면 트리에서 고른 뒤 누른 Delete 가
+ * 아무 일도 하지 않는다.
+ *
+ * `Backspace` 도 함께 받는다. 맥 키보드에서 `delete` 라고 적힌 키가 보내는 것이
+ * 그 값이라, 이걸 빼면 맥 사용자에게는 삭제 키가 없는 셈이 된다.
+ *
+ * 키는 `window` 에 걸리므로 한 페이지에 편집기를 여럿 그리면 하나만 `enabled` 로 켠다. 둘을 켜면 한 키가 두
+ * 세션에 함께 적용된다.
+ */
 export function useTwinEditorHotkeys(
   editor: TwinEditor,
   enabled: boolean,
