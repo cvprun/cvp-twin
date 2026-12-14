@@ -12,6 +12,7 @@ export {
 
 // 화면.
 export {default as TwinViewer, type TwinViewerProps} from '@/viewer/TwinViewer';
+export type {TwinVrSettings} from '@/lib/twin/vr-settings';
 export {
   default as TwinSceneEditor,
   type TwinSceneEditorProps,

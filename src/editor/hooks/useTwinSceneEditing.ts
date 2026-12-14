@@ -7,7 +7,6 @@ import {
   useHostFunctions,
   useReplaceBindings,
   useSaveDocument,
-  useScene,
   useWritable,
 } from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
@@ -17,7 +16,8 @@ import {
   type TwinNode,
 } from '@/lib/twin/document';
 import {bindingsReadyToSave, liveBindings} from '@/lib/twin/editor-bindings';
-import {resolveQueryPhase, type QueryViewPhase} from '@/lib/view-phase';
+import type {QueryViewPhase} from '@/lib/view-phase';
+import {useScenePhase} from '@/scene/useScenePhase';
 import type {TwinBindingInput} from '@/schemas/twin';
 import type {TwinDocumentSaved, TwinSceneDetail} from '@/types/twin';
 
@@ -87,14 +87,8 @@ export function useTwinSceneEditing(
   const {t} = useTranslation(twinNs);
   const {errorText, saveConflict, saveThumbnail} = useHostFunctions();
   const canAuthor = useWritable(sceneId);
-  const sceneQuery = useScene(sceneId);
-  const {data: scene} = sceneQuery;
   // 받기 전 · 실패는 "없는 씬"이 아니다.
-  const phase = resolveQueryPhase({
-    isLoading: sceneQuery.isLoading,
-    isError: sceneQuery.isError,
-    hasData: scene !== undefined,
-  });
+  const {phase, scene, retry, reload} = useScenePhase(sceneId);
   const saveDocument = useSaveDocument();
   const replaceBindings = useReplaceBindings();
 
@@ -185,7 +179,7 @@ export function useTwinSceneEditing(
 
   const reloadAfterConflict = async () => {
     setConflict(null);
-    const {data} = await sceneQuery.refetch();
+    const data = await reload();
     if (data) {
       loadInto(editor, data);
     }
@@ -199,7 +193,7 @@ export function useTwinSceneEditing(
     phase,
     scene,
     canAuthor,
-    retry: () => void sceneQuery.refetch(),
+    retry,
     save,
     saving: saveDocument.isPending,
     saveError,

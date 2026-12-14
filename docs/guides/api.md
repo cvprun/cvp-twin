@@ -21,16 +21,21 @@ import {TwinHostProvider, TwinViewer} from '@cvprun/twin';
 </TwinHostProvider>;
 ```
 
-| prop            | 뜻                                                                         |
-| --------------- | -------------------------------------------------------------------------- |
-| `sceneId`       | 그릴 씬. host 의 `useScene` 이 읽는다                                      |
-| `onOpenEditor?` | 편집기로 가는 단추. 없으면 그리지 않는다(쓸 수 없을 때도 그리지 않는다)    |
-| `headerStart?`  | 제목 줄의 앞. host 의 빵부스러기 · 뒤로 가기 등                            |
-| `headerEnd?`    | 제목 줄의 끝. host 의 설정 단추 등                                         |
-| `className?`    | 바깥 틀의 클래스. 뷰어는 받은 영역을 채우므로(`h-full`) 부모에 높이를 준다 |
+| prop                  | 뜻                                                                              |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `sceneId`             | 그릴 씬. host 의 `useScene` 이 읽는다                                           |
+| `onOpenEditor?`       | 편집기로 가는 단추. 없으면 그리지 않는다(쓸 수 없을 때도 그리지 않는다)         |
+| `headerStart?`        | 제목 줄의 앞. host 의 빵부스러기 · 뒤로 가기 등                                 |
+| `headerEnd?`          | 제목 줄의 끝. host 의 설정 단추 등                                              |
+| `className?`          | 바깥 틀의 클래스. 뷰어는 받은 영역을 채우므로(`h-full`) 부모에 높이를 준다      |
+| `vrSettings?`         | 헤드셋의 이동 방식 설정(`TwinVrSettings`, 루트 진입점의 타입, controlled). 아래 |
+| `onVrSettingsChange?` | 손목 패널이 설정을 바꿀 때마다 바뀐 설정 전체로                                 |
 
 실시간 값 · 값 패널 · 상태 덮개 · 보기 메뉴 · 현장 들어가기(1인칭 · VR) · What-if(시나리오) · 녹화와 되감기가
 한 화면에 있다. 시나리오 · 녹화 묶음이 없는 host 는 그 단추가 없다.
+
+헤드셋의 이동 방식 설정은 `vrSettings` 를 주지 않으면 뷰어가 브라우저에 기억한다(`localStorage` 의 `cvp.twin.vr`,
+기본값과 다른 키만). 주면 읽거나 쓰지 않고 바뀐 설정을 `onVrSettingsChange` 로 알리기만 한다.
 
 ## 씬 편집기
 

@@ -1,7 +1,5 @@
 import {useCallback, useRef, type ReactNode} from 'react';
 
-import {useTranslation} from 'react-i18next';
-
 import TwinCanvas from '@/canvas/TwinCanvas';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
 import {useTwinModelUrls} from '@/canvas/useTwinModelUrls';
@@ -44,11 +42,10 @@ import {
 import {useWallDrawingTool} from '@/editor/hooks/useWallDrawingTool';
 import ManagedScreenImageLibrary from '@/editor/ManagedScreenImageLibrary';
 import {useEditorSidebarWidth} from '@/editor/useEditorSidebarWidth';
-import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinNode} from '@/lib/twin/document';
 import SceneHeader from '@/scene/SceneHeader';
+import ScenePhaseFrame from '@/scene/ScenePhaseFrame';
 import {cn} from '@/ui/cn';
-import LoadErrorPanel from '@/ui/LoadErrorPanel';
 
 export interface TwinSceneEditorProps {
   /** 편집할 씬. host 의 `useScene` 이 읽는다. */
@@ -123,7 +120,6 @@ export default function TwinSceneEditor({
   onSidebarWidthChange,
   onSidebarWidthCommit,
 }: TwinSceneEditorProps) {
-  const {t} = useTranslation(twinNs);
   // 세션을 받지 않으면 자기 것을 쓴다. 훅은 조건 없이 불러야 하므로 받은 경우에도 하나를 만들어 둔다.
   const ownEditor = useTwinEditor();
   const editor = givenEditor ?? ownEditor;
@@ -206,36 +202,22 @@ export default function TwinSceneEditor({
     ]
   );
 
-  const frame = cn('flex h-full min-h-0 flex-col bg-background', className);
-  if (editing.phase === 'loading') {
+  if (editing.phase !== 'ready' || !scene) {
     return (
-      <div className={frame}>
-        <SceneHeader start={headerStart} end={headerEnd} />
-        <EditorSkeleton sidebarWidth={sidebar.width} />
-      </div>
-    );
-  }
-  if (editing.phase === 'failed' || !scene) {
-    // 받지 못했다(다시 시도) · 조회는 끝났는데 씬이 없다(지워졌거나 볼 수 없다).
-    return (
-      <div className={frame}>
-        <SceneHeader start={headerStart} title="" end={headerEnd} />
-        {editing.phase === 'failed' ? (
-          <div className="p-6">
-            <LoadErrorPanel onRetry={editing.retry} />
-          </div>
-        ) : (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            {t('editor.notFound')}
-          </div>
-        )}
-      </div>
+      <ScenePhaseFrame
+        phase={editing.phase}
+        skeleton={<EditorSkeleton sidebarWidth={sidebar.width} />}
+        onRetry={editing.retry}
+        headerStart={headerStart}
+        headerEnd={headerEnd}
+        className={className}
+      />
     );
   }
 
   return (
     // 받은 영역을 채운다. 부모가 높이를 준다.
-    <div className={frame}>
+    <div className={cn('flex h-full min-h-0 flex-col bg-background', className)}>
       <SceneHeader
         start={headerStart}
         title={scene.name}

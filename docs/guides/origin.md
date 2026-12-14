@@ -80,7 +80,8 @@
   `useTwinLiveData(sceneId, bindings)`(값은 `useValues`) · `useTwinScreenMedia(bindings)`(주소는
   `screenImages.imageUrl`) · `useTwinRecorder(values)`(조각 올리기 · 닫기는 `recordings.putSegment` · `finalize`) ·
   `useTwinReplay(recording)`(조각 읽기는 `recordings.getSegment`). `TwinStatusOverlay` · `ValuesPanel` 의 시각 표시는
-  포트의 `useFormatDateTime` 이다. `TwinViewer` 가 읽어 `formatTime` · `toISOString` prop 으로 넘긴다
+  포트의 `useFormatDateTime` 이다. `useTwinViewerScene` 이 읽고 `TwinViewer` 가 `formatTime` · `toISOString` prop 으로
+  넘긴다
 - **값을 가른 자리**: `useTwinValues` · `useWriteTwinValues`(서버 호출 · 캐시 · 폴링 · 쓰기 묶기 · 낙관적 갱신)는
   host 의 것이라 옮기지 않았다. 포트의 `useValues` · `useWriteValues` 가 그 꼴(`offsetMs` 를 실은 스냅숏 ·
   `TwinValuesWriter`)을 그대로 받는다. 스냅숏 계산(`lib/twin/values.ts`)과 `useTwinLiveData` 는 라이브러리에 있다
@@ -138,6 +139,10 @@
 - **평면도 이미지 주소 풀기**: 앱은 깐 평면도 이미지의 object URL 을 단추로 걷을 때만 풀어, 깐 채로 편집기를
   떠나면 페이지가 닫힐 때까지 그림이 메모리에 남았다. `useFloorplanUnderlay` 는 걷을 때 · 다른 그림으로 바꿀 때 ·
   편집기가 사라질 때 푼다
+- **씬이 없는 동안의 틀**: 편집기 · 뷰어의 불러오는 중 · 실패 · 없음은 같은 `ScenePhaseFrame` 이 그린다. 뷰어의 실패
+  패널 여백이 편집기와 같은 `p-6` 이 됐다(앱의 뷰어는 `px-4 py-6`)
+- **헤드셋 설정 prop**(새로 더함): 앱은 VR 이동 방식 설정을 늘 기기(`localStorage` 의 `cvp.twin.vr`)에 남겼다.
+  `TwinViewer` 는 `vrSettings` · `onVrSettingsChange` 로 바깥이 들 수 있고, 주지 않으면 같은 키 · 같은 꼴로 남긴다
 
 ## 옮기지 않은 것
 

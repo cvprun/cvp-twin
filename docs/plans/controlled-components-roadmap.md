@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 7 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 8 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -245,15 +245,19 @@ export function useTwinEditorState<T>(
 
 **뷰어(`src/viewer/hooks/`)**
 
-| 훅                                                                            | 돌려주는 것                                                                                                                                              | 지금 코드               |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `useTwinViewerScene(sceneId)`                                                 | `{phase, scene, nodes, bindings, canAuthor, retry}`                                                                                                      | 씬 · 노드 · 바인딩      |
-| `useTwinValueControls(sceneId, {nodes, bindings})`                            | `{live, entries, write(channel, value), reset(), pending, problem, dismiss}`                                                                             | 값 패널 묶음            |
-| `useTwinScenarioSet(sceneId, {valueKeys})`                                    | `{enabled, scenarios, selectedId, select, simulation, dialog, openDialog, closeDialog, submit, submitting, error, remove}`                               | 시나리오 묶음           |
-| `useTwinRecordingSet(sceneId, {values})`                                      | `{enabled, recordings, selectedId, select, replay, recorder, start(), stop(), notice, dismissNotice, remove}`                                            | 녹화 묶음 · 알림 띠     |
-| `useTwinTimeline({live, replay, simulation, mode})`                           | 지금 그릴 값 공급원(`TwinDataSnapshot`)과 모드                                                                                                           | `provider` · `timeline` |
-| `useTwinSite({nodes, readings, vrSettings?, onVrSettingsChange?})`            | `{xrSupported, immersive, enter(mode), leave(), pointerLocked, onLockChange, avatars, spawn, follow, setFollow, vrSettings, setVrSettings, canvasProps}` | 현장 몰입 묶음          |
-| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation` | 그대로                                                                                                                                                   | 그대로(자리만)          |
+| 훅                                                                                               | 돌려주는 것                                                                                                                                                                                                                                                     | 지금 코드                                    |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `useTwinViewerScene(sceneId)`                                                                    | `{phase, scene, retry, reload, nodes, bindings, canAuthor, formatTime, toISOString}`(`useScenePhase` 에 노드 · 바인딩 · 쓰기 권한 · host 의 시각 형식을 더한다)                                                                                                 | 씬 · 노드 · 바인딩                           |
+| `useTwinValueControls(sceneId, {nodes, bindings})`                                               | `{live, panel}`. `panel` 은 `ValuesPanel` 에 펼칠 `{entries, channels, staleKeys, onChange(channel, value), onReset(), pending, error}`                                                                                                                         | 값 패널 묶음                                 |
+| `useTwinScenarioSet(sceneId, {bindings, canAuthor})`                                             | `{enabled, scenarios, selectedId, select, simulation, blocked, enter(), edit(), dialog, bar, deletion}`. `dialog` 는 `ScenarioDialog` 의 props(`valueKeys` 포함), `bar` 는 고른 각본이 있을 때 `ReplayBar` 의 props, `deletion` 은 `EntryDeleteDialog` 의 props | 시나리오 묶음                                |
+| `useTwinRecordingSet(sceneId, {values, canAuthor})`                                              | `{enabled, recordings, selectedId, select, enter(), replay, recorder, toggle(), notice, bar, deletion}`. `notice` 는 `ViewerNoticeBar` 의 props(`{message, onDismiss?}`)                                                                                        | 녹화 묶음 · 알림 띠                          |
+| `useTwinTimeline({live, recordings, scenarios})`                                                 | `{source: 'live' \| 'replay' \| 'simulation', snapshot, staleKeys(실시간만), updatedAt(실시간만), hud, bar}`                                                                                                                                                    | `provider` · `timeline`                      |
+| `useTwinReadings(nodes, bindings, {values, staleKeys?})`                                         | `{readings, statusEmissive, animation}`(`core` 의 순수 함수를 값이 바뀔 때만 부른다)                                                                                                                                                                            | `readings` · `statusEmissive` · `animation`  |
+| `useTwinViewerCamera(nodes)`                                                                     | `{activeCameraId, setActiveCameraId, onViewReady, preset, fit, hotkeys}`. 단축키는 L3 가 몰입 중이 아닐 때 건다                                                                                                                                                 | `requestedCameraId` · `viewApiRef`           |
+| `useTwinSite({nodes, bindings, onEnter?, vrSettings?, defaultVrSettings?, onVrSettingsChange?})` | `{immersive, enter(mode), leave(), menu, overlay, canvas}`. `menu` · `overlay` · `canvas` 는 `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props                                                                                          | 현장 몰입 묶음                               |
+| `useEntryDeletion(remove, onDeleted)`                                                            | `{deletion, request(entry)}`(두 묶음이 함께 쓰는 지우기 확인 흐름)                                                                                                                                                                                              | `deleting` · `deleteError` · `confirmDelete` |
+| `useScenePhase(sceneId)`(`src/scene/`)                                                           | `{phase, scene, retry, reload}`(편집기 · 뷰어 공용. `useTwinSceneEditing` 도 쓴다)                                                                                                                                                                              | `useScene` · `resolveQueryPhase`             |
+| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation`                    | 그대로                                                                                                                                                                                                                                                          | 그대로(자리만)                               |
 
 ### 4.5 L1 조각
 
@@ -281,17 +285,17 @@ export function useTwinEditorState<T>(
 
 **뷰어(`src/viewer/components/`)**
 
-| 조각                                                                          | props 변화 또는 내용                                                            |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `ValuesPanel` · `TwinStatusOverlay`                                           | `formatTime` 을 받는다. host 훅 제거                                            |
-| `ReplayBar` · `ScenarioDialog` · `TwinEnterSiteMenu` · `TwinImmersiveOverlay` | 자리만 옮긴다                                                                   |
-| 새 `ViewerHeaderActions`                                                      | 기록 · 값 · 되감기 · What-if · 각본 고치기 · 편집 단추. 각각 콜백이 없으면 없다 |
-| 새 `ViewerNoticeBar`                                                          | `{message, onDismiss}`                                                          |
-| 새 `ViewerSkeleton`                                                           | 지금의 불러오는 중 틀                                                           |
-| 새 `EntryDeleteDialog`                                                        | 기록 · 각본 지우기 확인(`DeleteFileDialog` 감쌈)                                |
-| 새 `ValuesDrawer`                                                             | 값 패널을 감싼 덮개와 닫기 단추                                                 |
+| 조각                                                                          | props 변화 또는 내용                                                                                                                                                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValuesPanel` · `TwinStatusOverlay`                                           | `formatTime` 을 받는다. host 훅 제거                                                                                                                                                   |
+| `ReplayBar` · `ScenarioDialog` · `TwinEnterSiteMenu` · `TwinImmersiveOverlay` | 자리만 옮긴다                                                                                                                                                                          |
+| 새 `ViewerHeaderActions`                                                      | `{recording, sampleCount, onRecordToggle?, valuesOpen, onValuesOpenChange?, onReplay?, onSimulate?, simulationBlocked?, onEditScenario?, onOpenEditor?}`. 콜백이 없으면 그 단추가 없다 |
+| 새 `ViewerNoticeBar`                                                          | `{message, onDismiss?}`. 문구가 없으면 그리지 않고, `onDismiss` 가 없으면 닫기 단추가 없다                                                                                             |
+| 새 `ViewerSkeleton`                                                           | 지금의 불러오는 중 본문(`twin-scene-skeleton`)                                                                                                                                         |
+| 새 `EntryDeleteDialog`                                                        | `{kind, entry, deleting, error, onCancel, onConfirm}`(`DeleteFileDialog` 감쌈). 종류마다 하나씩 그린다                                                                                 |
+| 새 `ValuesDrawer`                                                             | `{values?(슬롯), node?, readings?, onCloseNode?}`. 오른쪽 칸(값 패널 + 고른 노드의 읽기). 둘 다 없으면 그리지 않는다                                                                   |
 
-**공용(`src/scene/` · `src/canvas/`)**: `ScenePhaseFrame`(`{phase, header, onRetry, notFoundText, skeleton, children}`)이 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 그린다.
+**공용(`src/scene/` · `src/canvas/`)**: `ScenePhaseFrame`(`{phase, skeleton, onRetry?, headerStart?, headerEnd?, className?}`)이 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 그린다. 씬이 있으면 L3 가 이 틀 대신 화면을 그린다.
 
 ### 4.6 순수 파생(`core` 로)
 
@@ -558,13 +562,31 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 8. 뷰어 데이터 훅과 조립
 
-- [ ] `useTwinViewerScene` · `useTwinValueControls` · `useTwinScenarioSet` · `useTwinRecordingSet` · `useTwinTimeline` 을 §4.4 대로 만든다. 각각 `renderHook` + 가짜 host 시험(값 쓰기와 되돌리기 · 각본 만들기/고치기/지우기 · 기록 시작 실패의 알림 · 기록 중인 것은 지우지 못함)
-- [ ] `useTwinSite`: 몰입 상태를 옮긴다. **VR 세션 요청은 메뉴 항목 처리기 안에서 동기로 부른다**(사용자 활성화 안에서만 성공한다). `enter('vr')` 가 `await` 앞에서 `requestImmersiveSession()` 을 부르는지 시험한다. `vrSettings` 는 controllable 이고 L3 가 `usePersistentState` 로 지금 키에 저장한다(D9). `lib/twin/vr-settings.ts` 의 `load` · `save` 는 L3 의 기본값에서만 부른다
-- [ ] 새 L1 조각(`ViewerHeaderActions` · `ViewerNoticeBar` · `ViewerSkeleton` · `EntryDeleteDialog` · `ValuesDrawer`)을 `TwinViewer` 의 JSX 에서 그대로 떼어 낸다. 스토리와 짧은 시험
-- [ ] `ScenePhaseFrame` 으로 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 만든다(`data-testid="twin-editor-skeleton"` 등 시험이 찾는 표지는 그대로)
-- [ ] `src/viewer/TwinViewer.tsx` 를 조립으로 다시 쓴다. 목표 250줄 이하. props 는 그대로이고 선택 prop `vrSettings?` · `onVrSettingsChange?` 만 더한다
-- [ ] 동결 시험과 E2E 2 ~ 5 · 8 · 11 · 12 번이 그대로 통과함을 확인한다. 예외 목록에 뷰어 파일이 남지 않았음을 확인한다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `useTwinViewerScene` · `useTwinValueControls` · `useTwinScenarioSet` · `useTwinRecordingSet` · `useTwinTimeline` 을 §4.4 대로 만든다. 각각 `renderHook` + 가짜 host 시험(값 쓰기와 되돌리기 · 각본 만들기/고치기/지우기 · 기록 시작 실패의 알림 · 기록 중인 것은 지우지 못함)
+- [x] `useTwinSite`: 몰입 상태를 옮긴다. **VR 세션 요청은 메뉴 항목 처리기 안에서 동기로 부른다**(사용자 활성화 안에서만 성공한다). `enter('vr')` 가 `await` 앞에서 `requestImmersiveSession()` 을 부르는지 시험한다. `vrSettings` 는 controllable 이고 L3 가 `usePersistentState` 로 지금 키에 저장한다(D9). `lib/twin/vr-settings.ts` 의 `load` · `save` 는 L3 의 기본값에서만 부른다
+- [x] 새 L1 조각(`ViewerHeaderActions` · `ViewerNoticeBar` · `ViewerSkeleton` · `EntryDeleteDialog` · `ValuesDrawer`)을 `TwinViewer` 의 JSX 에서 그대로 떼어 낸다. 스토리와 짧은 시험
+- [x] `ScenePhaseFrame` 으로 편집기 · 뷰어의 불러오는 중 · 실패 · 없음 분기를 하나로 만든다(`data-testid="twin-editor-skeleton"` 등 시험이 찾는 표지는 그대로)
+- [x] `src/viewer/TwinViewer.tsx` 를 조립으로 다시 쓴다. 목표 250줄 이하. props 는 그대로이고 선택 prop `vrSettings?` · `onVrSettingsChange?` 만 더한다
+- [x] 동결 시험과 E2E 2 ~ 5 · 8 · 11 · 12 번이 그대로 통과함을 확인한다. 예외 목록에 뷰어 파일이 남지 않았음을 확인한다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 훅의 꼴(§4.4 의 뷰어 표를 고쳤다). Phase 6 · 7 처럼 반환값을 조각의 prop 이름에 맞추고, 조각 하나에 갈 값은 묶음으로 낸다(`values.panel` → `ValuesPanel`, `scenarios.dialog` → `ScenarioDialog`, `*.bar` → `ReplayBar`, `*.deletion` → `EntryDeleteDialog`, `recordings.notice` → `ViewerNoticeBar`, `site.menu` · `site.overlay` · `site.canvas` → `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props). 묶음에 다른 prop 이 섞이지 않으므로 펼쳐 넘겨도 어느 값이 어느 조각으로 가는지 이름에 남는다
+- 계획과 다른 점: `useTwinValueControls` 는 `{live, panel}` 이다. `write` · `reset` · `problem` 은 `panel` 의 `onChange` · `onReset` · `error` 가 됐고, `dismiss`(쓰기 실패 걷기)는 지금 화면이 쓰지 않아 두지 않았다. `useTwinScenarioSet` 은 `valueKeys` 대신 `bindings` 를 받아 각본 키를 스스로 고르고, What-if 를 열 수 없는 이유(`blocked`)를 위해 `canAuthor` 를 받는다. 대화상자 열기는 `enter()`(각본이 없으면 새 각본) · `edit()` 둘이다. `useTwinRecordingSet` 은 `start` · `stop` 대신 지금 단추와 같은 `toggle()` 이다. 기록 · 각본 지우기 확인은 두 묶음이 같은 흐름이라 `useEntryDeletion(remove, onDeleted)` 으로 뺐다(실패하면 이유를 남기고 연 채로 둔다)
+- 계획에 없던 훅: `useTwinReadings(nodes, bindings, {values, staleKeys?})`(읽기 · 상태 발광 · 움직임. `useTwinTimeline` 은 어느 값을 그리는지만 정한다) · `useTwinViewerCamera(nodes)`(활성 카메라 · 프리셋 · 맞춤) · `src/scene/useScenePhase(sceneId)`(`{phase, scene, retry, reload}`). `useScenePhase` 는 `useTwinViewerScene` 과 `useTwinSceneEditing` 이 함께 쓴다 — 편집기의 `useScene` · `resolveQueryPhase` · 다시 받기를 그리로 옮겨 같은 판정을 두 번 두지 않았다
+- host 의 시각 형식(`useFormatDateTime`)은 `useTwinViewerScene` 이 `formatTime` · `toISOString` 으로 낸다. L3 는 `@/host` 를 부르지 않고, 값 패널 · 상태 덮개가 같은 형식을 받는다
+- 카메라와 몰입의 순서: 현장에 들어가면 카메라 뷰를 놓아야 하고(카메라 → 몰입), 보기 단축키는 몰입 중에 꺼야 한다(몰입 → 카메라). 그래서 카메라 훅은 단축키 처리기(`hotkeys`)만 내고, L3 가 `useTwinSite({…, onEnter: () => camera.setActiveCameraId(null)})` 다음에 `useTwinViewHotkeys(site.immersive === null, camera.hotkeys)` 를 건다. `onEnter` 는 세션을 청하기 전에 동기로 부른다
+- VR: `useTwinSite` 의 `enter('vr')` 는 `onEnter` 다음 곧바로 `requestImmersiveSession()` 을 부르고 그 뒤에만 기다린다. 훅 시험이 `act` 안에서 `enter('vr')` 바로 뒤에 `requestSession` 이 불렸음을 본다. 요청을 `Promise.resolve().then(…)` 뒤로 잠시 미루면 이 훅 시험은 실패하고 동결된 화면 시험은 통과함을 확인했다(화면 시험은 user-event 가 기다린 뒤에 보므로 동기성을 가르지 못한다)
+- VR 설정(D9): `useTwinSite` 는 `vrSettings` · `defaultVrSettings` · `onVrSettingsChange` 를 `useControllableState` 로 받고 저장소를 만지지 않는다(훅 시험이 `Storage` 를 엿봐 확인한다). 저장은 L3 곁의 `src/viewer/useViewerVrSettings.ts`(편집기의 `useEditorSidebarWidth` 와 같은 자리)가 `loadTwinVrSettings` · `saveTwinVrSettings` 로 한다. `usePersistentState` 를 쓰지 않은 것은 지금 형식(기본값과 다른 키만 남기고 모두 기본값이면 키를 지운다)을 그대로 두기 위해서다. `TwinViewer` 는 선택 prop `vrSettings?` · `onVrSettingsChange?(settings)` 를 더했고(D14), `vrSettings` 를 주면 읽지도 쓰지도 않는다. 캔버스의 `onVrSettingsChange` 는 지금처럼 바뀐 조각(`patch`)을 주고, 바깥으로는 합친 설정 전체를 알린다. prop 의 타입 `TwinVrSettings` 를 루트 진입점에서 낸다(`docs/guides/api.md`)
+- L1 조각 다섯(`ViewerHeaderActions` · `ViewerNoticeBar` · `ViewerSkeleton` · `EntryDeleteDialog` · `ValuesDrawer`)은 `TwinViewer` 의 JSX 를 그대로 뗐다. 클래스 · 문구 · aria 는 그대로다. 처리기는 누름 이벤트 없이 부른다(전에는 편집 단추가 `onOpenEditor` 에 이벤트를 넘겼다). `ValuesDrawer` 는 계획의 "덮개와 닫기 단추" 가 아니라 지금 화면의 오른쪽 `aside`(값 패널 슬롯 + 고른 노드의 읽기 칸)다. 값 패널에는 닫기 단추가 없었다
+- 지우기 확인은 종류마다 하나씩(`kind="recording"` · `kind="scenario"`) 그린다. 전에는 하나를 두고 제목을 갈랐다. 닫혀 있으면 DOM 이 없으므로 화면은 같고, 지우는 중 표시는 그 종류의 지우기만 본다
+- `ScenePhaseFrame`(`src/scene/`, L1): `{phase, skeleton, onRetry?, headerStart?, headerEnd?, className?}`. `phase === 'ready'` 로 그리면 "씬이 없다" 다. L3 는 `phase !== 'ready' || !scene` 이면 이 틀을 돌려준다. 계획의 `children`(씬이 있을 때의 화면)은 두지 않았다 — 자식 JSX 가 틀보다 먼저 만들어져 `scene` 이 없을 때의 분기를 L3 가 다시 해야 해서다. 골격은 슬롯이라 편집기는 `EditorSkeleton`(`twin-editor-skeleton`), 뷰어는 `ViewerSkeleton`(`twin-scene-skeleton`)을 넘긴다. 두 화면의 실패 패널 여백이 달랐다(편집기 `p-6`, 뷰어 `px-4 py-6`). 하나로 그리며 `p-6` 으로 맞췄고 `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 적었다. 이 밖의 클래스 · 문구 · 시험 표지는 그대로다
+- 줄 수: `TwinViewer` 826 → 229(가져오기 32 줄 · props 타입 18 줄 · 설명 11 줄 · 몸통 168 줄). 250 줄 이하다. `TwinSceneEditor` 374 → 356(`ScenePhaseFrame` 으로 불러오는 중 · 실패 분기 약 25 줄이 줄었다. 남은 것은 Phase 7 에 적은 대로 조각에 props 를 하나씩 잇는 줄이다. Phase 11 에서 다시 본다)
+- 경계: `TwinViewer` 는 `@/host` 를 가져오지 않는다. `BOUNDARY_EXCEPTIONS = []` 그대로이고, 새 L1 조각(뷰어 다섯 · `ScenePhaseFrame`)이 층 블록 안에서 lint · `boundary.test.ts` 를 통과한다
+- 동결 diff 는 파일마다 경로 3 줄뿐이다. 뷰어 화면 시험 38 · 편집기 화면 시험 36 · 다중 편집기 시험 3 이 그대로 통과한다. E2E 17 개가 모두 통과한다(2 ~ 5 · 8 · 11 · 12 포함). 대역 경로(`@/canvas/TwinCanvas` · `react-i18next` · `@/i18n/useTwinI18n` · `@/lib/twin/recording-client`)의 모듈은 옮기지 않았다. 되감기 훅(`useTwinReplay`)이 여전히 `@/lib/twin/recording-client` 를 가져와 대역이 닿는다
+- 시험: 16 파일 55 시험을 더했다. 훅 9 파일 36(`useScenePhase` 3 · `useTwinViewerScene` 2 · `useTwinValueControls` 4 · `useTwinScenarioSet` 6 · `useTwinRecordingSet` 5 · `useTwinTimeline` 4 · `useTwinReadings` 3 · `useTwinViewerCamera` 2 · `useTwinSite` 7), L3 도우미 1 파일 2(`useViewerVrSettings`), 조각 6 파일 17(`ViewerHeaderActions` 4 · `ViewerNoticeBar` 3 · `ViewerSkeleton` 1 · `EntryDeleteDialog` 3 · `ValuesDrawer` 3 · `ScenePhaseFrame` 3). 조각 스토리 6 개(제목 `viewer/components/…` · `scene/ScenePhaseFrame`, props 만으로 그린다)
+- `./check-all.sh` 전체 통과(56 초). format 3 초 · lint 7 초 · build 5 초 · pack 8 초 · storybook 4 초 · test 19 초 · e2e 10 초(17 시험). 시험은 193 파일 · 2,774 시험(Phase 7 보다 16 파일 · 55 시험 늘었다). 콘솔 블록 · 미처리 오류 0
 
 ### Phase 9. `TwinCanvas` 핸들
 
