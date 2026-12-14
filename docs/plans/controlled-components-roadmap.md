@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 10 완료.**
+> **상태: 구현 완료 (2026-12-14). Phase 11 의 남은 세 항목(편집기 줄 수 목표 · 사람이 보는 브라우저 확인 · WebXR 기기 확인)은 사용자 판단 · 실행을 기다린다.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -686,14 +686,22 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 11. 전체 검증
 
-- [ ] `./check-all.sh` 의 모든 단계(format · lint · build · pack · storybook · test · e2e)가 통과한다
-- [ ] 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류가 0 이다(`env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run`). 경고가 있으면 원인을 고친다(끄거나 가리지 않는다)
-- [ ] 시험 수가 기준선(139 파일 · 2,472 시험) 이상이다. E2E 17 개가 모두 통과한다
-- [ ] `BOUNDARY_EXCEPTIONS` 가 비어 있다
-- [ ] 동결 diff(Phase 1-4 의 커밋 기준)에 import · `vi.mock` 경로 줄과 Phase 9 의 대역 구현 줄만 있다. 단언 줄의 변경이 있으면 각각 "구현 중 드러난 것" 에 이유가 있다
+- [x] `./check-all.sh` 의 모든 단계(format · lint · build · pack · storybook · test · e2e)가 통과한다
+- [x] 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류가 0 이다(`env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run`). 경고가 있으면 원인을 고친다(끄거나 가리지 않는다)
+- [x] 시험 수가 기준선(139 파일 · 2,472 시험) 이상이다. E2E 17 개가 모두 통과한다
+- [x] `BOUNDARY_EXCEPTIONS` 가 비어 있다
+- [x] 동결 diff(Phase 1-4 의 커밋 기준)에 import · `vi.mock` 경로 줄과 Phase 9 의 대역 구현 줄만 있다. 단언 줄의 변경이 있으면 각각 "구현 중 드러난 것" 에 이유가 있다
 - [ ] `src/editor/TwinSceneEditor.tsx` · `src/viewer/TwinViewer.tsx` 가 각각 250줄 이하다
-- [ ] `src/components/` · `src/hooks/` · `src/store/` 가 없다
+- [x] `src/components/` · `src/hooks/` · `src/store/` 가 없다
 - [ ] 브라우저 확인(`./dev`, 사람이 본다): 견본 씬 열기 · 장비 끌어 옮기기와 되돌리기 · 벽 그리기 · 평면도 이미지 · DXF · GLB 끌어다 놓기 · 바인딩 연결 뒤 뷰어에서 슬라이더 · What-if · 녹화와 되감기 · 1인칭 · 사이드바 폭이 새로 고침 뒤에도 남음. 콘솔 오류 0
 - [ ] 사용자 실행: WebXR 기기에서 VR 들어가기 · 나오기(헤드리스로 볼 수 없다)
-- [ ] 이 파일의 상태 줄을 "구현 완료" 로 바꾼다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] 이 파일의 상태 줄을 "구현 완료" 로 바꾼다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- `./check-all.sh`(`737fd5b`): format 4 초 · lint 6 초 · build 6 초 · pack 9 초 · storybook 4 초 · test 21 초 · e2e 13 초(17 시험), 모두 통과(1 분 3 초). 시험은 198 파일 · 2,792 시험(기준선 139 · 2,472 에서 +59 파일 · +320 시험)이고 콘솔 블록 · 미처리 오류는 0 이다
+- 동결 diff(`git diff -M 0770526`): `TwinViewer.test.tsx` 는 경로 3 줄만, `TwinSceneEditor.test.tsx` 는 경로 3 줄과 Phase 9 의 대역 구현 줄 · 동작 3 줄(없앤 콜백 호출을 핸들 대입으로)이다. `expect(` 줄의 변경은 0 이다. `e2e-tests/` 는 바뀌지 않았다
+- **줄 수 목표 미달(체크하지 않음)**: `TwinViewer.tsx` 는 232 줄로 목표 안이지만 `TwinSceneEditor.tsx` 는 357 줄이다(가져오기 51 · props 형식 43 · 본문 약 260). 조각마다 prop 을 한 줄씩 잇는 조립이라 더 줄이면 어느 값이 어느 prop 으로 가는지 가려진다(Phase 7 의 이유). 목표를 바꿀지 더 나눌지는 사용자가 정한다
+- 브라우저 확인(체크하지 않음, 사람이 볼 항목이 남았다): E2E 17 개가 견본 씬 · 장비 놓기와 되돌리기 · 인스펙터 · 바인딩과 뷰어 · DXF · GLB · 화면 그림 · 보기 프리셋과 1인칭 · What-if · 녹화와 되감기 · 내보내기를 실제 브라우저(헤드리스 Chromium, 콘솔 오류 0)에서 본다. E2E 가 보지 않는 셋은 임시 Playwright 시나리오(저장소에 넣지 않음)로 `dist/` 에서 확인했다: 사이드바 폭이 새로 고침 뒤에도 남음(통과) · 벽 그리기와 `Escape` · 평면도 이미지와 평면도 폭 칸(통과) · 올린 모델 이름 바꾸기 뒤 페이지를 누를 수 있음(**실패**)
+- **올린 모델 이름 바꾸기 뒤 `body` 에 `pointer-events: none` 이 남는다.** Phase 1 이 jsdom 에서 본 것이 실제 Chromium 에서도 3 초 넘게 남는다. 기준선 `c371bdc` 로 빌드한 데모에서도 같은 시나리오가 실패하므로 이 플랜의 회귀가 아니고 원래 있던 결함이다(드롭다운 메뉴 항목이 대화상자를 여는 Radix 의 알려진 경합으로 보인다). 이 플랜의 범위 밖이라 고치지 않았다
