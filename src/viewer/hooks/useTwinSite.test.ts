@@ -17,8 +17,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** 캔버스는 기본으로 잇지 않는다(`ref` 가 `null`, 리그가 없다). */
 function renderSite(options: Partial<TwinSiteOptions> = {}) {
-  return renderHook(() => useTwinSite({nodes: [], bindings: [], ...options}));
+  return renderHook(() =>
+    useTwinSite({nodes: [], bindings: [], canvasRef: {current: null}, ...options})
+  );
 }
 
 /** 헤드셋이 있는 브라우저. 세션 요청은 시험이 풀 때까지 기다린다. */
@@ -101,9 +104,8 @@ describe('useTwinSite', () => {
   });
 
   it('리그가 있으면 나가기 · 다시 잡기를 리그에 맡긴다', () => {
-    const {result} = renderSite();
     const api = {leave: vi.fn(), requestPointerLock: vi.fn()};
-    act(() => result.current.canvas.onImmersiveReady(api));
+    const {result} = renderSite({canvasRef: {current: {immersive: api}}});
     act(() => result.current.enter('desktop'));
 
     act(() => result.current.overlay?.onResume());
@@ -112,6 +114,17 @@ describe('useTwinSite', () => {
     expect(api.requestPointerLock).toHaveBeenCalledTimes(1);
     expect(api.leave).toHaveBeenCalledTimes(1);
     expect(result.current.immersive).not.toBeNull();
+  });
+
+  it('캔버스는 있으나 리그가 서기 전이면 다시 잡기는 아무 일도 없고 나가기는 곧바로 비운다', () => {
+    const {result} = renderSite({canvasRef: {current: {immersive: null}}});
+    act(() => result.current.enter('desktop'));
+
+    act(() => result.current.overlay?.onResume());
+    expect(result.current.overlay?.phase).toBe('start');
+    act(() => result.current.menu.onExit());
+
+    expect(result.current.immersive).toBeNull();
   });
 
   it('시작 위치 · 따라가기를 고르고, 손목 패널의 따라가기는 몰입 상태도 바꾼다', () => {

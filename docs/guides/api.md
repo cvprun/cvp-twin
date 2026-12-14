@@ -158,16 +158,44 @@ import {TwinCanvas, parseTwinDocument} from '@cvprun/twin';
 />;
 ```
 
-| prop 묶음 | prop                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 그리기    | `nodes` · `assetModelUrl(slug)` · `modelContentUrl({modelId, key})` · `backgroundColor` · `className`                                               |
-| 편집      | `readOnly` · `selectedIds` · `onSelect` · `transformMode` · `snap` · `onTransformStart` · `onTransformChange` · `onTransformEnd` · `onCaptureReady` |
-| 상태 표시 | `statusEmissive`(노드별 발광 색) · `animation`(노드별 파라미터 · 흐름 · 이동) · `screenMedia`(노드별 화면 그림)                                     |
-| 보기      | `activeCameraId` · `onActiveCameraChange` · `showCameraHelpers` · `onViewReady`(`TwinViewApi`: 프리셋 · 맞추기 · 지금 시점)                         |
-| 벽 그리기 | `drawMode` · `onDrawPick` · `drawPreview` · `underlay`                                                                                              |
-| 현장 몰입 | `xr` · `immersive` · `xrSession` · `vrSettings` · `readings` · `hud` · `immersiveLabels` · `onImmersiveReady` · `onImmersiveExit` 등                |
+| prop 묶음 | prop                                                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 그리기    | `nodes` · `assetModelUrl(slug)` · `modelContentUrl({modelId, key})` · `backgroundColor` · `className`                            |
+| 편집      | `readOnly` · `selectedIds` · `onSelect` · `transformMode` · `snap` · `onTransformStart` · `onTransformChange` · `onTransformEnd` |
+| 상태 표시 | `statusEmissive`(노드별 발광 색) · `animation`(노드별 파라미터 · 흐름 · 이동) · `screenMedia`(노드별 화면 그림)                  |
+| 보기      | `activeCameraId` · `onActiveCameraChange` · `showCameraHelpers`                                                                  |
+| 벽 그리기 | `drawMode` · `onDrawPick` · `drawPreview` · `underlay`                                                                           |
+| 현장 몰입 | `xr` · `immersive` · `xrSession` · `vrSettings` · `readings` · `hud` · `immersiveLabels` · `onImmersiveExit` 등                  |
+| 핸들      | `ref`(`TwinCanvasHandle`, 아래)                                                                                                  |
 
 주소가 없거나 `null` 인 GLB 노드는 자리 표시로 그린다. 파라메트릭 · 기본 도형 노드는 주소 없이 그린다.
+
+시점을 옮기거나 썸네일을 찍거나 몰입 리그를 부를 때는 React 19 의 `ref` prop 으로 핸들(`TwinCanvasHandle`)을 받는다.
+
+```tsx
+import {TwinCanvas, type TwinCanvasHandle, type TwinNode} from '@cvprun/twin';
+
+function Plan({nodes}: {nodes: TwinNode[]}) {
+  const canvasRef = useRef<TwinCanvasHandle | null>(null);
+  return (
+    <>
+      <TwinCanvas ref={canvasRef} nodes={nodes} />
+      <button onClick={() => canvasRef.current?.view?.preset('top')}>
+        위에서 보기
+      </button>
+    </>
+  );
+}
+```
+
+| 핸들        | 뜻                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `view`      | 시점 통로(`TwinViewApi`): `preset(axis, opposite?)` · `fit(ids?)` · `currentView()`. 프리셋 · 맞춤은 카메라 뷰를 나온다 |
+| `capture()` | 지금 화면의 썸네일(WebP data URL). 짐벌은 빼고 찍는다                                                                   |
+| `immersive` | 몰입 리그 통로(`TwinImmersiveApi`): `requestPointerLock()` · `leave()`. 몰입 중이 아니어도 렌더러가 서 있으면 있다      |
+
+렌더러가 서기 전에는 `view` · `immersive` 가 `null` 이고 `capture()` 가 `null` 을 돌려준다. 캔버스가 사라지면 `ref` 가
+`null` 이다. 렌더러가 다시 서면 핸들이 바뀌므로 핸들을 따로 들어 두지 않고 부를 때마다 `ref.current` 에서 읽는다.
 
 ## host 가 갖출 것
 

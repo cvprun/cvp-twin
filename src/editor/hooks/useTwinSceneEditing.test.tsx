@@ -6,6 +6,7 @@ import {describe, expect, it, vi} from 'vitest';
 import {createTwinEditor, type TwinEditor} from '@/editor/hooks/useTwinEditor';
 import {
   useTwinSceneEditing,
+  type SceneEditingCanvasHandle,
   type TwinSceneEditingOptions,
 } from '@/editor/hooks/useTwinSceneEditing';
 import TwinHostProvider from '@/host/HostProvider';
@@ -60,6 +61,13 @@ async function renderEditing(
   });
   await waitFor(() => expect(editor.store.getState().nodes).toHaveLength(2));
   return {...view, editor, host};
+}
+
+/** 선 캔버스의 `ref`. `capture` 가 썸네일을 낸다. */
+function canvasWith(capture: () => string | null): {
+  current: SceneEditingCanvasHandle | null;
+} {
+  return {current: {capture}};
 }
 
 /** `belt-1` 을 끌어 옮긴다(드래그 한 번). */
@@ -194,8 +202,10 @@ describe('useTwinSceneEditing — 저장', () => {
   it('검사 → 문서 → 썸네일 → 바인딩 순서로 저장하고 onSaved 로 알린다', async () => {
     const {host, calls} = recordingHost();
     const onSaved = vi.fn();
-    const {result, editor} = await renderEditing(host, {onSaved});
-    act(() => result.current.onCaptureReady(() => 'data:image/webp;base64,AA=='));
+    const {result, editor} = await renderEditing(host, {
+      onSaved,
+      canvasRef: canvasWith(() => 'data:image/webp;base64,AA=='),
+    });
     move(editor);
     act(() =>
       editor.actions.setBindings([
@@ -244,8 +254,10 @@ describe('useTwinSceneEditing — 저장', () => {
       thumbnail: {save: () => Promise.reject(new Error('quota'))},
     });
     const onSaved = vi.fn();
-    const {result, editor} = await renderEditing(host, {onSaved});
-    act(() => result.current.onCaptureReady(() => 'data:image/webp;base64,AA=='));
+    const {result, editor} = await renderEditing(host, {
+      onSaved,
+      canvasRef: canvasWith(() => 'data:image/webp;base64,AA=='),
+    });
     move(editor);
 
     await act(() => result.current.save());
@@ -258,8 +270,9 @@ describe('useTwinSceneEditing — 저장', () => {
   it('썸네일 묶음이 없으면 캔버스를 찍지 않는다', async () => {
     const {host, calls} = recordingHost({thumbnail: undefined});
     const capture = vi.fn(() => 'data:image/webp;base64,AA==');
-    const {result, editor} = await renderEditing(host);
-    act(() => result.current.onCaptureReady(capture));
+    const {result, editor} = await renderEditing(host, {
+      canvasRef: canvasWith(capture),
+    });
     move(editor);
 
     await act(() => result.current.save());
@@ -267,6 +280,22 @@ describe('useTwinSceneEditing — 저장', () => {
     expect(capture).not.toHaveBeenCalled();
     expect(calls).toEqual(['document']);
     expect(host.state.scene?.version).toBe(4);
+  });
+
+  it('캔버스가 서기 전이거나 캔버스를 잇지 않았으면 썸네일 없이 저장한다', async () => {
+    const before = recordingHost();
+    const notReady = await renderEditing(before.host, {canvasRef: {current: null}});
+    move(notReady.editor);
+    await act(() => notReady.result.current.save());
+    expect(before.calls).toEqual(['document']);
+    notReady.unmount();
+
+    const without = recordingHost();
+    const unwired = await renderEditing(without.host);
+    move(unwired.editor);
+    await act(() => unwired.result.current.save());
+    expect(without.calls).toEqual(['document']);
+    expect(without.host.state.scene?.version).toBe(4);
   });
 
   it('문서 저장 실패는 host 의 문구로 남기고 바뀜을 둔다', async () => {

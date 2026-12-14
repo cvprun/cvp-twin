@@ -1,6 +1,6 @@
-import {useCallback, useRef, useState} from 'react';
+import {useRef, useState} from 'react';
 
-import TwinCanvas, {type TwinImmersiveApi, type TwinViewApi} from '@/canvas/TwinCanvas';
+import TwinCanvas, {type TwinCanvasHandle} from '@/canvas/TwinCanvas';
 import TwinEnterSiteMenu from '@/viewer/components/TwinEnterSiteMenu';
 import TwinImmersiveOverlay from '@/viewer/components/TwinImmersiveOverlay';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
@@ -44,24 +44,17 @@ function sampleNodes(): TwinNode[] {
   ];
 }
 
-/** 캔버스와 보기 메뉴 · 현장 들어가기(1인칭)를 뷰어처럼 잇는다. */
+/** 캔버스와 보기 메뉴 · 현장 들어가기(1인칭)를 뷰어처럼 잇는다. 프리셋 · 맞춤 · 몰입은 캔버스 핸들(`ref`)로 부른다. */
 function CanvasDemo({nodes}: {nodes: TwinNode[]}) {
-  const viewApi = useRef<TwinViewApi | null>(null);
-  const immersiveApi = useRef<TwinImmersiveApi | null>(null);
+  const canvasRef = useRef<TwinCanvasHandle | null>(null);
   const [activeCameraId, setActiveCameraId] = useState<string | null>(null);
   const [immersive, setImmersive] = useState<TwinImmersiveState | null>(null);
   const [spawn, setSpawn] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
   const [locked, setLocked] = useState(false);
   const [lockedOnce, setLockedOnce] = useState(false);
-  const onViewReady = useCallback((api: TwinViewApi | null) => {
-    viewApi.current = api;
-  }, []);
-  const onImmersiveReady = useCallback((api: TwinImmersiveApi | null) => {
-    immersiveApi.current = api;
-  }, []);
   const leave = () => {
-    immersiveApi.current?.leave();
+    canvasRef.current?.immersive?.leave();
     setImmersive(null);
     setLockedOnce(false);
   };
@@ -69,13 +62,12 @@ function CanvasDemo({nodes}: {nodes: TwinNode[]}) {
   return (
     <div className="relative h-[560px] w-full overflow-hidden rounded-md border">
       <TwinCanvas
+        ref={canvasRef}
         nodes={nodes}
         readOnly
         activeCameraId={activeCameraId}
         onActiveCameraChange={setActiveCameraId}
-        onViewReady={onViewReady}
         immersive={immersive}
-        onImmersiveReady={onImmersiveReady}
         onImmersiveExit={() => setImmersive(null)}
         onImmersiveLockChange={next => {
           setLocked(next);
@@ -85,7 +77,7 @@ function CanvasDemo({nodes}: {nodes: TwinNode[]}) {
       {immersive?.mode === 'desktop' && !locked && (
         <TwinImmersiveOverlay
           phase={lockedOnce ? 'paused' : 'start'}
-          onResume={() => immersiveApi.current?.requestPointerLock()}
+          onResume={() => canvasRef.current?.immersive?.requestPointerLock()}
           onLeave={leave}
         />
       )}
@@ -95,8 +87,10 @@ function CanvasDemo({nodes}: {nodes: TwinNode[]}) {
             nodes={nodes}
             activeCameraId={activeCameraId}
             onActiveCameraChange={setActiveCameraId}
-            onPreset={(view, opposite) => viewApi.current?.preset(view, opposite)}
-            onFit={() => viewApi.current?.fit()}
+            onPreset={(view, opposite) =>
+              canvasRef.current?.view?.preset(view, opposite)
+            }
+            onFit={() => canvasRef.current?.view?.fit()}
           />
         )}
         <TwinEnterSiteMenu

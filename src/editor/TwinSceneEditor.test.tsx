@@ -19,20 +19,34 @@ import type {TwinBinding, TwinModel, TwinSceneDetail} from '@/types/twin';
 
 /**
  * 캔버스가 목이라(jsdom 에 WebGL 이 없다) 변형 · 선택 · 캡처는 이 손잡이로 직접 일으키고, 편집 상태는 대역이 받은
- * props 로 읽는다. `history` 는 마운트 뒤 대역이 받은 props 를 차례로 남긴다.
+ * props 로 읽는다. `history` 는 마운트 뒤 대역이 받은 props 를 차례로 남긴다. `handle` 은 대역이 `ref` 로 주는 캔버스
+ * 핸들이다(처음에는 렌더러가 서기 전과 같다).
  */
 type CanvasProbe = Partial<TwinCanvasProps>;
+type HandleProbe = {
+  view: TwinViewApi | null;
+  capture: () => string | null;
+  immersive: null;
+};
 const {canvas} = vi.hoisted(() => ({
-  canvas: {props: null as CanvasProbe | null, history: [] as CanvasProbe[]},
-}));
-
-vi.mock('@/canvas/TwinCanvas', () => ({
-  default: (props: CanvasProbe) => {
-    canvas.props = props;
-    canvas.history.push(props);
-    return null;
+  canvas: {
+    props: null as CanvasProbe | null,
+    history: [] as CanvasProbe[],
+    handle: {view: null, capture: () => null, immersive: null} as HandleProbe,
   },
 }));
+
+vi.mock('@/canvas/TwinCanvas', async () => {
+  const {useImperativeHandle} = await import('react');
+  return {
+    default: function TwinCanvasDouble(props: CanvasProbe) {
+      canvas.props = props;
+      canvas.history.push(props);
+      useImperativeHandle(props.ref, () => canvas.handle);
+      return null;
+    },
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -105,6 +119,7 @@ async function renderEditor(
 ) {
   canvas.props = null;
   canvas.history = [];
+  canvas.handle = {view: null, capture: () => null, immersive: null};
   const host = createFakeHost({scene: scene(), ...seed}, overrides);
   const count = seed.scene ? parseTwinDocument(seed.scene.document).length : 2;
   const view = render(
@@ -374,7 +389,7 @@ describe('TwinSceneEditor', () => {
 
   it('저장할 때 캔버스를 찍어 host 의 썸네일로 올린다', async () => {
     const {host, user} = await renderEditor();
-    act(() => canvas.props?.onCaptureReady?.(() => 'data:image/webp;base64,AA=='));
+    canvas.handle.capture = () => 'data:image/webp;base64,AA==';
 
     editSomething();
     await user.click(screen.getByRole('button', {name: '저장'}));
@@ -441,7 +456,7 @@ describe('TwinSceneEditor', () => {
     it('썸네일 묶음이 없어도 저장한다(찍지 않는다)', async () => {
       const {host, user} = await renderEditor({}, {thumbnail: undefined});
       const capture = vi.fn(() => 'data:image/webp;base64,AA==');
-      act(() => canvas.props?.onCaptureReady?.(capture));
+      canvas.handle.capture = capture;
 
       editSomething();
       await user.click(screen.getByRole('button', {name: '저장'}));
@@ -826,7 +841,7 @@ describe('TwinSceneEditor', () => {
       };
       const api: TwinViewApi = {preset: vi.fn(), fit: vi.fn(), currentView: () => view};
       const {user} = await renderEditor({scene: sceneWith([camera])});
-      act(() => canvas.props?.onViewReady?.(api));
+      canvas.handle.view = api;
 
       pick('cam-1');
       await user.click(screen.getByRole('button', {name: '뷰'}));

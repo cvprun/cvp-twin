@@ -1,10 +1,12 @@
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type Ref,
 } from 'react';
 
 import ThreeCanvas, {type ThreeCanvasContext} from '@/canvas/ThreeCanvas';
@@ -97,8 +99,6 @@ export interface TwinCanvasProps {
   onTransformStart?: (id: string) => void;
   onTransformChange?: (id: string, transform: NodeTransform) => void;
   onTransformEnd?: (id: string, transform: NodeTransform) => void;
-  /** 렌더러가 준비되면 스냅샷 함수를 넘긴다(썸네일 캡처용). */
-  onCaptureReady?: (capture: (() => string | null) | null) => void;
   /**
    * 노드 id → 상태 발광색(0 이면 없음). 뷰어가 바인딩 해석 결과를 씬에 반영하는
    * 통로다. 색을 통째로 덮지 않고 발광만 얹는 이유는, 덮으면 벨트와 프레임의
@@ -141,8 +141,6 @@ export interface TwinCanvasProps {
    * 작업이라 그럴 값이 없다.
    */
   underlay?: {url: string; width: number; depth: number; opacity: number} | null;
-  /** 렌더러가 준비되면 뷰 API 를 넘긴다(언마운트에 `null`). */
-  onViewReady?: (api: TwinViewApi | null) => void;
   /**
    * WebXR 세션을 받을 준비(`renderer.xr.enabled`). 뷰어만 켠다 — 렌더러를 만들 때
    * 정해지므로 도중에 바꿀 수 없다.
@@ -172,14 +170,28 @@ export interface TwinCanvasProps {
   immersiveLabels?: TwinPanelLabels;
   /** 따라갈 캐릭터가 있는가(아바타 + travel 바인딩). 패널 토글을 켠다. */
   immersiveCanFollow?: boolean;
-  /** 렌더러가 준비되면 몰입 API 를 넘긴다(언마운트에 `null`). */
-  onImmersiveReady?: (api: TwinImmersiveApi | null) => void;
   /** 리그가 스스로 나갔다(나가기·세션 종료). 페이지는 `immersive` 를 비운다. */
   onImmersiveExit?: (reason: TwinImmersiveExitReason) => void;
   /** 데스크톱 포인터 락이 잡히거나 풀렸다. */
   onImmersiveLockChange?: (locked: boolean) => void;
   backgroundColor?: string;
   className?: string;
+  /** 캔버스를 부르는 통로(`TwinCanvasHandle`). React 19 의 `ref` prop 이다. */
+  ref?: Ref<TwinCanvasHandle>;
+}
+
+/**
+ * 페이지가 캔버스를 부르는 통로(`ref`). 렌더러가 서기 전에는 `view` · `immersive` 가 `null` 이고 `capture()` 가
+ * `null` 을 돌려준다. 캔버스가 사라지면 `ref` 가 `null` 이다. 렌더러가 다시 서면 새 핸들로 바뀌므로 핸들을 들어
+ * 두지 않고 부를 때마다 `ref.current` 에서 읽는다.
+ */
+export interface TwinCanvasHandle {
+  /** 시점 통로(프리셋 · 맞추기 · 지금 시점). */
+  readonly view: TwinViewApi | null;
+  /** 지금 화면을 찍은 썸네일(WebP data URL). 짐벌은 빼고 찍는다. */
+  capture(): string | null;
+  /** 몰입 리그 통로(포인터 락 · 나가기). 몰입 중이 아니어도 렌더러가 서 있으면 있다. */
+  readonly immersive: TwinImmersiveApi | null;
 }
 
 /** 페이지가 몰입 리그를 건드리는 통로. 진입은 여기 없고 `immersive` prop 이다. */
@@ -298,7 +310,6 @@ export default function TwinCanvas({
   onTransformStart,
   onTransformChange,
   onTransformEnd,
-  onCaptureReady,
   statusEmissive,
   animation,
   screenMedia,
@@ -309,12 +320,10 @@ export default function TwinCanvas({
   onDrawPick,
   drawPreview = null,
   underlay = null,
-  onViewReady,
   xr = false,
   immersive = null,
   xrSession = null,
   vrSettings = TWIN_VR_DEFAULTS,
-  onImmersiveReady,
   onImmersiveExit,
   onImmersiveLockChange,
   onVrSettingsChange,
@@ -325,6 +334,7 @@ export default function TwinCanvas({
   immersiveCanFollow = false,
   backgroundColor = '#0b1220',
   className,
+  ref,
 }: TwinCanvasProps) {
   const threeRef = useRef<typeof TThree | null>(null);
   const sceneRef = useRef<TThree.Scene | null>(null);
@@ -868,15 +878,11 @@ export default function TwinCanvas({
     aid.userData.ghost = ghost;
   }, [drawPreview, ready]);
 
-  // 뷰 API. 프리셋·맞춤은 카메라 뷰를 나온다 — 시점을 옮기면서 "카메라를 통해 보는
+  // 뷰 API(핸들의 `view`). 프리셋·맞춤은 카메라 뷰를 나온다 — 시점을 옮기면서 "카메라를 통해 보는
   // 중" 이라고 표시하면 배지가 거짓말이 된다.
-  useEffect(() => {
-    if (!onViewReady) {
-      return;
-    }
+  const viewApi = useMemo<TwinViewApi | null>(() => {
     if (!ready) {
-      onViewReady(null);
-      return;
+      return null;
     }
     const leaveCamera = () => {
       if (activeCameraRef.current !== null) {
@@ -923,9 +929,8 @@ export default function TwinCanvas({
         };
       },
     };
-    onViewReady(api);
-    return () => onViewReady(null);
-  }, [ready, onViewReady, sceneBounds, startTween, readPose]);
+    return api;
+  }, [ready, sceneBounds, startTween, readPose]);
 
   // 몰입 진입·해제. 시작 자리는 진입 순간의 노드·travel 로 정한다 — 그 뒤 노드가
   // 움직여도(따라가기가 아니면) 사람은 제자리에 있어야 한다.
@@ -983,51 +988,47 @@ export default function TwinCanvas({
     }
   }, [xrSession, ready]);
 
-  useEffect(() => {
-    if (!onImmersiveReady) {
-      return;
-    }
-    if (!ready) {
-      onImmersiveReady(null);
-      return;
-    }
-    const api: TwinImmersiveApi = {
-      requestPointerLock: () => rigRef.current?.requestPointerLock(),
-      leave: () => rigRef.current?.leave(),
-    };
-    onImmersiveReady(api);
-    return () => onImmersiveReady(null);
-  }, [ready, onImmersiveReady]);
+  // 몰입 API(핸들의 `immersive`).
+  const immersiveApi = useMemo<TwinImmersiveApi | null>(
+    () =>
+      ready
+        ? {
+            requestPointerLock: () => rigRef.current?.requestPointerLock(),
+            leave: () => rigRef.current?.leave(),
+          }
+        : null,
+    [ready]
+  );
 
-  // 썸네일 캡처. 렌더 루프가 실행 중인 캔버스라 곧바로 읽으면 지워진 버퍼가 나올 수
+  // 썸네일 캡처(핸들의 `capture`). 렌더 루프가 실행 중인 캔버스라 곧바로 읽으면 지워진 버퍼가 나올 수
   // 있어, 읽기 직전에 한 프레임을 강제로 그린다.
-  useEffect(() => {
-    if (!onCaptureReady) {
-      return;
-    }
+  const capture = useCallback((): string | null => {
     if (!ready) {
-      onCaptureReady(null);
-      return;
+      return null;
     }
-    onCaptureReady(() => {
-      const renderer = rendererRef.current;
-      const scene = sceneRef.current;
-      const camera = cameraRef.current;
-      if (!renderer || !scene || !camera) {
-        return null;
-      }
-      const gizmo = transformRef.current;
-      const attached = gizmo?.object ?? null;
-      gizmo?.detach();
-      renderer.render(scene, camera);
-      const dataUrl = renderer.domElement.toDataURL('image/webp', 0.8);
-      if (attached) {
-        gizmo?.attach(attached);
-      }
-      return dataUrl;
-    });
-    return () => onCaptureReady(null);
-  }, [ready, onCaptureReady]);
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+    if (!renderer || !scene || !camera) {
+      return null;
+    }
+    const gizmo = transformRef.current;
+    const attached = gizmo?.object ?? null;
+    gizmo?.detach();
+    renderer.render(scene, camera);
+    const dataUrl = renderer.domElement.toDataURL('image/webp', 0.8);
+    if (attached) {
+      gizmo?.attach(attached);
+    }
+    return dataUrl;
+  }, [ready]);
+
+  // 렌더러가 서거나 시점 계산이 바뀌면 새 핸들을 단다. 캔버스가 사라지면 React 가 `ref` 를 `null` 로 비운다.
+  useImperativeHandle(ref, () => ({view: viewApi, capture, immersive: immersiveApi}), [
+    viewApi,
+    capture,
+    immersiveApi,
+  ]);
 
   // 노드 ↔ 씬 오브젝트 동기화.
   useEffect(() => {

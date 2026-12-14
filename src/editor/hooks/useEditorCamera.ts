@@ -1,4 +1,4 @@
-import {useCallback, useRef, useState} from 'react';
+import {useCallback, useState, type RefObject} from 'react';
 
 import {useTwinViewHotkeys} from '@/canvas/useTwinViewHotkeys';
 import {useTwinEditorState, type TwinEditor} from '@/editor/hooks/useTwinEditor';
@@ -10,7 +10,7 @@ import {
 } from '@/lib/twin/view-camera';
 import type {PresetAxis} from '@/lib/twin/view-presets';
 
-/** 캔버스가 `onViewReady` 로 주는 시점 통로(`TwinViewApi` 와 같은 꼴). */
+/** 캔버스 핸들의 시점 통로(`TwinViewApi` 와 같은 꼴). */
 export interface EditorViewApi {
   preset: (view: PresetAxis, opposite?: boolean) => void;
   fit: (ids?: readonly string[]) => void;
@@ -21,7 +21,14 @@ export interface EditorViewApi {
   };
 }
 
+/** 캔버스 핸들(`TwinCanvasHandle`) 중 편집기의 보기가 쓰는 것. */
+export interface EditorCameraCanvasHandle {
+  readonly view: EditorViewApi | null;
+}
+
 export interface EditorCameraOptions {
+  /** 캔버스의 `ref`. 부를 때마다 `current` 를 읽는다 — 캔버스가 서기 전 · 사라진 뒤에는 아무 일도 하지 않는다. */
+  canvasRef: RefObject<EditorCameraCanvasHandle | null>;
   /** 쓸 수 있는 씬. 아니면 "시점을 카메라에 맞추기" 를 할 수 없다. */
   canAuthor: boolean;
   /** 보기 단축키(키패드 · Esc)를 `window` 에 건다. 기본은 켠다. */
@@ -32,8 +39,6 @@ export interface EditorCamera {
   /** 시점으로 쓰는 카메라 노드. 그 노드가 씬에 없으면(지웠거나 되돌렸다) `null` 이다. */
   activeCameraId: string | null;
   setActiveCameraId: (id: string | null) => void;
-  /** 캔버스의 `onViewReady`. */
-  onViewReady: (api: EditorViewApi | null) => void;
   /** 축 프리셋. */
   preset: (view: PresetAxis, opposite: boolean) => void;
   /** `selection` 이면 고른 노드에, 아니면 전체에 맞춘다. */
@@ -53,7 +58,7 @@ export interface EditorCamera {
  */
 export function useEditorCamera(
   editor: TwinEditor,
-  {canAuthor, hotkeys = true}: EditorCameraOptions
+  {canvasRef, canAuthor, hotkeys = true}: EditorCameraOptions
 ): EditorCamera {
   const {nodes, selectedIds} = useTwinEditorState(editor, state => ({
     nodes: state.nodes,
@@ -66,23 +71,22 @@ export function useEditorCamera(
       ? requestedCameraId
       : null;
 
-  const viewApiRef = useRef<EditorViewApi | null>(null);
-  const onViewReady = useCallback((api: EditorViewApi | null) => {
-    viewApiRef.current = api;
-  }, []);
-  const preset = useCallback((view: PresetAxis, opposite: boolean) => {
-    viewApiRef.current?.preset(view, opposite);
-  }, []);
+  const preset = useCallback(
+    (view: PresetAxis, opposite: boolean) => {
+      canvasRef.current?.view?.preset(view, opposite);
+    },
+    [canvasRef]
+  );
   const fit = useCallback(
     (selection: boolean) => {
       const ids = selection ? editor.store.getState().selectedIds : undefined;
-      viewApiRef.current?.fit(ids);
+      canvasRef.current?.view?.fit(ids);
     },
-    [editor]
+    [canvasRef, editor]
   );
 
   const alignCameraToView = useCallback(() => {
-    const api = viewApiRef.current;
+    const api = canvasRef.current?.view;
     const state = editor.store.getState();
     const anchorId = state.selectedIds[state.selectedIds.length - 1];
     const node = state.nodes.find(item => item.id === anchorId);
@@ -96,7 +100,7 @@ export function useEditorCamera(
       nodeTransformFromCamera(view.position, view.quaternion, node)
     );
     editor.actions.setNodeParams(node.id, {fov: Math.round(view.fov)});
-  }, [editor]);
+  }, [canvasRef, editor]);
   const anchor = nodes.find(item => item.id === selectedIds[selectedIds.length - 1]);
   const canAlignCamera =
     canAuthor && Boolean(anchor && isSceneCameraNode(anchor) && !anchor.locked);
@@ -112,7 +116,6 @@ export function useEditorCamera(
   return {
     activeCameraId,
     setActiveCameraId,
-    onViewReady,
     preset,
     fit,
     alignCameraToView,

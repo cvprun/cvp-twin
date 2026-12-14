@@ -1,4 +1,4 @@
-import {useCallback, useLayoutEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState, type RefObject} from 'react';
 
 import {useTranslation} from 'react-i18next';
 
@@ -30,7 +30,17 @@ export interface TwinSceneSaved {
   bindings: readonly TwinBindingInput[];
 }
 
+/** 캔버스 핸들(`TwinCanvasHandle`) 중 저장이 쓰는 것. */
+export interface SceneEditingCanvasHandle {
+  /** 지금 화면을 찍은 썸네일(data URL). 찍을 수 없으면 `null`. */
+  capture(): string | null;
+}
+
 export interface TwinSceneEditingOptions {
+  /**
+   * 캔버스의 `ref`. 저장할 때 `current` 로 썸네일을 찍는다. 없거나 캔버스가 서기 전이면 썸네일 없이 저장한다.
+   */
+  canvasRef?: RefObject<SceneEditingCanvasHandle | null>;
   /** 저장이 끝날 때마다(문서 · 썸네일 · 바인딩 모두) 부른다. 충돌 · 실패면 부르지 않는다. */
   onSaved?: (result: TwinSceneSaved) => void;
 }
@@ -61,8 +71,6 @@ export interface TwinSceneEditing {
   conflict: {version: number} | null;
   /** 충돌 뒤 "다시 불러오기" — 내 변경을 버리고 서버의 지금 씬으로 바꾼다. */
   reloadAfterConflict: () => Promise<void>;
-  /** 캔버스의 `onCaptureReady`. 저장할 때 이 함수로 썸네일을 찍는다. */
-  onCaptureReady: (capture: (() => string | null) | null) => void;
 }
 
 /** 받은 씬으로 편집 상태(노드 · 바인딩)를 모두 덮는다. */
@@ -82,7 +90,7 @@ function loadInto(editor: TwinEditor, detail: TwinSceneDetail) {
 export function useTwinSceneEditing(
   editor: TwinEditor,
   sceneId: string,
-  {onSaved}: TwinSceneEditingOptions = {}
+  {canvasRef, onSaved}: TwinSceneEditingOptions = {}
 ): TwinSceneEditing {
   const {t} = useTranslation(twinNs);
   const {errorText, saveConflict, saveThumbnail} = useHostFunctions();
@@ -92,7 +100,6 @@ export function useTwinSceneEditing(
   const saveDocument = useSaveDocument();
   const replaceBindings = useReplaceBindings();
 
-  const captureRef = useRef<(() => string | null) | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{version: number} | null>(null);
   const onSavedRef = useRef(onSaved);
@@ -153,7 +160,7 @@ export function useTwinSceneEditing(
       // 썸네일 실패가 저장을 막지 않는다. 배치는 사용자가 방금 한 일이고, 미리보기 이미지는 다음 저장에 다시
       // 찍히면 충분하다. 문서 뒤에 올린다 — 문서가 거절되면 그림만 바뀐 씬이 남지 않게.
       // 썸네일 묶음이 없는 host 는 찍지 않는다.
-      const dataUrl = saveThumbnail ? captureRef.current?.() : null;
+      const dataUrl = saveThumbnail ? canvasRef?.current?.capture() : null;
       if (saveThumbnail && dataUrl) {
         await saveThumbnail(sceneId, dataUrl).catch(() => null);
       }
@@ -185,10 +192,6 @@ export function useTwinSceneEditing(
     }
   };
 
-  const onCaptureReady = useCallback((capture: (() => string | null) | null) => {
-    captureRef.current = capture;
-  }, []);
-
   return {
     phase,
     scene,
@@ -200,6 +203,5 @@ export function useTwinSceneEditing(
     showError: setSaveError,
     conflict,
     reloadAfterConflict,
-    onCaptureReady,
   };
 }

@@ -4,6 +4,7 @@ export * from '@/core';
 // 낮은 수준의 3D 캔버스(문서의 노드를 그린다).
 export {
   default as TwinCanvas,
+  type TwinCanvasHandle,
   type TwinCanvasProps,
   type TwinImmersiveApi,
   type TwinViewApi,

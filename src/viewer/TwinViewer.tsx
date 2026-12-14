@@ -1,6 +1,6 @@
-import {useState, type ReactNode} from 'react';
+import {useRef, useState, type ReactNode} from 'react';
 
-import TwinCanvas from '@/canvas/TwinCanvas';
+import TwinCanvas, {type TwinCanvasHandle} from '@/canvas/TwinCanvas';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
 import {useTwinModelUrls} from '@/canvas/useTwinModelUrls';
 import {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
@@ -86,13 +86,16 @@ export default function TwinViewer({
   // 화면 노드에 거는 이미지. 값이 아니라 텍스처라 제공자 계약 밖에서 따로 푼다.
   const screenMedia = useTwinScreenMedia(bindings);
   const modelUrls = useTwinModelUrls();
-  const camera = useTwinViewerCamera(nodes);
+  // 캔버스의 핸들. 보기가 시점을 옮기고 현장 몰입이 리그를 부른다.
+  const canvasRef = useRef<TwinCanvasHandle | null>(null);
+  const camera = useTwinViewerCamera(nodes, canvasRef);
   // 헤드셋 설정을 받지 않으면 기기에 기억한다(D9).
   const vr = useViewerVrSettings({vrSettings, onVrSettingsChange});
   // 현장에 들어가면 카메라 뷰를 놓는다. 보기 단축키는 몰입 중에 끈다.
   const site = useTwinSite({
     nodes,
     bindings,
+    canvasRef,
     onEnter: () => camera.setActiveCameraId(null),
     ...vr,
   });
@@ -153,6 +156,7 @@ export default function TwinViewer({
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <TwinCanvas
+            ref={canvasRef}
             className="h-full w-full"
             nodes={nodes}
             {...modelUrls}
@@ -163,7 +167,6 @@ export default function TwinViewer({
             onSelect={setFocusedNodeId}
             activeCameraId={camera.activeCameraId}
             onActiveCameraChange={camera.setActiveCameraId}
-            onViewReady={camera.onViewReady}
             xr
             {...site.canvas}
             readings={readings}

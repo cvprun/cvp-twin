@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState, type RefObject} from 'react';
 
 import {useTranslation} from 'react-i18next';
 
@@ -18,15 +18,22 @@ import type {TwinBinding} from '@/types/twin';
 /** 열린 WebXR 세션(`TwinXrSession` 과 같은 꼴). */
 export type TwinSiteXrSession = EventTarget & {end(): Promise<void>};
 
-/** 캔버스가 `onImmersiveReady` 로 주는 몰입 통로(`TwinImmersiveApi` 와 같은 꼴). */
+/** 캔버스 핸들의 몰입 통로(`TwinImmersiveApi` 와 같은 꼴). */
 export interface TwinSiteImmersiveApi {
   requestPointerLock: () => void;
   leave: () => void;
 }
 
+/** 캔버스 핸들(`TwinCanvasHandle`) 중 현장 몰입이 쓰는 것. */
+export interface TwinSiteCanvasHandle {
+  readonly immersive: TwinSiteImmersiveApi | null;
+}
+
 export interface TwinSiteOptions {
   nodes: readonly TwinNode[];
   bindings: readonly TwinBinding[];
+  /** 캔버스의 `ref`. 나가기 · 포인터 다시 잡기를 부를 때마다 `current` 의 리그에 맡긴다. */
+  canvasRef: RefObject<TwinSiteCanvasHandle | null>;
   /** 들어갈 때(세션을 청하기 전에) 부른다. 뷰어는 카메라 뷰를 놓는다. */
   onEnter?: () => void;
   /** 헤드셋의 이동 방식 설정(controlled). */
@@ -68,7 +75,6 @@ export interface TwinSiteCanvasState {
   onImmersiveFollowChange: (follow: boolean) => void;
   immersiveLabels: TwinPanelLabels;
   immersiveCanFollow: boolean;
-  onImmersiveReady: (api: TwinSiteImmersiveApi | null) => void;
   onImmersiveExit: () => void;
   onImmersiveLockChange: (locked: boolean) => void;
 }
@@ -96,6 +102,7 @@ export interface TwinSite {
 export function useTwinSite({
   nodes,
   bindings,
+  canvasRef,
   onEnter,
   vrSettings: givenVrSettings,
   defaultVrSettings = TWIN_VR_DEFAULTS,
@@ -180,10 +187,6 @@ export function useTwinSite({
       : spawnRequest !== null && avatars.some(node => node.id === spawnRequest)
         ? spawnRequest
         : null;
-  const immersiveApiRef = useRef<TwinSiteImmersiveApi | null>(null);
-  const handleImmersiveReady = useCallback((api: TwinSiteImmersiveApi | null) => {
-    immersiveApiRef.current = api;
-  }, []);
   const handleImmersiveExit = useCallback(() => {
     setImmersive(null);
     setXrSession(null);
@@ -216,12 +219,13 @@ export function useTwinSite({
     [onEnter, spawnChoice, follow]
   );
   const leave = useCallback(() => {
-    if (immersiveApiRef.current) {
-      immersiveApiRef.current.leave();
+    const rig = canvasRef.current?.immersive;
+    if (rig) {
+      rig.leave();
     } else {
       handleImmersiveExit();
     }
-  }, [handleImmersiveExit]);
+  }, [canvasRef, handleImmersiveExit]);
 
   return {
     immersive,
@@ -241,7 +245,7 @@ export function useTwinSite({
       immersive?.mode === 'desktop' && !pointerLocked
         ? {
             phase: lockedOnce ? 'paused' : 'start',
-            onResume: () => immersiveApiRef.current?.requestPointerLock(),
+            onResume: () => canvasRef.current?.immersive?.requestPointerLock(),
             onLeave: leave,
           }
         : null,
@@ -253,7 +257,6 @@ export function useTwinSite({
       onImmersiveFollowChange: handleFollowChange,
       immersiveLabels,
       immersiveCanFollow,
-      onImmersiveReady: handleImmersiveReady,
       onImmersiveExit: handleImmersiveExit,
       onImmersiveLockChange: handleLockChange,
     },

@@ -1,6 +1,6 @@
 import {useCallback, useRef, type ReactNode} from 'react';
 
-import TwinCanvas from '@/canvas/TwinCanvas';
+import TwinCanvas, {type TwinCanvasHandle} from '@/canvas/TwinCanvas';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
 import {useTwinModelUrls} from '@/canvas/useTwinModelUrls';
 import {useTwinScreenMedia} from '@/canvas/useTwinScreenMedia';
@@ -135,7 +135,9 @@ export default function TwinSceneEditor({
     })
   );
 
-  const editing = useTwinSceneEditing(editor, sceneId, {onSaved});
+  // 캔버스의 핸들. 저장이 썸네일을 찍고 보기가 시점을 옮긴다.
+  const canvasRef = useRef<TwinCanvasHandle | null>(null);
+  const editing = useTwinSceneEditing(editor, sceneId, {canvasRef, onSaved});
   const {scene, canAuthor} = editing;
   const dirty = useTwinEditorDirty(editor);
   const guard = useTwinLeaveGuard({dirty, onDirtyChange});
@@ -146,7 +148,7 @@ export default function TwinSceneEditor({
   const underlay = useFloorplanUnderlay();
   // 평면도 이미지 단추가 숨은 파일 입력을 대신 누른다.
   const underlayInput = useRef<HTMLInputElement | null>(null);
-  const camera = useEditorCamera(editor, {canAuthor, hotkeys});
+  const camera = useEditorCamera(editor, {canvasRef, canAuthor, hotkeys});
   const tree = useSceneTree(editor);
   const imports = useEditorImports({
     importFile,
@@ -257,6 +259,7 @@ export default function TwinSceneEditor({
 
         <div className="relative min-w-0 flex-1">
           <TwinCanvas
+            ref={canvasRef}
             className={cn('h-full w-full', wall.drawing && 'cursor-crosshair')}
             nodes={nodes}
             {...modelUrls}
@@ -272,12 +275,10 @@ export default function TwinSceneEditor({
             onTransformStart={actions.beginTransform}
             onTransformChange={actions.setNodeTransform}
             onTransformEnd={actions.commitTransform}
-            onCaptureReady={editing.onCaptureReady}
             screenMedia={screenMedia}
             activeCameraId={camera.activeCameraId}
             onActiveCameraChange={camera.setActiveCameraId}
             showCameraHelpers
-            onViewReady={camera.onViewReady}
           />
           <TwinViewMenu
             className="absolute right-3 top-3"
