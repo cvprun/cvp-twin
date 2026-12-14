@@ -75,7 +75,7 @@
   `model_in_use` 다. 오류 문구는 데모의 `hostError.*` 다
 - 모델 · 화면 그림의 주소는 object URL 이다. 지우거나 새 씬 · 씬 파일을 열면 해제한다
 - 내보낼 것이 바뀌면(문서 · 바인딩 · 값 · 시나리오) `dirtySinceExport` 가 서고, 내보내면 내린다
-- 새 씬 · 씬 파일을 열면 `revision` 이 올라 작업 화면을 새로 만든다(편집기 스토어 · 뷰어 상태를 비운다)
+- 새 씬 · 씬 파일을 열면 `revision` 이 올라 작업 화면을 새로 만든다(편집 세션 · 뷰어 상태를 비운다)
 
 ## 덩어리
 
@@ -107,6 +107,18 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 
 `src/core.ts`(`@cvprun/twin/core`)에서 닿는 모듈은 `react` · `react-dom` · `three` · DOM 전역을 쓰지 않는다.
 `src/boundary.test.ts` 가 진입점에서 `@/…` 로 닿는 파일을 모두 읽어 본다.
+
+`src/` 안에도 층의 경계가 있다([공개 API](api.md) 의 "층"). 같은 두 장치가 본다.
+
+| 자리                                                                                                       | 가져오지 않는 것                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| L1 화면 조각(`src/editor/components/` · `src/viewer/components/` · `src/scene/*.tsx` · `src/canvas/*.tsx`) | `@/host/…` · 세션 스토어(`@/*/state/…`) · 데이터 훅(`@/*/hooks/…`). 소스에 `localStorage` · `sessionStorage` 도 없다 |
+| 세션 스토어(`src/editor/state/`)                                                                           | `react` · `react-dom` · `@/host/…`                                                                                   |
+| 순수 로직(`src/lib/`)                                                                                      | `@/editor` · `@/viewer` · `@/host` · `@/canvas` · `@/scene` 와 그 아래                                               |
+| 진입점 파일(`src/index.ts` · `core.ts` · `editor.ts` · `viewer.ts`) 밖의 모듈(시험 · 스토리 제외)          | 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index`)                                                          |
+
+아직 규칙을 어기는 파일을 이름으로 두는 예외 목록(`scripts/boundary-exceptions.mjs` 의 `BOUNDARY_EXCEPTIONS`)은 비어
+있다. 시험 · 스토리는 층 규칙 밖이다(host 로 그려 보거나 진입점으로 조립해 본다).
 
 ## 부수 효과
 

@@ -1,7 +1,8 @@
 # host 포트
 
 뷰어(`TwinViewer`)와 씬 편집기(`TwinSceneEditor`)는 데이터를 직접 읽거나 쓰지 않는다. 화면을 그리는 쪽(host)이
-`TwinHost`(`src/host/host.ts`)를 구현해 `TwinHostProvider` 로 준다. 데모 앱의 구현은 `demo/host/` 에 있다.
+`TwinHost`(`src/host/host.ts`)를 구현해 `TwinHostProvider` 로 준다. 포트를 부르는 것은 데이터 훅(L2)뿐이고 화면
+조각(L1)은 포트를 모른다([공개 API](api.md) 의 "층"). 데모 앱의 구현은 `demo/host/` 에 있다.
 
 ```tsx
 import {TwinHostProvider, TwinViewer, twinI18n} from '@cvprun/twin';
@@ -62,8 +63,9 @@ export interface HostMutation<V, R = unknown> {
 
 ## 선택 묶음
 
-묶음을 주면 그 기능이 켜지고 빼면 꺼진다. 화면은 `useHostFeatures()` 로 묶음의 있고 없음을 읽어 그 UI 를 그리지
-않는다. 없는 묶음의 훅은 빈 목록 · 거절하는 변경을 돌려준다.
+묶음을 주면 그 기능이 켜지고 빼면 꺼진다. L2 훅이 묶음의 있고 없음을 읽어, 없으면 조각에 그 데이터 · 콜백을
+넘기지 않는다(조각은 그 UI 를 그리지 않는다). 직접 짠 화면은 `useHostFeatures()` 로 읽는다. 없는 묶음의 포트 훅은 빈
+목록 · 거절하는 변경을 돌려준다.
 
 | 묶음            | 항목                                                                                                                                            | 없을 때                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -83,6 +85,34 @@ export interface HostMutation<V, R = unknown> {
   한다(재시도). `getSegment(recordingId, index)` 는 조각이 없으면(아직 올라오지 않았으면) `null` 이다. 뷰어는 `null`
   을 만나면 거기까지로 되감기를 연다. 조각의 직렬화(JSONL 등)는 host 가 정한다. `@cvprun/twin/core` 의
   `encodeSegment` · `decodeSegment` 를 써도 된다. `finalize(recordingId)` 는 기록을 닫는다(끝난 시각)
+
+## 포트 항목을 부르는 L2 훅
+
+직접 짠 화면이 어떤 훅을 쓰면 어떤 항목이 불리는지의 대응이다. 훅 이름은 공개 진입점의 것이다(`useTwinLiveData` 등
+제공자는 묶음 훅이 안에서 부른다). 여기 없는 L2 훅(`usePlacement` · `useSceneTree` · `useWallDrawingTool` ·
+`useFloorplanUnderlay` · `useFloorplanImport` · `useTwinReadings` · `useTwinTimeline` · `useTwinEditorHotkeys` 등)은 포트를
+부르지 않는다.
+
+| 포트 항목                                                                                     | 부르는 훅                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene`                                                                                    | `useScenePhase`(`useTwinSceneEditing` · `useTwinViewerScene` 이 쓴다). `refetch` 는 충돌 뒤 다시 불러오기 · 다시 시도                                                                                                            |
+| `useWritable`                                                                                 | `useTwinSceneEditing` · `useTwinViewerScene`                                                                                                                                                                                     |
+| `useValues`                                                                                   | `useTwinLiveData`(`useTwinValueControls` 가 쓴다)                                                                                                                                                                                |
+| `useWriteValues`                                                                              | `useTwinValueControls`                                                                                                                                                                                                           |
+| `useAssets` · `assetThumbnailUrl`                                                             | `useTwinAssetCatalog`                                                                                                                                                                                                            |
+| `assetModelUrl` · `modelContentUrl`                                                           | `useTwinModelUrls`(`modelContentUrl` 은 `models.useModels` 의 목록과 함께 읽는다)                                                                                                                                                |
+| `useFormatDateTime`                                                                           | `useTwinViewerScene` · `useFormatDateTime`                                                                                                                                                                                       |
+| `errorText`                                                                                   | 실패 문구를 내는 훅 모두(`useTwinSceneEditing` · `useModelImport` · `useTwinModelLibrary` · `useScreenImageLibrary` · `useTwinValueControls` · `useTwinRecordingSet` · `useEntryDeletion` · `useTwinRecorder` · `useTwinReplay`) |
+| `useSaveDocument` · `useReplaceBindings` · `saveConflict`                                     | `useTwinSceneEditing`                                                                                                                                                                                                            |
+| `thumbnail.save`                                                                              | `useTwinSceneEditing`(캔버스 핸들의 `capture()`)                                                                                                                                                                                 |
+| `models.useModels` · `useUpdateModel` · `useDeleteModel` · `modelInUse`                       | `useTwinModelLibrary` · `useTwinModelUrls`(`useModels` 만)                                                                                                                                                                       |
+| `models.useImportModel`                                                                       | `useModelImport`(`useEditorImports` 가 쓴다)                                                                                                                                                                                     |
+| `screenImages.useScreenImages` · `useUploadScreenImage` · `useDeleteScreenImage` · `imageUrl` | `useScreenImageLibrary`(`useBindingScreenImages` 가 쓴다) · `useTwinScreenMedia`(`imageUrl` 만)                                                                                                                                  |
+| `scenarios.*`                                                                                 | `useTwinScenarioSet`                                                                                                                                                                                                             |
+| `recordings.useRecordings` · `useCreateRecording` · `useDeleteRecording`                      | `useTwinRecordingSet`                                                                                                                                                                                                            |
+| `recordings.putSegment` · `finalize`                                                          | `useTwinRecorder`(`useTwinRecordingSet` 이 쓴다)                                                                                                                                                                                 |
+| `recordings.getSegment`                                                                       | `useTwinReplay`(`useTwinRecordingSet` 이 쓴다)                                                                                                                                                                                   |
+| 선택 묶음의 있고 없음                                                                         | `useHostFeatures` · `useTwinModelLibrary` · `useScreenImageLibrary` · `useTwinScenarioSet` · `useTwinRecordingSet`                                                                                                               |
 
 ## 카탈로그 썸네일
 

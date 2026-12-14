@@ -23,17 +23,25 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
 | 데모 앱    | `npm run build`     | `dist/`     | Cloudflare Pages(`React (Vite)` 프리셋)                                      |
 | 라이브러리 | `npm run build:lib` | `dist-lib/` | npm(버전 태그 `0.1.0` → `.github/workflows/publish.yml`, Trusted Publishing) |
 
-진입점은 둘이다: `@cvprun/twin`(캔버스 · 뷰어 · 편집기 · host 포트)과 `@cvprun/twin/core`(문서 · 값 · 시뮬레이션 ·
-빌더, React · three 없음).
+진입점은 넷이다(`package.json` 의 `exports` → `src/<이름>.ts`): `@cvprun/twin/core`(문서 · 값 · 시뮬레이션 · 빌더,
+React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · 훅 · 조각) · `@cvprun/twin/viewer`(뷰어 화면 · 훅 ·
+조각) · `@cvprun/twin`(셋 전부와 캔버스 · 공용 틀 · host 포트 · 파일 검사 · 문구). 무엇을 내는지는
+[공개 API](docs/guides/api.md) 에 있다.
 
 ## 경계
 
 - `src/`(라이브러리)는 `@/…`(자기 `src/`)와 npm 패키지만 가져온다. 상대 경로 · `~/…` · 자기 패키지 이름은 안 된다
 - `src/core.ts` 에서 닿는 모듈은 `react` · `react-dom` · `three` · DOM 전역을 쓰지 않는다
+- `src/` 는 층으로 나뉜다. L1 화면 조각(`*/components/` · `scene/*.tsx` · `canvas/*.tsx`)은 host · 세션 스토어 · 데이터
+  훅 · `localStorage` 를 쓰지 않고 props 로 받는다. L2 데이터 훅(`*/hooks/` · `scene/use*.ts` · `canvas/use*.ts`)만
+  host 포트를 부른다. 세션 스토어(`editor/state/`)는 React · host 를 쓰지 않는다. `lib/` 는 화면 · host 쪽 폴더를
+  가져오지 않는다. L3(`TwinSceneEditor` · `TwinViewer`)는 L2 · L1 을 조립한다
+- 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index`)은 진입점 파일끼리만 가져온다(시험 · 스토리는 예외).
+  층 규칙의 예외 목록(`scripts/boundary-exceptions.mjs`)은 비워 둔다
 - `demo/`(데모 앱)는 `~/…`(자기 `demo/`) · 자기 패키지 이름(공개 진입점) · npm 패키지만 가져온다
-- ESLint 와 `src/boundary.test.ts` 가 지킨다. 자세한 것은 [데모 앱 안내서](docs/guides/demo-app.md)
+- ESLint 와 `src/boundary.test.ts` 가 지킨다. 자세한 것은 [데모 앱 안내서](docs/guides/demo-app.md) 의 "경계"
 - host 포트를 바꾸면 [host 포트 안내서](docs/guides/host-port.md) · `src/host/fake-host.ts` · `demo/host/` 를 함께 고친다
-- 공개 API(prop · 진입점의 내보내기)를 바꾸면 [공개 API](docs/guides/api.md) 를, 씬 문서 · 내보내기 파일의 꼴을 바꾸면 [문서 형식](docs/guides/document-format.md) 을 함께 고친다
+- 공개 API(prop · 진입점의 내보내기 · 훅의 반환)를 바꾸면 [공개 API](docs/guides/api.md) 를, 씬 문서 · 내보내기 파일의 꼴을 바꾸면 [문서 형식](docs/guides/document-format.md) 을 함께 고친다
 - 데모 앱의 데이터는 메모리에만 있다. 서버 호출을 더하지 않는다
 
 ## 견본

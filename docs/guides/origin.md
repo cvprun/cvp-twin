@@ -114,7 +114,8 @@
   없으면 화면 이미지 종류를 그리지 않는다. 편집기는 묶음이 없는 host 에서 두 값을 넘기지 않는다
 - **목록 질의**: 에셋 · 화면 그림 목록은 `TwinListQuery`(`isError` · `refetch` 를 더 실을 수 있다)다. 앱의 질의
   키로 실패 상태를 미리 넣던 스토리는 가짜 host 의 덮어쓰기로 바꿨다
-- **`useLeaveGuard`**: 라우터에 매여 옮기지 않았다. 떠나기 확인은 위의 `onExit` · `onDirtyChange` 가 한다
+- **`useLeaveGuard`**: 라우터에 매여 옮기지 않았다. 떠나기 확인은 라우터 없는 `useTwinLeaveGuard` 가 하고, 편집기는 위의
+  `onExit` · `onDirtyChange` 로 잇는다
 - **앱에 매인 문구**: "프로젝트 모델" 은 "올린 모델" 로, 모델 라이브러리의 "프로젝트 스토리지의 Twin/models" 안내는
   "씬에 놓인 모델을 지우면 그 씬에서도 사라진다" 로 바꿨다
 - **피어 의존**: 라이브러리가 토스트를 띄우지 않아 `sonner` 를 피어 의존에서 뺐다
@@ -143,17 +144,42 @@
   패널 여백이 편집기와 같은 `p-6` 이 됐다(앱의 뷰어는 `px-4 py-6`)
 - **헤드셋 설정 prop**(새로 더함): 앱은 VR 이동 방식 설정을 늘 기기(`localStorage` 의 `cvp.twin.vr`)에 남겼다.
   `TwinViewer` 는 `vrSettings` · `onVrSettingsChange` 로 바깥이 들 수 있고, 주지 않으면 같은 키 · 같은 꼴로 남긴다
+- **화면을 층으로 갈랐다**(새로 함): 앱의 두 페이지(편집기 1,180 줄 · 뷰어 914 줄)는 데이터 읽기 · 편집 상태 · 그리기가
+  한 파일에 섞여 있었다. 화면 조각(L1, props 를 받아 그린다) · 데이터 훅(L2, host 포트와 편집 세션을 잇는다) · 다 짠
+  화면(L3)으로 갈랐고, 진입점을 `core` · `editor` · `viewer` · 루트 넷으로 냈다([공개 API](api.md)). 층 규칙은
+  ESLint 와 `src/boundary.test.ts` 가 본다. 두 화면의 props · 문구 · 클래스 · 동작은 그대로다(가르기 전에 동결한 화면
+  시험과 E2E 가 본다). 화면 조각은 앱의 JSX 를 그대로 떼어 냈고 처리기를 누름 이벤트 없이 부른다
+- **편집 스토어 → 편집 세션**: 앱의 모듈 하나의 스토어(`useTwinEditorStore`, zustand + zundo)는 세션 팩토리
+  (`createTwinEditor` · `useTwinEditor`)가 됐다. 노드 · 선택 · 되돌리기 기록 · 드래그 기준이 세션마다 따로라 한
+  페이지에 편집기를 여럿 그린다. 화면 상태였던 데이터 연결도 세션에 두되 되돌리기 기록 밖이다(앱과 같다). 앱은 편집기를
+  떠날 때 스토어를 비웠고, 세션은 컴포넌트와 함께 사라진다. `TwinSceneEditor` 는 `editor` · `hotkeys` prop 을 받는다
+- **저장할 때 남길 바인딩**: 지운 노드의 바인딩을 떨구는 판정은 저장을 시작할 때의 노드(보낸 문서의 노드)로 한다.
+  앱은 썸네일을 올린 뒤의 스토어 노드를 읽어, 저장하는 사이에 지운 노드의 바인딩이 서버 문서에는 있는 노드인데도
+  떨어질 수 있었다
+- **controlled 상태와 저장소**: 사이드바 폭(`sidebarWidth` · `defaultSidebarWidth` · `onSidebarWidthChange` ·
+  `onSidebarWidthCommit`)과 헤드셋 설정은 바깥이 들 수 있다. `localStorage` 는 둘을 주지 않을 때의 기본 동작에서만
+  쓰고 키(`cvp.twin.sidebarWidth` · `cvp.twin.vr`)와 값 꼴은 앱과 같다. 에셋 브라우저의 탭 · 분류 · 검색과 속성 칸의
+  서브탭도 controllable 이다
+- **표시 계산 · 편집 판정을 `core` 로**: 뷰어 페이지의 읽기 · 상태 발광 · 움직임 · 값 패널의 줄과 편집기 페이지의
+  바인딩 요약 · 저장 전 검사 · 놓기 출처를 순수 함수(`lib/twin/readings.ts` · `editor-bindings.ts` · `placement.ts`)로
+  옮겼다. 계산은 그대로다
+- **캔버스 핸들**: `TwinCanvas` 의 `onViewReady` · `onCaptureReady` · `onImmersiveReady` 를 React 19 의 `ref` 로 받는
+  핸들 하나(`TwinCanvasHandle`: `view` · `capture()` · `immersive`)로 바꿨다. 엔진(effect · three 객체)은 그대로다
+- **모델 올리기 중단**: 앱의 대화상자는 포트의 `signal` 을 넘기지 않았다. `useModelImport` 는 올릴 때마다 `signal` 을
+  넘기고, 올리는 중에 편집기가 사라지면 중단하고 결과를 버린다. 편집기 안의 동작은 같다
+- **툴바의 툴팁**: 변형 · 선택 도구 막대가 각자 `TooltipProvider` 를 든다(앱은 화면 하나가 둘을 감쌌다). 지연 시간은
+  같고, 한 막대에서 다른 막대로 옮길 때의 "지연 건너뛰기" 만 막대마다 따로다
 
 ## 옮기지 않은 것
 
-| 앱의 것                                                                                                      | 까닭 · 대신                                                                       |
-| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 씬 목록 · 만들기 · 설정 화면(`pages/(app)/proj/twin/index.tsx` · `new/` · `settings/` · 목록 카드 · 표 · 폼) | 앱의 화면이다. host 가 자기 화면을 둔다                                           |
-| `api/twins/*` · 서버에 묶인 훅(`useTwinScene(s)` · `useTwinValues` · `useWriteTwinValues` 등)                | [host 포트](host-port.md) 가 대신한다                                             |
-| `src/worker/` 전부(값 저장소 · API · D1 · R2 · CLI)                                                          | 서버다                                                                            |
-| `lib/twin/uploads.ts` · `lib/storage-multipart` · `recording-client.ts` 의 올리기                            | 올리기는 host 의 일이다(`models.useImportModel` · `recordings.putSegment`)        |
-| `hooks/useTwinThumbnails.ts`(관리자의 카탈로그 썸네일 굽기)                                                  | 관리자 화면이다                                                                   |
-| `useLeaveGuard`(react-router 의 차단기)                                                                      | 라우터에 매였다. 편집기의 `onExit` · `onOpenViewer` · `onDirtyChange` 가 대신한다 |
-| `lib/errors` 의 `apiErrorText` · `apiErrors.*` 문구 · `twinPlanLimitOf`                                      | 서버 오류 코드 · 플랜 한도는 host 의 것이다(`errorText`)                          |
-| `ui/alert` · `ui/card` · `ButtonLink`                                                                        | 옮긴 화면이 쓰지 않는다                                                           |
-| 앱 시험 중 경로 · 역할 이름을 보는 건 · 설정 화면 · 서버 훅 · 올리기의 시험                                  | 옮기지 않은 코드의 시험이다                                                       |
+| 앱의 것                                                                                                      | 까닭 · 대신                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 씬 목록 · 만들기 · 설정 화면(`pages/(app)/proj/twin/index.tsx` · `new/` · `settings/` · 목록 카드 · 표 · 폼) | 앱의 화면이다. host 가 자기 화면을 둔다                                                                  |
+| `api/twins/*` · 서버에 묶인 훅(`useTwinScene(s)` · `useTwinValues` · `useWriteTwinValues` 등)                | [host 포트](host-port.md) 가 대신한다                                                                    |
+| `src/worker/` 전부(값 저장소 · API · D1 · R2 · CLI)                                                          | 서버다                                                                                                   |
+| `lib/twin/uploads.ts` · `lib/storage-multipart` · `recording-client.ts` 의 올리기                            | 올리기는 host 의 일이다(`models.useImportModel` · `recordings.putSegment`)                               |
+| `hooks/useTwinThumbnails.ts`(관리자의 카탈로그 썸네일 굽기)                                                  | 관리자 화면이다                                                                                          |
+| `useLeaveGuard`(react-router 의 차단기)                                                                      | 라우터에 매였다. `useTwinLeaveGuard` 와 편집기의 `onExit` · `onOpenViewer` · `onDirtyChange` 가 대신한다 |
+| `lib/errors` 의 `apiErrorText` · `apiErrors.*` 문구 · `twinPlanLimitOf`                                      | 서버 오류 코드 · 플랜 한도는 host 의 것이다(`errorText`)                                                 |
+| `ui/alert` · `ui/card` · `ButtonLink`                                                                        | 옮긴 화면이 쓰지 않는다                                                                                  |
+| 앱 시험 중 경로 · 역할 이름을 보는 건 · 설정 화면 · 서버 훅 · 올리기의 시험                                  | 옮기지 않은 코드의 시험이다                                                                              |

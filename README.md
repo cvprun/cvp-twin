@@ -108,8 +108,57 @@ const nodes = parseTwinDocument(document);
 const values = scenarioValuesAt(parseScenario(spec), 30_000); // values 30 s into the scenario
 ```
 
-See [docs/guides/api.md](docs/guides/api.md) for the props, the low-level `TwinCanvas` and what the
-host has to provide.
+**Entry points.** The two screens are assembled from the same parts you can use yourself: L1
+components that only take props and report through callbacks, L2 hooks that connect the host port and
+the editing session, and the L3 screens that wire them together.
+
+| Entry                 | Exports                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`   | Document, schemas, bindings, values, display math, simulation, recording format, parametric builders. No React, three.js or DOM    |
+| `@cvprun/twin/editor` | `TwinSceneEditor`, the editing session (`useTwinEditor`, `useTwinEditorState`), editor hooks and components (`SceneTree`, …)       |
+| `@cvprun/twin/viewer` | `TwinViewer`, viewer hooks (`useTwinViewerScene`, `useTwinValueControls`, …) and components (`ValuesPanel`, …)                     |
+| `@cvprun/twin`        | All of the above, plus `TwinCanvas`, the shared scene frame, the host port, file inspection, `useControllableState` and `twinI18n` |
+
+Components follow the controlled convention (`tab`, `defaultTab`, `onTabChange`, like Radix); a
+missing callback or missing data means that part of the UI is not drawn. A host-less editor, for example:
+
+```tsx
+import {TwinCanvas} from '@cvprun/twin';
+import {
+  SceneTree,
+  useSceneTree,
+  useTwinEditor,
+  useTwinEditorState,
+} from '@cvprun/twin/editor';
+
+function MyEditor() {
+  const editor = useTwinEditor();
+  const {nodes, selectedIds} = useTwinEditorState(editor, s => ({
+    nodes: s.nodes,
+    selectedIds: s.selectedIds,
+  }));
+  const tree = useSceneTree(editor);
+  return (
+    <>
+      <TwinCanvas
+        nodes={nodes}
+        selectedIds={selectedIds}
+        onSelect={editor.actions.selectNode}
+      />
+      <SceneTree
+        nodes={nodes}
+        selectedIds={selectedIds}
+        onSelect={editor.actions.selectNode}
+        onToggleVisible={tree.toggleVisible}
+      />
+      <button onClick={editor.history.undo}>Undo</button>
+    </>
+  );
+}
+```
+
+See [docs/guides/api.md](docs/guides/api.md) for the layers, every hook and component, the screen props,
+the low-level `TwinCanvas` and what the host has to provide.
 
 **CSS**, two ways:
 
@@ -130,7 +179,7 @@ working example.
 
 | Path           | What                                                                                                                                                                                                                                    |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`         | The npm library. Built to `dist-lib/` by `npm run build:lib`                                                                                                                                                                            |
+| `src/`         | The npm library, built to `dist-lib/` by `npm run build:lib`. `editor/` and `viewer/` hold the screen, `hooks/` and `components/`; `canvas/`, `scene/`, `host/` and `lib/` are shared                                                   |
 | `demo/`        | The demo app. Built to `dist/` by `npm run build`                                                                                                                                                                                       |
 | `e2e-tests/`   | Playwright tests against the built demo app (`files/` holds the test files)                                                                                                                                                             |
 | `public/`      | Response headers and the demo samples (`scripts/twin-samples.mjs` makes the scenes)                                                                                                                                                     |

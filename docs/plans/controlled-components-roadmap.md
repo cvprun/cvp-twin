@@ -1,6 +1,6 @@
 # Controlled 컴포넌트 분할 로드맵
 
-> **상태: 진행 중 (2026-12-14). Phase 9 완료.**
+> **상태: 진행 중 (2026-12-14). Phase 10 완료.**
 
 `@cvprun/twin` 의 화면(`TwinSceneEditor` · `TwinViewer`)을 controlled 컴포넌트와 데이터 훅으로 가른다. 그리기는
 props 를 받아 그리고 콜백으로 알리는 조각(L1)이, 데이터는 host 포트와 편집 세션을 묶는 훅(L2)이 맡는다. 지금의
@@ -616,15 +616,73 @@ E2E 는 `dist/` 를 기준으로 실행하므로 `./check-all.sh` 의 `build` �
 
 ### Phase 10. 진입점과 공개 API
 
-- [ ] `package.json` 의 `exports` 에 `./editor` · `./viewer` 를 더한다. `scripts/package-info.mjs` 가 `src/editor.ts` · `src/viewer.ts` 를 진입점으로 읽는지, `./run pack:check` 의 진입점 점검(attw · publint · 소비자 import)이 새 둘을 포함하는지 확인한다
-- [ ] `src/editor.ts`: `TwinSceneEditor` · 세션(`createTwinEditor` · `useTwinEditor` · `useTwinEditorState` · 타입) · §4.4 편집기 훅 · §4.5 편집기 조각 · `TWIN_SNAP_STEPS`
-- [ ] `src/viewer.ts`: `TwinViewer` · §4.4 뷰어 훅 · §4.5 뷰어 조각
-- [ ] `src/index.ts`: `core` · `editor` · `viewer` 를 다시 내고 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu`) · host 포트 · 파일 검사 · `twinI18n` · `useControllableState` 를 낸다. 지운 것: `useTwinEditorStore`
-- [ ] 조립 시험 `src/editor/composition.test.tsx`: `@/editor` 진입점만 가져와 `useTwinEditor` + `SceneTree` + `NodeInspector` + `TwinCanvas`(대역)로 host 없이 작은 편집기를 짜고, 놓기 · 고르기 · 되돌리기가 되는지 본다. `src/viewer/composition.test.tsx`: `@/viewer` 만으로 가짜 host 위에 값 패널과 상태 덮개를 짠다
-- [ ] Storybook 에 "직접 조립" 스토리 둘(편집기 · 뷰어)을 둔다
-- [ ] `src/core.ts` 의 `VERSION` 을 `package.json` 과 같은 `0.3.0` 으로 하고, 둘이 같음을 시험한다(§2.5). `package.json` 의 `version` 을 `0.3.0` 으로 올린다
-- [ ] 문서: `docs/guides/api.md` 를 층(§4.2) · 진입점 · controlled 규약(D5 ~ D8) · 세션 API · 훅 표 · 조각 표 · 조립 예로 다시 쓴다. `docs/guides/host-port.md` 에 "포트 항목을 부르는 L2 훅" 표를 더한다. `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 이 플랜의 변경을 적는다. `README.md` · `README.ko.md` 의 구조와 진입점, `CLAUDE.md` 의 "경계" 절을 고친다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `package.json` 의 `exports` 에 `./editor` · `./viewer` 를 더한다. `scripts/package-info.mjs` 가 `src/editor.ts` · `src/viewer.ts` 를 진입점으로 읽는지, `./run pack:check` 의 진입점 점검(attw · publint · 소비자 import)이 새 둘을 포함하는지 확인한다
+- [x] `src/editor.ts`: `TwinSceneEditor` · 세션(`createTwinEditor` · `useTwinEditor` · `useTwinEditorState` · 타입) · §4.4 편집기 훅 · §4.5 편집기 조각 · `TWIN_SNAP_STEPS`
+- [x] `src/viewer.ts`: `TwinViewer` · §4.4 뷰어 훅 · §4.5 뷰어 조각
+- [x] `src/index.ts`: `core` · `editor` · `viewer` 를 다시 내고 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu`) · host 포트 · 파일 검사 · `twinI18n` · `useControllableState` 를 낸다. 지운 것: `useTwinEditorStore`
+- [x] 조립 시험 `src/editor/composition.test.tsx`: `@/editor` 진입점만 가져와 `useTwinEditor` + `SceneTree` + `NodeInspector` + `TwinCanvas`(대역)로 host 없이 작은 편집기를 짜고, 놓기 · 고르기 · 되돌리기가 되는지 본다. `src/viewer/composition.test.tsx`: `@/viewer` 만으로 가짜 host 위에 값 패널과 상태 덮개를 짠다
+- [x] Storybook 에 "직접 조립" 스토리 둘(편집기 · 뷰어)을 둔다
+- [x] `src/core.ts` 의 `VERSION` 을 `package.json` 과 같은 `0.3.0` 으로 하고, 둘이 같음을 시험한다(§2.5). `package.json` 의 `version` 을 `0.3.0` 으로 올린다
+- [x] 문서: `docs/guides/api.md` 를 층(§4.2) · 진입점 · controlled 규약(D5 ~ D8) · 세션 API · 훅 표 · 조각 표 · 조립 예로 다시 쓴다. `docs/guides/host-port.md` 에 "포트 항목을 부르는 L2 훅" 표를 더한다. `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 이 플랜의 변경을 적는다. `README.md` · `README.ko.md` 의 구조와 진입점, `CLAUDE.md` 의 "경계" 절을 고친다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 진입점: `package.json` 의 `exports` 에 `./editor` · `./viewer` 를 더했다. `scripts/package-info.mjs` · `pack:check` ·
+  `src/boundary.test.ts` 의 `PUBLIC_SPECIFIERS` 는 `exports` 를 읽으므로 고치지 않았다. `pack:check` 의 attw 표에
+  네 진입점이 모두 나오고(node16 ESM · bundler 녹색), 소비자 스모크가 넷을 모두 가져와 빌드한다(덩어리 50 개).
+  ESLint 의 진입점 파일 목록(`ENTRY_FILES`)에는 Phase 3 부터 `src/editor.ts` · `src/viewer.ts` 가 있었다
+- 공개 면(값 · 타입 수): `@cvprun/twin/editor` 43 · 61(L3 1 · 세션 3 · `TWIN_SNAP_STEPS` · L2 훅 17 · L1 조각 21),
+  `@cvprun/twin/viewer` 26 · 44(L3 1 · `TWIN_VR_DEFAULTS` · L2 훅 13 · L1 조각 11), 루트가 더하는 것 16 · 40(캔버스 `TwinCanvas` ·
+  `TwinViewMenu` · `useTwinModelUrls` · `useTwinScreenMedia` · `useTwinViewHotkeys`, 틀 `SceneHeader` · `ScenePhaseFrame` ·
+  `useScenePhase`, host `TwinHostProvider` · `useHostFeatures` · `useFormatDateTime`, 파일 검사 셋, `useControllableState`,
+  `twinI18n`). 루트의 값은 `core` 111 을 더해 196 이다. 훅과 조각마다 props · 옵션 · 반환 타입을 함께 낸다
+- 고른 경계: 캔버스 · 공용 틀(`ScenePhaseFrame` · `SceneHeader` · `useScenePhase`) · host 포트는 편집기와 뷰어가 함께
+  쓰므로 루트에만 둔다(D10). 두 진입점이 같은 것을 함께 내면 어느 쪽 것인지가 흐려진다. 그래서 `editor` · `viewer` ·
+  `core` 는 이름이 하나도 겹치지 않고, `src/index.test.ts` 가 그것과 "루트가 셋의 값을 같은 값으로 다시 낸다" ·
+  "`useTwinEditorStore` 가 없다" 를 본다. `TwinVrSettings` 는 뷰어 prop 의 타입이라 `viewer` 로, `TransformMode` 는 순수
+  타입이라 `core` 로 옮겼다
+- 내지 않은 것: L3 곁의 도우미(`ManagedScreenImageLibrary` · `useEditorSidebarWidth` · `useViewerVrSettings`), 바인딩
+  칸의 안쪽 조각(`BindingTargets` 의 `NumberField` · `ValueTargetEditor` · `ScreenImagePicker`), `useWallDrawing`
+  (`useWallDrawingTool` 이 감싼다), `createTwinEditorStore`(`createTwinEditor` 가 감싼다), `playbackProps`, 훅이 쓰는 칸만
+  적은 캔버스 핸들의 구조 타입(`EditorCameraCanvasHandle` 등, `RefObject<TwinCanvasHandle | null>` 이 맞는다), host
+  포트의 낮은 훅(`useScene` 등)과 시험 도구. host 훅 중 `useHostFeatures` · `useFormatDateTime` 만 낸다 — 직접 짠
+  화면이 묶음에 따라 조각에 값을 넘기거나(D7) 시각 형식을 넘기는(D8) 데 쓴다. `useResizableSidebar` 는
+  `EditorSidebar` 를 끌 수 있게 하는 데 필요해 `editor` 에서 낸다
+- 이름을 바꿨다: `ValueEntry` → `TwinValueBindingEntry`(값 API 한 줄 `TwinValueEntry` 와 갈린다). `export *` 로 겹치거나
+  조각 이름과 겹치는 훅의 값 타입도 바꿨다: `useModelImport` 의 `TwinModelImport` → `TwinModelImportState`(파일 검사의
+  `TwinModelImport` 와 겹쳤다), 짝을 맞춰 `TwinFloorplanImport` → `TwinFloorplanImportState`, `useSceneTree` 의
+  `SceneTree` → `SceneTreeState`(조각 `SceneTree` 와 겹쳤다), `useTwinTimeline` 의 `TwinTimeline` → `TwinTimelineState`
+  (`core` 의 녹화 타임라인과 겹쳐 TS2308 이 났다). 평면도 훅의 옵션은 `useModelImport` 와 맞춰 `FloorplanImportOptions`,
+  변환 선택(전의 `FloorplanImportOptions`)은 `FloorplanConversionOptions` 다
+- 설명 주석: 내보내는 훅 · 조각에 모두 설명이 있음을 확인했다. 빠졌던 셋을 더했다(`useTwinEditorHotkeys` 는 설명이
+  옵션 타입 위에 있어 함수로 옮겼다 · `useHostFeatures` · `useFormatDateTime`). `TWIN_VR_DEFAULTS` 에도 더했다
+- 조립 시험: `src/editor/composition.test.tsx`(3 시험)는 `@/editor` 와 대역 자리 `@/canvas/TwinCanvas` 만 가져와
+  `useTwinEditor` · `useTwinEditorState` · `usePlacement` · `useSceneTree` · `AssetBrowser` · `TransformToolbar` · `SceneTree` ·
+  `NodeInspector` · `TwinCanvas` 로 host 없는 편집기를 짠다. 놓기 · 캔버스에서 고르기(그 행의 속성 칸이 열린다) ·
+  되돌리기 · 다시 하기 · 속성 칸의 삭제 · 변형 모드 · 스냅을 본다. 놓은 노드도 목록에 같은 이름의 행이 생겨 카탈로그를
+  `section` 으로 감싸 그 안에서 찾는다. `src/viewer/composition.test.tsx`(4 시험)는 `@/viewer` 와 시험용 host
+  (`@/host/testing`)만 가져와 `useTwinViewerScene` · `useTwinValueControls` · `useTwinReadings` · `TwinStatusOverlay` ·
+  `ValuesPanel` · `ViewerSkeleton` 을 짠다. 받는 중의 골격 · 바인딩마다 값 줄 · 규칙을 넘은 읽기가 덮개에 펼쳐지고
+  바깥 값이 바뀌면 걷힌다 · 값 쓰기 · 쓸 수 없는 씬은 보기만을 본다. 빠진 공개 이름은 없었다
+- 스토리: `editor/Composition`(`src/editor/Composition.stories.tsx`, 실제 캔버스 · 내장 카탈로그 · `SceneNodeDetails` 의
+  데이터 연결까지)과 `viewer/Composition`(`src/viewer/Composition.stories.tsx`, 견본 라인 host 위의 캔버스 · 상태 덮개 ·
+  값 패널 · `ScenePhaseFrame`). 둘 다 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index`)과 스토리의 host 만
+  가져온다
+- 버전: `package.json` · `package-lock.json` · `VERSION` 을 `0.3.0` 으로 했고 `src/core.test.ts` 가 `package.json` 을
+  읽어 같음을 본다. 태그 · 게시 · push 는 하지 않았다(D17)
+- 문서: `docs/guides/api.md` 를 층 · 진입점 · controlled 규약 · 편집 세션 · 훅 표 · 조각 표 · 공용 · 직접 조립 예 순서로
+  다시 쓰고 뒤에 화면 props · 파일 검사 · 표시 계산 · 캔버스 · host 가 갖출 것을 두었다(조립 예 둘은 진입점 모듈로 바꿔
+  타입 검사를 통과함을 확인했다). `docs/guides/host-port.md` 에 "포트 항목을 부르는 L2 훅" 표, `docs/guides/origin.md`
+  의 "옮기며 바꾼 것" 에 이 플랜의 변경 여덟 줄(층 · 세션 · 저장할 때 남길 바인딩 · controlled 와 저장소 · core 로 옮긴
+  계산 · 캔버스 핸들 · 모델 올리기 중단 · 툴바 툴팁), `docs/guides/demo-app.md` 의 "경계" 에 라이브러리 안의 층 표를
+  더했다. `README.md` · `README.ko.md` 에 진입점 표 · 짧은 조립 예 · `src/` 구조, `CLAUDE.md` 의 "두 결과물" · "경계" 에
+  진입점 넷과 층 규칙을 적었다
+- 동결 diff(`git diff -M 0770526 -- src/TwinSceneEditor.test.tsx src/TwinViewer.test.tsx src/editor/TwinSceneEditor.test.tsx src/viewer/TwinViewer.test.tsx e2e-tests/`)는 Phase 9 가 남긴 그대로다. 이 Phase 에서 두 화면 시험과
+  `e2e-tests/` 는 바뀌지 않았다. `BOUNDARY_EXCEPTIONS = []` 그대로다
+- 시험은 198 파일 · 2,792 시험(Phase 9 보다 4 파일 · 12 시험 늘었다: `index` 4 · `core` 1 · 편집기 조립 3 · 뷰어 조립 4).
+  콘솔 블록 · 미처리 오류 0. `./check-all.sh` 전체 통과(1 분 12 초). format 4 초 · lint 6 초 · build 6 초 · pack 9 초 ·
+  storybook 4 초 · test 25 초 · e2e 18 초(17 시험)
 
 ### Phase 11. 전체 검증
 

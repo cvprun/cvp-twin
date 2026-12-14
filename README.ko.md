@@ -104,7 +104,56 @@ const nodes = parseTwinDocument(document);
 const values = scenarioValuesAt(parseScenario(spec), 30_000); // 각본 30초 시점의 값
 ```
 
-prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api.md](docs/guides/api.md) 를 본다.
+**진입점.** 두 화면은 직접 쓸 수 있는 같은 부품으로 짰다. props 만 받아 그리고 콜백으로 알리는 화면 조각(L1),
+host 포트와 편집 세션을 잇는 데이터 훅(L2), 그 둘을 잇는 다 짠 화면(L3)이다.
+
+| 진입점                | 내보내는 것                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`   | 문서 · 스키마 · 바인딩 · 값 · 표시 계산 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더. React · three.js · DOM 없음 |
+| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션(`useTwinEditor` · `useTwinEditorState`) · 편집기 훅과 조각(`SceneTree` …)         |
+| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어 훅(`useTwinViewerScene` · `useTwinValueControls` …)과 조각(`ValuesPanel` …)                 |
+| `@cvprun/twin`        | 위 셋 전부와 `TwinCanvas` · 공용 틀 · host 포트 · 파일 검사 · `useControllableState` · `twinI18n`               |
+
+조각은 Radix 와 같은 controlled 규약(`tab` · `defaultTab` · `onTabChange`)을 따르고, 콜백이나 데이터가 없으면 그 UI 를 그리지
+않는다. 예를 들어 host 없는 편집기는 이렇게 짠다.
+
+```tsx
+import {TwinCanvas} from '@cvprun/twin';
+import {
+  SceneTree,
+  useSceneTree,
+  useTwinEditor,
+  useTwinEditorState,
+} from '@cvprun/twin/editor';
+
+function MyEditor() {
+  const editor = useTwinEditor();
+  const {nodes, selectedIds} = useTwinEditorState(editor, s => ({
+    nodes: s.nodes,
+    selectedIds: s.selectedIds,
+  }));
+  const tree = useSceneTree(editor);
+  return (
+    <>
+      <TwinCanvas
+        nodes={nodes}
+        selectedIds={selectedIds}
+        onSelect={editor.actions.selectNode}
+      />
+      <SceneTree
+        nodes={nodes}
+        selectedIds={selectedIds}
+        onSelect={editor.actions.selectNode}
+        onToggleVisible={tree.toggleVisible}
+      />
+      <button onClick={editor.history.undo}>되돌리기</button>
+    </>
+  );
+}
+```
+
+층 · 훅과 조각 전부 · 화면의 prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api.md](docs/guides/api.md) 를
+본다.
 
 **CSS** 는 두 가지다.
 
@@ -124,7 +173,7 @@ prop · 낮은 수준의 `TwinCanvas` · host 가 갖출 것은 [docs/guides/api
 
 | 경로           | 내용                                                                                                                                                                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`         | npm 라이브러리. `npm run build:lib` 가 `dist-lib/` 로 빌드한다                                                                                                                                                                     |
+| `src/`         | npm 라이브러리. `npm run build:lib` 가 `dist-lib/` 로 빌드한다. `editor/` · `viewer/` 에 화면 · `hooks/` · `components/` 가 있고, `canvas/` · `scene/` · `host/` · `lib/` 는 함께 쓴다                                             |
 | `demo/`        | 데모 앱. `npm run build` 가 `dist/` 로 빌드한다                                                                                                                                                                                    |
 | `e2e-tests/`   | 빌드한 데모 앱에 도는 Playwright 시험(`files/` 가 준비물)                                                                                                                                                                          |
 | `public/`      | 응답 헤더와 데모 견본(씬은 `scripts/twin-samples.mjs` 가 만든다)                                                                                                                                                                   |
