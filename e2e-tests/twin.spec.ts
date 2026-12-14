@@ -325,6 +325,55 @@ test('14 opens a sample set with its models', async ({page}) => {
   ).toBeVisible();
 });
 
+test('16 keeps the page clickable after a model menu dialog closes', async ({page}) => {
+  await startEmpty(page);
+  await dropFiles(page, [fixture('crate.glb')]);
+  const imported = page.getByRole('dialog', {name: 'GLB 모델 가져오기'});
+  await imported.getByRole('button', {name: '가져오기'}).click();
+  await expect(imported).toBeHidden();
+  await expect.poll(() => objectCount(page)).toBe(1);
+  await page.getByRole('tab', {name: '올린 모델'}).click();
+
+  // 메뉴 항목이 대화상자를 연다. 대화상자를 닫은 뒤 body 에 pointer-events: none 이 남으면 다음 클릭이 닿지
+  // 않는다(src/dependencies.test.ts).
+  await page.getByRole('button', {name: 'crate', exact: true}).click();
+  await page.getByRole('menuitem', {name: '이름 변경'}).click();
+  const rename = page.getByRole('dialog', {name: '모델 이름 변경'});
+  await rename.getByRole('textbox', {name: '이름'}).fill('상자');
+  await rename.getByRole('button', {name: '저장'}).click();
+  await expect(rename).toBeHidden();
+  await page.getByRole('button', {name: '씬에 놓기'}).click({timeout: 5_000});
+  await expect.poll(() => objectCount(page)).toBe(2);
+
+  await page.getByRole('button', {name: '상자', exact: true}).click();
+  await page.getByRole('menuitem', {name: '삭제'}).click();
+  const confirm = page.getByRole('alertdialog', {name: '모델을 삭제하시겠습니까?'});
+  await confirm.getByRole('button', {name: '취소'}).click();
+  await expect(confirm).toBeHidden();
+  await page.getByRole('button', {name: '씬에 놓기'}).click({timeout: 5_000});
+  await expect.poll(() => objectCount(page)).toBe(3);
+});
+
+test('17 closes only the open list when Escape is pressed in a dialog', async ({
+  page,
+}) => {
+  await startEmpty(page);
+  await dropFiles(page, [fixture('crate.glb')]);
+  const dialog = page.getByRole('dialog', {name: 'GLB 모델 가져오기'});
+  await expect(dialog.getByText('1 × 1 × 1 m')).toBeVisible();
+
+  // 대화상자 안에서 연 선택 목록은 대화상자 위의 층이다. Escape 는 맨 위 층만 닫는다
+  // (src/dependencies.test.ts).
+  await dialog.getByRole('combobox', {name: '단위 배율'}).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(dialog).toHaveAttribute('data-state', 'open');
+  await dialog.getByRole('button', {name: '가져오기'}).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => objectCount(page)).toBe(1);
+});
+
 test.describe('catalog thumbnails', () => {
   // 썸네일은 GPU 가 있는 브라우저에서만 굽는다. 이 시험만 그런 브라우저로 둔다(fixtures 의 `fastWebGL`).
   test.use({fastWebGL: true});

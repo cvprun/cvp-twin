@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
-import userEvent, {PointerEventsCheckLevel} from '@testing-library/user-event';
+import userEvent from '@testing-library/user-event';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import TwinSceneEditor, {type TwinSceneEditorProps} from '@/editor/TwinSceneEditor';
@@ -753,7 +753,7 @@ describe('TwinSceneEditor', () => {
           throw new FakeHostError('model_in_use', {scenes: 2});
         }
       });
-      await renderEditor(
+      const {user} = await renderEditor(
         {models: [MODEL]},
         {
           models: {
@@ -771,43 +771,37 @@ describe('TwinSceneEditor', () => {
           },
         }
       );
-      // 메뉴 항목이 연 대화상자를 닫은 뒤에도 `body` 에 `pointer-events: none` 이 남는다(controlled 컴포넌트 분할
-      // 로드맵 Phase 1 의 "구현 중 드러난 것"). 그 뒤의 단추도 눌러야 하므로 검사를 끄고, 끝나면 다음 시험을 위해
-      // 되돌린다.
-      const user = userEvent.setup({pointerEventsCheck: PointerEventsCheckLevel.Never});
-      try {
-        await user.click(screen.getByRole('tab', {name: '올린 모델'}));
+      await user.click(screen.getByRole('tab', {name: '올린 모델'}));
 
-        await user.click(screen.getByRole('button', {name: '프레스'}));
-        await user.click(screen.getByRole('menuitem', {name: '이름 변경'}));
-        const dialog = await screen.findByRole('dialog', {name: '모델 이름 변경'});
-        await user.clear(within(dialog).getByRole('textbox', {name: '이름'}));
-        await user.type(
-          within(dialog).getByRole('textbox', {name: '이름'}),
-          '프레스 2호'
-        );
-        await user.click(within(dialog).getByRole('button', {name: '저장'}));
-        expect(rename).toHaveBeenCalledWith({modelId: 'model-1', name: '프레스 2호'});
+      // 메뉴 항목이 연 대화상자를 닫은 뒤에도 다음 단추가 눌려야 한다. `body` 에 `pointer-events: none` 이 남으면
+      // user-event 가 클릭을 거절한다(src/dependencies.test.ts).
+      await user.click(screen.getByRole('button', {name: '프레스'}));
+      await user.click(screen.getByRole('menuitem', {name: '이름 변경'}));
+      const dialog = await screen.findByRole('dialog', {name: '모델 이름 변경'});
+      await user.clear(within(dialog).getByRole('textbox', {name: '이름'}));
+      await user.type(
+        within(dialog).getByRole('textbox', {name: '이름'}),
+        '프레스 2호'
+      );
+      await user.click(within(dialog).getByRole('button', {name: '저장'}));
+      expect(rename).toHaveBeenCalledWith({modelId: 'model-1', name: '프레스 2호'});
 
-        await user.click(screen.getByRole('button', {name: '프레스'}));
-        await user.click(screen.getByRole('menuitem', {name: '삭제'}));
-        await user.click(
-          within(await screen.findByRole('alertdialog')).getByRole('button', {
-            name: '삭제',
-          })
-        );
-        const blocked = await screen.findByRole('alertdialog');
-        expect(blocked).toHaveTextContent('이 모델을 놓은 씬이 2개 있습니다.');
-        await user.click(within(blocked).getByRole('button', {name: '삭제'}));
+      await user.click(screen.getByRole('button', {name: '프레스'}));
+      await user.click(screen.getByRole('menuitem', {name: '삭제'}));
+      await user.click(
+        within(await screen.findByRole('alertdialog')).getByRole('button', {
+          name: '삭제',
+        })
+      );
+      const blocked = await screen.findByRole('alertdialog');
+      expect(blocked).toHaveTextContent('이 모델을 놓은 씬이 2개 있습니다.');
+      await user.click(within(blocked).getByRole('button', {name: '삭제'}));
 
-        await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
-        expect(remove.mock.calls.map(([vars]) => vars)).toEqual([
-          {modelId: 'model-1', force: false},
-          {modelId: 'model-1', force: true},
-        ]);
-      } finally {
-        document.body.style.pointerEvents = '';
-      }
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
+      expect(remove.mock.calls.map(([vars]) => vars)).toEqual([
+        {modelId: 'model-1', force: false},
+        {modelId: 'model-1', force: true},
+      ]);
     });
 
     it('보기 메뉴의 카메라가 캔버스의 시점이 되고, 그 카메라를 지우면 시점을 놓는다', async () => {

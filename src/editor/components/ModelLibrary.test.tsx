@@ -1,5 +1,5 @@
-import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({t: (key: string) => key}),
@@ -139,5 +139,67 @@ describe('ModelLibrary — 이름 변경 · 삭제', () => {
     fireEvent.click(lastOf(screen.getAllByText('model.library.delete')));
 
     expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({id: 'm1'}), true);
+  });
+
+  // 메뉴 항목이 대화상자를 열면 메뉴가 닫히기 전에 대화상자가 먼저 열린다. Radix 는 열린 층을 한 목록으로
+  // 세어 마지막 층이 닫힐 때 body 의 pointer-events 를 되돌린다. 메뉴와 대화상자가 그 목록을 따로 가지면
+  // (dismissable-layer 가 두 벌 설치되면) 대화상자가 닫히며 `none` 을 남기고, 페이지 전체가 눌리지 않는다
+  // (src/dependencies.test.ts).
+  describe('메뉴에서 연 대화상자를 닫으면 페이지를 다시 누를 수 있다', () => {
+    // 앞 시험이 남긴 값이 다음 시험의 "원래 값" 이 되지 않게 한다.
+    beforeEach(() => {
+      document.body.style.pointerEvents = '';
+    });
+
+    async function expectPageClickable(role: 'dialog' | 'alertdialog') {
+      await waitFor(() => expect(screen.queryByRole(role)).not.toBeInTheDocument());
+      expect(document.body.style.pointerEvents).not.toBe('none');
+    }
+
+    it('이름을 바꿔 저장한 뒤', async () => {
+      render(<ModelLibrary models={[model()]} canAuthor onRename={vi.fn()} />);
+
+      openMenu('Hall');
+      fireEvent.click(await screen.findByText('model.library.rename'));
+      fireEvent.change(await screen.findByLabelText('model.nameLabel'), {
+        target: {value: '1층 공장동'},
+      });
+      fireEvent.click(screen.getByText('common.save'));
+
+      await expectPageClickable('dialog');
+    });
+
+    it('이름 변경을 취소한 뒤', async () => {
+      render(<ModelLibrary models={[model()]} canAuthor onRename={vi.fn()} />);
+
+      openMenu('Hall');
+      fireEvent.click(await screen.findByText('model.library.rename'));
+      await screen.findByLabelText('model.nameLabel');
+      fireEvent.click(screen.getByText('common.cancel'));
+
+      await expectPageClickable('dialog');
+    });
+
+    it('삭제를 확인한 뒤', async () => {
+      render(<ModelLibrary models={[model()]} canAuthor onDelete={vi.fn()} />);
+
+      openMenu('Hall');
+      fireEvent.click(await screen.findByText('model.library.delete'));
+      await screen.findByText('model.library.deleteTitle');
+      fireEvent.click(lastOf(screen.getAllByText('model.library.delete')));
+
+      await expectPageClickable('alertdialog');
+    });
+
+    it('삭제를 취소한 뒤', async () => {
+      render(<ModelLibrary models={[model()]} canAuthor onDelete={vi.fn()} />);
+
+      openMenu('Hall');
+      fireEvent.click(await screen.findByText('model.library.delete'));
+      await screen.findByText('model.library.deleteTitle');
+      fireEvent.click(screen.getByText('common.cancel'));
+
+      await expectPageClickable('alertdialog');
+    });
   });
 });
