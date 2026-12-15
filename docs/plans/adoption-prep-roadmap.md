@@ -282,26 +282,31 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 앱에 남는 화면이 쓰는 둘을 공개 진입점에 낸다(§4.1). 더하기만 하므로 호환된다.
 
-- [ ] `src/core.ts`: "씬 문서 v2" 묶음에 `export {defaultTwinNodes} from '@/lib/twin/environment/defaults';` 를 더한다.
+- [x] `src/core.ts`: "씬 문서 v2" 묶음에 `export {defaultTwinNodes} from '@/lib/twin/environment/defaults';` 를 더한다.
       `@/lib/twin/environment`(묶음)에서 가져오지 않는다(§2.6)
-- [ ] `src/index.ts`: "host 가 파일을 받을 때 쓰는 검사" 묶음 아래에 "카탈로그 썸네일 굽기" 묶음을 두고
+- [x] `src/index.ts`: "host 가 파일을 받을 때 쓰는 검사" 묶음 아래에 "카탈로그 썸네일 굽기" 묶음을 두고
       `export {createThumbnailSession, type ThumbnailSession} from '@/lib/twin/asset-thumbnail';` 를 더한다
-- [ ] `src/core.test.ts` 에 `describe('내보내기')` 를 둔다: "`defaultTwinNodes` 가 하늘 · 지면 노드를 내고
+- [x] `src/core.test.ts` 에 `describe('내보내기')` 를 둔다: "`defaultTwinNodes` 가 하늘 · 지면 노드를 내고
       `serializeTwinDocument` → `parseTwinDocument` 를 왕복한다"(노드 둘, `source.kind` 가 `parametric`, 왕복 뒤 노드가
       같다)
-- [ ] `src/index.test.ts` 의 "화면 · 세션 · 캔버스 · host 를 낸다" 에 `root.createThumbnailSession` 이 함수이고
+- [x] `src/index.test.ts` 의 "화면 · 세션 · 캔버스 · host 를 낸다" 에 `root.createThumbnailSession` 이 함수이고
       `core` · `editor` · `viewer` 에는 없음을 더한다
-- [ ] `src/boundary.test.ts` 의 "reaches no React, three or DOM globals from src/core.ts" 가 새 경로를 포함해 통과한다.
+- [x] `src/boundary.test.ts` 의 "reaches no React, three or DOM globals from src/core.ts" 가 새 경로를 포함해 통과한다.
       실패하면 닿은 파일을 아래에 적고, `defaults.ts` 가 가져오는 것을 줄이는 쪽으로 고친다(예외 목록에 넣지 않는다)
-- [ ] 문서(§4.4 의 Phase 1 열): `api.md` 의 진입점 표와 "공용" 절에 `createThumbnailSession(assetModelUrl?)` 을
+- [x] 문서(§4.4 의 Phase 1 열): `api.md` 의 진입점 표와 "공용" 절에 `createThumbnailSession(assetModelUrl?)` 을
       적는다(렌더러 하나를 재사용한다 · 다 쓰면 `dispose()` · GLB 에셋은 `assetModelUrl` 이 준 주소에서 받는다).
       `host-port.md` 의 "카탈로그 썸네일" 에 1단을 구워 두는 방법(세션을 열어 `render(asset)` 의 `Blob` 을 host 가 올린다)을
       적는다. `document-format.md` 의 "씬 문서 v2" 에 새 씬의 첫 문서를 만드는 한 줄을 적는다. `origin.md` 의 "공개
       진입점에 더한 것" 에 두 이름을 더한다
-- [ ] 검증: `./run pack:check` 의 스모크가 조각 크기 경고 없이 통과한다. `demo/` 의 변경이 없다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `feat: Export default nodes and thumbnails`)
+- [x] 검증: `./run pack:check` 의 스모크가 조각 크기 경고 없이 통과한다. `demo/` 의 변경이 없다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `feat: Export default nodes and thumbnails`)
 
 구현 중 드러난 것:
+
+- `src/boundary.test.ts` 는 고치지 않고 통과했다. `environment/defaults.ts` 가 닿는 모듈(문서 · 빌더 레지스트리)은 이미
+  core 경계 안에 있었다
+- 시험 2,798 → 2,800건(`core.test.ts` 의 왕복 1 · `index.test.ts` 의 썸네일 세션 1). 조각 크기 경고 0, 콘솔 블록 0
+- 썸네일 세션의 설명(`render` 가 `null` 을 내는 때와 던지는 때)은 [공개 API](../guides/api.md) "공용" 의 표로 두었다
 
 ### Phase 2. `core` 에서 앱의 계약을 덜어 낸다
 

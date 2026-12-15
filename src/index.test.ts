@@ -44,4 +44,12 @@ describe('진입점', () => {
     expect(root.TwinHostProvider).toBeTypeOf('function');
     expect(root.useControllableState).toBeTypeOf('function');
   });
+
+  it('카탈로그 썸네일 세션은 루트에서만 낸다', async () => {
+    const {core, editor, viewer, root} = await entries();
+    expect(root.createThumbnailSession).toBeTypeOf('function');
+    for (const entry of [core, editor, viewer]) {
+      expect('createThumbnailSession' in entry).toBe(false);
+    }
+  });
 });

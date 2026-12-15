@@ -75,6 +75,12 @@ export {
   type ScreenImageRejection,
 } from '@/lib/twin/screen-image-file';
 
+// 카탈로그 썸네일 굽기(host 포트의 썸네일 1단을 구워 둘 때. three 를 `import()` 로 받는다).
+export {
+  createThumbnailSession,
+  type ThumbnailSession,
+} from '@/lib/twin/asset-thumbnail';
+
 // controlled 와 uncontrolled 를 함께 받는 상태(L1 조각의 `x` · `defaultX` · `onXChange`).
 export {
   useControllableState,

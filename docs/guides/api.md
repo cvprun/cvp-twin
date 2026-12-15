@@ -19,12 +19,12 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 
 ## 진입점
 
-| 진입점                | 내보내는 것                                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그 · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
-| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                           |
-| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                            |
-| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · `useControllableState` · `twinI18n`            |
+| 진입점                | 내보내는 것                                                                                                                                                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그 · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
+| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                |
+| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                 |
+| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                          |
 
 `editor` · `viewer` 는 서로 이름이 겹치지 않고 `core` 와도 겹치지 않는다(`src/index.test.ts`). 캔버스 · host 포트 ·
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
@@ -178,6 +178,16 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 | `useTwinViewHotkeys(enabled, handlers)`     | L2  | 숫자 키패드의 보기 단축키                                                                                       |
 | `useHostFeatures()` · `useFormatDateTime()` | L2  | host 가 준 선택 묶음 · 시각 형식                                                                                |
 | `useControllableState(options)`             | -   | 위 "controlled 규약"                                                                                            |
+| `createThumbnailSession(assetModelUrl?)`    | -   | 카탈로그 썸네일을 굽는 세션(`ThumbnailSession`). 아래 표                                                        |
+
+`createThumbnailSession` 은 host 가 카탈로그 썸네일(host 포트의 1단)을 구워 둘 때 쓴다. three 를 `import()` 로 받으므로
+부르기 전까지 번들의 첫 조각에 들지 않는다.
+
+| 항목             | 뜻                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| `assetModelUrl?` | GLB 에셋의 주소(`(slug) => string \| null`). 없거나 `null` 이면 그 에셋은 굽지 않는다(파라메트릭만 굽는다) |
+| `render(asset)`  | 에셋 하나를 256×256 WebP `Blob` 으로 굽는다. 그릴 것이 없으면 `null`, WebGL 컨텍스트를 잃었으면 던진다     |
+| `dispose()`      | 렌더러와 GPU 자원을 놓는다. 다 구운 뒤 한 번 부른다                                                        |
 
 ## 직접 조립
 

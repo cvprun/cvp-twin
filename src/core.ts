@@ -20,6 +20,8 @@ export {
   type TwinNode,
   type TwinNodeSource,
 } from '@/lib/twin/document';
+// 새 씬의 첫 노드(하늘 · 지면). 묶음(`environment/index.ts`)이 아니라 파일에서 직접 가져와 core 경계를 좁게 둔다.
+export {defaultTwinNodes} from '@/lib/twin/environment/defaults';
 export type {
   NodeTransform,
   PrimitiveKind,

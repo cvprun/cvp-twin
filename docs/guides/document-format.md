@@ -41,7 +41,8 @@
 | `source`   | 무엇으로 그리는가(아래 넷)                                             |
 
 `parseTwinDocument` 는 모르는 필드를 버리고, 깨진 노드는 건너뛰며, 빠진 값은 기본값으로 채운다. 옛 형식(v1 의
-`kind` · `params`)도 기본 도형 노드로 읽는다. `serializeTwinDocument` 가 저장할 꼴을 만든다.
+`kind` · `params`)도 기본 도형 노드로 읽는다. `serializeTwinDocument` 가 저장할 꼴을 만든다. 새 씬의 첫 문서는 `serializeTwinDocument(defaultTwinNodes())` 다(하늘 ·
+지면의 파라메트릭 노드 둘. 지우면 빈 씬이 된다).
 
 ### 노드 원본 넷
 

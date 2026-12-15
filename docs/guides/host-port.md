@@ -133,7 +133,9 @@ export interface HostMutation<V, R = unknown> {
   이 필요하다
 - host 가 나중에 주소를 주면(구운 뒤 카탈로그를 다시 읽어 `thumbnail_version` 이 생기면) 1 로 바뀐다. 읽지 못한
   주소는 그 주소로만 기억하므로, 다시 구워 주소(`?v=`)가 바뀌면 새 주소를 다시 건다
-- 굽기를 서버에 올려 두는 일(1)은 여전히 host 의 것이다. 구워 두면 첫 화면이 WebGL 없이 `<img>` 로 끝난다
+- 굽기를 서버에 올려 두는 일(1)은 여전히 host 의 것이다. 구워 두면 첫 화면이 WebGL 없이 `<img>` 로 끝난다.
+  루트의 `createThumbnailSession(assetModelUrl?)` 으로 세션을 열어 에셋마다 `render(asset)` 이 준 `Blob` 을 올리고,
+  다 구우면 `dispose()` 한다([공개 API](api.md) 의 "공용")
 
 ## 가짜 host
 

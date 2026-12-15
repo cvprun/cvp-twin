@@ -131,7 +131,8 @@
   `undefined` 를 넘겨, 고른 뒤 Radix 가 "uncontrolled → controlled" 경고를 냈다(앱에서도 같다). 값이 없으면 `''`
   (자리 표시)를 넘긴다
 - **공개 진입점에 더한 것**: `inspectGlb` · `modelImportOf` · `inspectScreenImage` 와 그 타입. host 가 파일을 받기 전에
-  검사할 수 있다
+  검사할 수 있다. 앱에 남는 화면(씬 만들기 · 관리자의 카탈로그 썸네일)이 쓰는 `defaultTwinNodes`(`core`) ·
+  `createThumbnailSession`(루트)도 낸다
 - **스킨 메시 복제**: 캔버스는 받은 GLB 장면을 노드마다 `scene.clone(true)` 로 복제했다. 뼈대가 있는 모델(스킨
   메시)은 이렇게 복제하면 뼈가 원본에 남아 노드의 위치 · 배율을 받지 않는다(앱에서도 같다). 스킨 메시가 있으면
   `SkeletonUtils.clone` 으로 복제한다(`lib/twin/clone-scene.ts`, 데모 견본의 Fox 로 드러났다)
