@@ -1,6 +1,6 @@
 # 앱 적용 후속 로드맵
 
-> **상태: 계획 (2026-12-15). 구현 전.**
+> **상태: 구현 완료(push 대기, 2026-12-15).** 남은 것은 §7 의 사용자 실행이다.
 
 twin.cvp.run 이 `@cvprun/twin@0.4.0` 을 받아 엔진 사본을 지웠다. 그 일을 하는 동안 받아 쓰는 쪽이 우회했거나 라이브러리에
 알릴 일로 남긴 여덟 가지를 이 저장소에서 고치고 `0.5.0` 으로 낸다. 화면의 동작은 바꾸지 않는다. 바뀌는 것은 콘솔의 알림
@@ -757,29 +757,77 @@ rolldownOptions: {
 
 ### Phase 7. 버전 `0.5.0` 과 전체 검증
 
-- [ ] 버전을 올린다: `package.json` 의 `version` · `src/core.ts` 의 `VERSION` · `package-lock.json` 의 두 줄.
+- [x] 버전을 올린다: `package.json` 의 `version` · `src/core.ts` 의 `VERSION` · `package-lock.json` 의 두 줄.
       `CHANGELOG.md` 의 `0.5.0` 절에 날짜를 적는다. `src/core.test.ts` 의 두 건이 통과한다
-- [ ] `env -u DISPLAY ./check-all.sh` 의 모든 단계가 통과한다
-- [ ] 시험 출력의 콘솔 블록과 미처리 오류가 0 이다(`env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run`)
-- [ ] 시험 수를 Phase 0 의 기준과 견줘 적는다(더한 것 · 지운 것). E2E 는 기준보다 한 건 많다
-- [ ] §2.2 의 여덟 가지를 하나씩 닫는다. 표로 적는다: 무엇으로 확인했는지(시험 이름 · 명령)와 결과
-- [ ] `./node scripts/entry-weight.mjs` 의 마지막 값을 §2.6 의 표와 나란히 적는다
-- [ ] `BOUNDARY_EXCEPTIONS`(`scripts/boundary-exceptions.mjs`)가 비어 있다
-- [ ] §2.9 의 공용 파일이 바뀌지 않았다. 아래 명령의 출력이 비어 있다
+- [x] `env -u DISPLAY ./check-all.sh` 의 모든 단계가 통과한다
+- [x] 시험 출력의 콘솔 블록과 미처리 오류가 0 이다(`env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run`)
+- [x] 시험 수를 Phase 0 의 기준과 견줘 적는다(더한 것 · 지운 것). E2E 는 기준보다 한 건 많다
+- [x] §2.2 의 여덟 가지를 하나씩 닫는다. 표로 적는다: 무엇으로 확인했는지(시험 이름 · 명령)와 결과
+- [x] `./node scripts/entry-weight.mjs` 의 마지막 값을 §2.6 의 표와 나란히 적는다
+- [x] `BOUNDARY_EXCEPTIONS`(`scripts/boundary-exceptions.mjs`)가 비어 있다
+- [x] §2.9 의 공용 파일이 바뀌지 않았다. 아래 명령의 출력이 비어 있다
 
   ```sh
   git diff --stat 5e0cc54 -- check-all.sh .github scripts/build-lib.mjs scripts/package-info.mjs scripts/pack-check.mjs
   ```
 
-- [ ] tarball 확인: `./npm pack` 한 `0.5.0` 을 임시 폴더에 풀어, `/core` 의 `defaultTwinNodes` · `twinDocumentSchema`,
+- [x] tarball 확인: `./npm pack` 한 `0.5.0` 을 임시 폴더에 풀어, `/core` 의 `defaultTwinNodes` · `twinDocumentSchema`,
       `/viewer` 의 `useViewerVrSettings`, `/editor` 의 `useEditorSidebarWidth` · `ManagedScreenImageLibrary`, 루트의
       `TwinListOptions`(타입)를 쓰는 한 파일이 `tsc`(`skipLibCheck: false`)를 통과한다. `TwinScene` 의 `project_id`
       를 읽는 파일은 실패한다
-- [ ] 이 파일의 상태 줄을 "구현 완료(push 대기)" 로 바꾸고 §7 을 사용자에게 넘긴다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] 이 파일의 상태 줄을 "구현 완료(push 대기)" 로 바꾸고 §7 을 사용자에게 넘긴다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `chore: Bump version to 0.5.0`)
 
 구현 중 드러난 것:
+
+- 버전을 네 곳에서 올렸다: `package.json` · `src/core.ts` 의 `VERSION` · `package-lock.json` 의 두 줄 · 변경 기록의
+  날짜(`unreleased` → `2026-12-15`). `src/core.test.ts` 5건이 통과한다
+- 전체 점검의 첫 실행은 E2E 15번(카탈로그 썸네일)이 빈 씬을 여는 5초 기다림에서 실패했다. 같은 컴퓨터에서 다른
+  저장소의 점검이 함께 실행되어 부하 평균이 33 ~ 36 이었다. 그 건만 세 번 되풀이하면 모두 통과하고(건마다 17 ~ 19초),
+  부하가 내려간 뒤 다시 실행한 전체 점검은 모든 단계가 통과한다. 시험은 고치지 않았다
+- 시험 출력: `stderr |` · `stdout |` 블록 0, 미처리 오류 0
+- 시험 수: 파일 200 · 2,793건 → 파일 202 · 2,826건(+33). Phase 2 가 17건, Phase 3 이 1건, Phase 4 가 3건(새 파일
+  `src/types/twin.test.ts` 와 가짜 host 1건), Phase 5 가 10건(새 파일 `src/lib/twin/environment/defaults.test.ts` 4건 ·
+  `src/boundary.test.ts` 6건), Phase 6 이 2건을 더했다. 지운 건은 없다(Phase 1 이 그림자 맵의 한 건을 이름과 기대값만
+  바꿨다). E2E 는 19건 → 20건이다(18번)
+- 여덟 가지를 닫는다
+
+  | #   | 확인한 것                                                                                                                                                                                        | 결과                                                             |
+  | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+  | F1  | E2E `18 draws a scene with a sky and a shadow-casting sun`(콘솔의 경고가 0 이어야 통과한다) · `src/lib/three-renderer.test.ts`                                                                   | 통과. 고치기 전의 코드에서는 E2E 18번이 그 알림으로 실패했다     |
+  | F2  | `src/viewer/TwinViewer.test.tsx` 의 "주소가 목록과 무관하다고 알린 host 에서는 모델 목록을 한 번도 읽지 않는다" · `src/host/hooks.test.tsx` 의 "…목록을 읽지 않고, 목록이 바뀌어도 같은 함수다"  | 통과. 알리지 않은 host 는 앞과 같이 읽는다                       |
+  | F3  | `src/editor/TwinSceneEditor.test.tsx` 의 "열었을 때는 읽지 않고, 노드를 처음 펼칠 때 읽기 시작해 다시 접어도 끄지 않는다" · `useBindingScreenImages.test.tsx` · `useScreenImageLibrary.test.tsx` | 통과. 켜는 조건을 "지금 펼친 노드가 있다" 로 바꾸면 실패한다     |
+  | F4  | `src/index.test.ts` 의 "조립 도우미를 낸다" · tarball 을 쓰는 파일의 `tsc`                                                                                                                       | 통과                                                             |
+  | F5  | `src/boundary.test.ts` 의 "bundle weight" 6건 · `pack:check` 의 묶음 무게와 브라우저 단계 · `./node scripts/entry-weight.mjs`                                                                    | 통과. 한도를 1 B 로 낮추면 `pack:check` 가 실패한다              |
+  | F6  | `docs/guides/origin.md` 의 두 문장. 발자국은 이 저장소에서 다시 셌다(Phase 6)                                                                                                                    | 고쳤다                                                           |
+  | F7  | `src/types/twin.test.ts` 2건 · tarball 에서 `TwinScene` 의 `project_id` 를 읽는 파일의 `tsc` · `dist-lib` 의 선언                                                                                | 통과. 그 파일은 TS2339 로 실패하고, 선언에 `UserSummary` 가 없다 |
+  | F8  | `CHANGELOG.md`(`0.1.0` 부터) · `src/core.test.ts` 의 "CHANGELOG.md" 2건                                                                                                                          | 통과. 버전을 올리고 그 절에 날짜를 적지 않으면 실패한다          |
+
+- 묶음 무게의 마지막 값(B). 앞의 두 열은 §2.6 에서 플랜을 쓰며 잰 것이다
+
+  | 가져오는 것                        | §2.6 의 "지금" | §2.6 의 "모듈 보존" | 마지막  |
+  | ---------------------------------- | -------------- | ------------------- | ------- |
+  | `/core` 의 스키마 여섯과 상수      | 345,650        | 3,059               | 3,041   |
+  | `/core` 의 상수만                  | 345,631        | 42                  | 56      |
+  | `/core` 의 문서 · 기록 · 값 함수   | 349,273        | 3,620               | 3,634   |
+  | `/core` 의 `defaultTwinNodes`      | 347,488        | 344,366             | 13,368  |
+  | `/core` 의 `builtinTwinAssets`     | 346,617        | 343,483             | 343,528 |
+  | 루트의 `twinI18n` 만               | 392,017        | 40,412              | 40,404  |
+  | 루트의 `createThumbnailSession` 만 | 357,518        | 348,386             | 350,468 |
+  | `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 351,690        | 67                  | 81      |
+  | `/viewer` 의 `TwinViewer`          | 475,124        | 472,023             | 468,135 |
+  | `/editor` 의 `TwinSceneEditor`     | 536,022        | 535,794             | 527,824 |
+
+  `defaultTwinNodes` 는 모듈 보존만으로는 줄지 않던 것을 빌더 둘을 곧바로 가져오게 해 줄였다. 문구만 가져온 묶음이
+  함께 가져오는 바깥 패키지는 0개다
+
+- `BOUNDARY_EXCEPTIONS` 는 빈 배열이다. 공용 파일의 `git diff --stat 5e0cc54 -- …` 는 비어 있다
+- tarball: `./npm pack` 이 `cvprun-twin-0.5.0.tgz` 를 낸다(955 파일 · 묶은 크기 1.5 MB · 푼 크기 5.1 MB, `chunks/` 없음).
+  임시 폴더에 풀어 확인했다. 네 진입점의 이름을 쓰는 파일은 `tsc`(`skipLibCheck: false`)를 통과하고, `TwinScene` 의
+  `project_id` 를 읽는 파일은 `TS2339: Property 'project_id' does not exist on type 'TwinScene'` 로 실패한다. Node 로
+  `/core` 를 읽으면 `VERSION` 이 `0.5.0` 이고 `defaultTwinNodes()` 가 하늘 · 지면 노드 둘을 낸다
+- 시험 2,826건, E2E 20건이 통과한다
 
 ## 7. 사용자 실행
 

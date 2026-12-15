@@ -4,7 +4,7 @@ Changes to `@cvprun/twin` that a consumer of the package can see, newest first. 
 versions are listed. Each version has the sections that apply: breaking changes, additions, fixes and
 what to do when upgrading.
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-15)
 
 ### Breaking changes
 
