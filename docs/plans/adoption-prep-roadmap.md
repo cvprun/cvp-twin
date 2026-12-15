@@ -1,6 +1,6 @@
 # 앱 적용 준비 로드맵
 
-> **상태: 계획 (2026-12-15). 구현 전.**
+> **상태: 구현 완료(push 대기) (2026-12-15). 사용자 실행(§7) 대기.**
 
 원본 앱(twin.cvp.run)이 `@cvprun/twin` 을 받아 쓰고 자기 사본을 지우기 전에, 라이브러리가 먼저 바꿔 둘 것을 한다.
 앱에 남는 화면이 쓰는 것을 공개 진입점에 내고, `core` 에 섞여 있는 앱의 REST 계약과 시드 SQL 을 덜어 내고, 범위
@@ -432,24 +432,32 @@ host 의 수명 계약(§4.3)을 문서와 시험으로 둔다. 제품 코드는
 
 ### Phase 4. 버전 `0.4.0` 과 전체 검증
 
-- [ ] 버전을 올린다: `package.json` 의 `version` · `src/core.ts` 의 `VERSION` · `package-lock.json` 의 두 줄(루트 패키지의
+- [x] 버전을 올린다: `package.json` 의 `version` · `src/core.ts` 의 `VERSION` · `package-lock.json` 의 두 줄(루트 패키지의
       `version`). `0.3.1` 을 올린 커밋(`8c4bbb5`)과 같은 세 파일이다. `src/core.test.ts` 의 "package.json 의 version 과
       같다" 가 통과한다
-- [ ] `./check-all.sh` 의 모든 단계(format · lint · build · pack · storybook · test · e2e)가 통과한다
-- [ ] 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류가 0 이다. 확인 명령은
+- [x] `./check-all.sh` 의 모든 단계(format · lint · build · pack · storybook · test · e2e)가 통과한다
+- [x] 시험 출력의 콘솔 블록(`stderr |` · `stdout |`)과 미처리 오류가 0 이다. 확인 명령은
       `env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run` 이다. 경고가 있으면 원인을 고친다(끄거나 가리지 않는다)
-- [ ] 시험 수를 기준선과 견줘 적는다(뺀 것 8 · 더한 것). E2E 19건이 모두 통과한다
-- [ ] `BOUNDARY_EXCEPTIONS`(`scripts/boundary-exceptions.mjs`)가 비어 있다
-- [ ] 공개 저장소 점검: `git grep -n -i -E "/home/|/api/|app\.cvp\.run/docs" -- . ':!docs/plans'` 에 이 플랜이 더한 줄이
+- [x] 시험 수를 기준선과 견줘 적는다(뺀 것 8 · 더한 것). E2E 19건이 모두 통과한다
+- [x] `BOUNDARY_EXCEPTIONS`(`scripts/boundary-exceptions.mjs`)가 비어 있다
+- [x] 공개 저장소 점검: `git grep -n -i -E "/home/|/api/|app\.cvp\.run/docs" -- . ':!docs/plans'` 에 이 플랜이 더한 줄이
       없다
-- [ ] tarball 확인: `./run pack:check` 가 통과하고, 스모크 프로젝트에서 `@cvprun/twin/core` 의 `defaultTwinNodes` ·
+- [x] tarball 확인: `./run pack:check` 가 통과하고, 스모크 프로젝트에서 `@cvprun/twin/core` 의 `defaultTwinNodes` ·
       `twinChannelValueSchema` · `TwinDocumentJson`(타입)과 `@cvprun/twin` 의 `createThumbnailSession` 을 가져오는 한
       파일이 `tsc` 를 통과한다(스모크 프로젝트를 고쳐야 하면 `scripts/pack-check.mjs` 는 세 저장소에서 같은 파일이므로
       고치지 않고, 임시 폴더에서 손으로 한 번 확인해 결과를 적는다)
-- [ ] 이 파일의 상태 줄을 "구현 완료(push 대기)" 로 바꾸고 §7 을 사용자에게 넘긴다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `chore: Bump version to 0.4.0`)
+- [x] 이 파일의 상태 줄을 "구현 완료(push 대기)" 로 바꾸고 §7 을 사용자에게 넘긴다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `chore: Bump version to 0.4.0`)
 
 구현 중 드러난 것:
+
+- 시험 200 파일 · 2,793건. 기준선(199 파일 · 2,798건)에서 지운 14건 · 더한 9건(Phase 1 의 2 · Phase 2 의 4 · Phase 3
+  의 3). E2E 19건, 콘솔 블록 0, `BOUNDARY_EXCEPTIONS` 는 빈 배열이다
+- 공개 저장소 점검(`git grep -n -i -E "/home/|/api/|app\.cvp\.run/docs" -- . ':!docs/plans'`)은 0 줄이다
+- tarball 확인: `npm pack` 한 `@cvprun/twin@0.4.0` 을 임시 폴더에 풀고 의존을 이 저장소의 `node_modules` 로 이어,
+  `@cvprun/twin/core` 의 `defaultTwinNodes` · `serializeTwinDocument` · `twinChannelValueSchema` · `TwinDocumentJson` ·
+  `VERSION` 과 루트의 `createThumbnailSession` · `ThumbnailSession` 을 쓰는 파일이 `tsc`(`skipLibCheck: false`)를
+  통과했다. `renderParametricSeedSql` · `twinValuesWriteSchema` 를 가져오는 파일은 TS2305 · TS2724 로 실패한다
 
 ## 7. 사용자 실행
 
