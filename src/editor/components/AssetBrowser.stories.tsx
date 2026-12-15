@@ -31,15 +31,11 @@ export const WithProjectModels: Story = {
     models: [
       {
         id: '11111111-1111-1111-1111-111111111111',
-        project_id: 'p1',
         name: '1층 공장동',
         file_name: 'hall.glb',
         byte_size: 18_400_000,
         triangle_count: 148_320,
         bbox: {w: 62.4, h: 9.8, d: 38.1, minY: 0},
-        created_by: null,
-        created_at: '2026-09-01T00:00:00Z',
-        updated_at: '2026-09-01T00:00:00Z',
       } satisfies TwinModel,
     ],
   },

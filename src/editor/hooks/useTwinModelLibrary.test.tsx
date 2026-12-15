@@ -15,15 +15,11 @@ import type {TwinModel} from '@/types/twin';
 
 const MODEL: TwinModel = {
   id: 'model-1',
-  project_id: 'project-1',
   name: '프레스',
   file_name: 'press.glb',
   byte_size: 2048,
   triangle_count: 1200,
   bbox: {w: 2, d: 1, h: 3, minY: -0.5},
-  created_by: null,
-  created_at: '2026-01-01T00:00:00.000Z',
-  updated_at: '2026-01-01T00:00:00.000Z',
 };
 
 function renderLibrary(host: TwinHost, options: TwinModelLibraryOptions = {}) {

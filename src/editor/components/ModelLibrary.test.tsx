@@ -16,15 +16,11 @@ import type {TwinModel} from '@/types/twin';
 function model(overrides: Partial<TwinModel> = {}): TwinModel {
   return {
     id: 'm1',
-    project_id: 'p1',
     name: 'Hall',
     file_name: 'hall.glb',
     byte_size: 1024 * 1024,
     triangle_count: 1200,
     bbox: {w: 12.4, h: 3.2, d: 8, minY: 0},
-    created_by: null,
-    created_at: '',
-    updated_at: '',
     ...overrides,
   };
 }

@@ -11,14 +11,9 @@ function image(
 ): TwinScreenImage {
   return {
     id,
-    project_id: 'project-1',
     name,
-    content_type: 'image/png',
-    byte_size: 20480,
     width,
     height,
-    created_by: null,
-    created_at: '2026-11-17T00:00:00.000Z',
   };
 }
 

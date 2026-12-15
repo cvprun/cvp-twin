@@ -65,7 +65,7 @@ describe('데모 host', () => {
       document,
     });
 
-    expect(saved).toMatchObject({version: 2, node_count: 1});
+    expect(saved).toEqual({version: 2});
     expect(store.getState().scene?.document).toEqual(document);
     expect(store.getState().dirtySinceExport).toBe(true);
 
@@ -91,7 +91,6 @@ describe('데모 host', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0].id).toEqual(expect.any(String));
     expect(store.getState().scene?.bindings).toEqual(saved);
-    expect(store.getState().scene?.binding_count).toBe(1);
   });
 
   it('값을 쓰면 스냅숏에 곧바로 보이고, null 은 처음 값으로 되돌린다', () => {
@@ -311,7 +310,6 @@ describe('데모 host', () => {
     expect(await host.recordings!.getSegment(recording.id, 1)).toBeNull();
     expect(store.getState().recordings[0]).toMatchObject({
       segment_count: 1,
-      sample_count: 1,
       ended_at: expect.any(String),
     });
   });

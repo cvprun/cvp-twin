@@ -132,7 +132,7 @@ describe('createFakeHost — 필수 항목', () => {
         document,
       });
     });
-    expect(saved).toMatchObject({version: 2, node_count: 1});
+    expect(saved).toEqual({version: 2});
     expect(result.current.scene.data?.document).toBe(document);
 
     let failure: unknown;
@@ -170,7 +170,6 @@ describe('createFakeHost — 필수 항목', () => {
 
     expect(result.current.scene.data?.bindings).toHaveLength(1);
     expect(result.current.scene.data?.bindings[0].id).toMatch(/^binding-/);
-    expect(result.current.scene.data?.binding_count).toBe(1);
   });
 
   it('시각 표시와 오류 문구', () => {
@@ -271,7 +270,7 @@ describe('createFakeHost — 선택 묶음', () => {
       ).id;
     });
     expect(result.current.images.data).toMatchObject([
-      {name: 'Panel', content_type: 'image/webp', width: 640, height: 360},
+      {name: 'Panel', width: 640, height: 360},
     ]);
     expect(result.current.fns.screenImageUrl?.(imageId)).toContain(imageId);
 
@@ -286,14 +285,9 @@ describe('createFakeHost — 선택 묶음', () => {
       screenImages: [
         {
           id: 'image-1',
-          project_id: 'project-1',
           name: 'Panel',
-          content_type: 'image/png',
-          byte_size: 4,
           width: 640,
           height: 360,
-          created_by: null,
-          created_at: '2026-01-01T00:00:00.000Z',
         },
       ],
     });
@@ -310,6 +304,26 @@ describe('createFakeHost — 선택 묶음', () => {
     expect(createFakeHost({stableContentUrl: true}).models?.stableContentUrl).toBe(
       true
     );
+  });
+
+  it('씨앗의 각본 · 기록은 씬을 적지 않으면 씨앗의 씬의 것이다', () => {
+    const scenario = {id: 's1', name: 'Night', description: '', spec: {}};
+    const recording = {id: 'r1', name: 'Morning', ended_at: null, segment_count: 0};
+    const host = createFakeHost({
+      scene: fakeScene({id: 'line-a'}),
+      scenarios: [scenario, {...scenario, id: 's2', scene_id: 'line-b'}],
+      recordings: [recording],
+    });
+
+    const {result} = hook(host, () => ({
+      mine: useScenarios('line-a'),
+      other: useScenarios('line-b'),
+      recordings: useRecordings('line-a'),
+    }));
+
+    expect(result.current.mine.data?.map(entry => entry.id)).toEqual(['s1']);
+    expect(result.current.other.data?.map(entry => entry.id)).toEqual(['s2']);
+    expect(result.current.recordings.data?.map(entry => entry.id)).toEqual(['r1']);
   });
 
   it('시나리오: 씬마다 만들기 · 고치기 · 지우기', async () => {
@@ -369,7 +383,6 @@ describe('createFakeHost — 선택 묶음', () => {
     expect(result.current.list.data?.[0]).toMatchObject({
       name: 'Morning',
       segment_count: 1,
-      sample_count: 1,
       ended_at: null,
     });
 

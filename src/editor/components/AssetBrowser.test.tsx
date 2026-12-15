@@ -348,15 +348,11 @@ describe('AssetBrowser — 프로젝트 모델 탭', () => {
   function model(): TwinModel {
     return {
       id: 'm1',
-      project_id: 'p1',
       name: 'Hall',
       file_name: 'hall.glb',
       byte_size: 1024,
       triangle_count: 10,
       bbox: {w: 1, h: 1, d: 1, minY: 0},
-      created_by: null,
-      created_at: '',
-      updated_at: '',
     };
   }
 

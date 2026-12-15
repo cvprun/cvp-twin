@@ -12,14 +12,9 @@ const IMAGE_ID = '33333333-3333-4333-8333-333333333333';
 const IMAGES: TwinScreenImage[] = [
   {
     id: IMAGE_ID,
-    project_id: 'project-1',
     name: 'Line A 안내판',
-    content_type: 'image/png',
-    byte_size: 20480,
     width: 1280,
     height: 720,
-    created_by: null,
-    created_at: '2026-11-17T00:00:00.000Z',
   },
 ];
 

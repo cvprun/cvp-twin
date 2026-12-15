@@ -12,15 +12,12 @@ import {
 } from '@/viewer/hooks/useTwinRecordingSet';
 import type {TwinRecording} from '@/types/twin';
 
-const RECORDING = {
+const RECORDING: TwinRecording = {
   id: 'r1',
-  scene_id: 'scene-1',
   name: '11/17 09:00',
-  started_at: '2026-11-17T00:00:00Z',
   ended_at: '2026-11-17T00:10:00Z',
   segment_count: 0,
-  sample_count: 0,
-} as TwinRecording;
+};
 
 const VALUES = {'n1::temp': 50};
 

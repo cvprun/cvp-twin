@@ -7,8 +7,6 @@ import type {TwinBinding, TwinRecording, TwinScenario} from '@/types/twin';
 
 // 스토리의 씬. 시험 · 라이브러리 코드는 가져오지 않는다.
 
-const AT = '2026-11-17T00:00:00.000Z';
-
 function parametric(
   builderId: string,
   name: string,
@@ -64,8 +62,6 @@ const BINDINGS = [
 
 const SCENARIO: TwinScenario = {
   id: 'scenario-1',
-  scene_id: 'scene-1',
-  project_id: 'project-1',
   name: '야간 감속',
   description: '',
   spec: {
@@ -92,24 +88,13 @@ const SCENARIO: TwinScenario = {
       },
     ],
   },
-  created_by: null,
-  created_at: AT,
-  updated_at: AT,
 };
 
 const RECORDING: TwinRecording = {
   id: 'recording-1',
-  scene_id: 'scene-1',
-  project_id: 'project-1',
   name: '11/17 09:00',
-  started_at: AT,
   ended_at: '2026-11-17T00:00:20.000Z',
   segment_count: 1,
-  byte_size: 0,
-  sample_count: 21,
-  created_by: null,
-  created_at: AT,
-  updated_at: AT,
 };
 
 /** 20초 동안 컨베이어가 빨라지는 기록. 1초마다 한 점이다. */

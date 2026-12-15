@@ -38,8 +38,6 @@ export function createStore<S>(initial: S): Store<S> {
 
 /** 데모의 씬 id. 씬은 하나뿐이다. */
 export const SCENE_ID = 'demo-scene';
-/** 데모의 프로젝트 id(행의 `project_id`). */
-export const PROJECT_ID = 'demo';
 
 export interface DemoState {
   /** 지금 연 씬. 없으면 빈 화면이다. */

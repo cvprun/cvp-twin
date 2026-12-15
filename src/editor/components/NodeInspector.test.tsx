@@ -175,15 +175,11 @@ describe('NodeInspector — 프로젝트 모델', () => {
         models={[
           {
             id: 'm1',
-            project_id: 'p1',
             name: 'Hall',
             file_name: 'hall.glb',
             byte_size: 1024,
             triangle_count: 100,
             bbox: {w: 12.4, h: 3.2, d: 8},
-            created_by: null,
-            created_at: '',
-            updated_at: '',
           },
         ]}
       />

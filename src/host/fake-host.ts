@@ -38,8 +38,9 @@ export interface FakeTwinHostSeed {
   assets?: readonly TwinAsset[];
   models?: readonly TwinModel[];
   screenImages?: readonly TwinScreenImage[];
-  scenarios?: readonly TwinScenario[];
-  recordings?: readonly TwinRecording[];
+  /** 씬을 적지 않은 각본 · 기록은 씨앗의 씬(없으면 `scene-1`)의 것이다. */
+  scenarios?: readonly (TwinScenario & {scene_id?: string})[];
+  recordings?: readonly (TwinRecording & {scene_id?: string})[];
   /** 참이면 모델의 주소가 목록과 무관하다고 알린다(`models.stableContentUrl`). 기본은 알리지 않는다. */
   stableContentUrl?: boolean;
 }
@@ -62,24 +63,12 @@ export interface FakeTwinHost extends TwinHost {
   setValues(values: Record<string, TwinValueReading>): void;
 }
 
-const AT = '2026-01-01T00:00:00.000Z';
-
 /** 기본 씬. 시험이 `{...fakeScene(), document}` 처럼 고쳐 쓴다. */
 export function fakeScene(overrides: Partial<TwinSceneDetail> = {}): TwinSceneDetail {
   return {
     id: 'scene-1',
-    project_id: 'project-1',
     name: 'Line 1',
-    slug: null,
-    description: '',
     version: 1,
-    doc_bytes: 0,
-    node_count: 0,
-    binding_count: 0,
-    thumbnail_version: null,
-    created_by: null,
-    created_at: AT,
-    updated_at: AT,
     document: EMPTY_TWIN_DOCUMENT,
     bindings: [],
     ...overrides,
@@ -114,8 +103,10 @@ export function createFakeHost(
   seed: FakeTwinHostSeed = {},
   overrides: Partial<TwinHost> = {}
 ): FakeTwinHost {
+  const seedScene = seed.scene === undefined ? fakeScene() : seed.scene;
+  const seedSceneId = seedScene?.id ?? 'scene-1';
   let state: FakeTwinHostState = {
-    scene: seed.scene === undefined ? fakeScene() : seed.scene,
+    scene: seedScene,
     values: seed.values ?? {},
     models: seed.models ?? [],
     screenImages: seed.screenImages ?? [],
@@ -124,6 +115,16 @@ export function createFakeHost(
     segments: {},
     thumbnails: {},
   };
+  // 각본 · 기록이 어느 씬의 것인가. 포트의 행에는 씬을 가리키는 열이 없으므로 host 가 따로 든다(행은 받은 그대로
+  // 둔다). 적히지 않은 것은 씨앗의 씬의 것이다.
+  const owners = new Map<string, string>();
+  for (const entry of [...(seed.scenarios ?? []), ...(seed.recordings ?? [])]) {
+    if (entry.scene_id !== undefined) {
+      owners.set(entry.id, entry.scene_id);
+    }
+  }
+  const ownedBy = (sceneId: string) => (entry: {id: string}) =>
+    (owners.get(entry.id) ?? seedSceneId) === sceneId;
   const assets = seed.assets ?? builtinTwinAssets();
   const writable = seed.writable ?? true;
   const listeners = new Set<() => void>();
@@ -227,11 +228,7 @@ export function createFakeHost(
             if (scene.version !== expectedVersion) {
               throw new FakeHostError('scene_conflict', {version: scene.version});
             }
-            const saved = {
-              version: scene.version + 1,
-              node_count: document.nodes.length,
-              updated_at: new Date().toISOString(),
-            };
+            const saved = {version: scene.version + 1};
             update({scene: {...scene, ...saved, document}});
             return saved;
           }),
@@ -248,7 +245,7 @@ export function createFakeHost(
             const saved = bindings.map(
               binding => ({...binding, id: nextId('binding')}) as TwinBinding
             );
-            update({scene: {...scene, bindings: saved, binding_count: saved.length}});
+            update({scene: {...scene, bindings: saved}});
             return saved;
           }),
         []
@@ -275,15 +272,11 @@ export function createFakeHost(
             done(input => {
               const model: TwinModel = {
                 id: nextId('model'),
-                project_id: 'project-1',
                 name: input.name,
                 file_name: input.file.name,
                 byte_size: input.file.size,
                 triangle_count: input.triangleCount,
                 bbox: input.bbox,
-                created_by: null,
-                created_at: AT,
-                updated_at: AT,
               };
               update({models: [...state.models, model]});
               return model;
@@ -341,15 +334,9 @@ export function createFakeHost(
             done(input => {
               const image: TwinScreenImage = {
                 id: nextId('image'),
-                project_id: 'project-1',
                 name: input.name,
-                content_type: (input.file.type ||
-                  'image/png') as TwinScreenImage['content_type'],
-                byte_size: input.file.size,
                 width: input.width,
                 height: input.height,
-                created_by: null,
-                created_at: AT,
               };
               update({screenImages: [...state.screenImages, image]});
               return image;
@@ -373,10 +360,7 @@ export function createFakeHost(
     scenarios: {
       useScenarios(sceneId) {
         const all = useSlice(current => current.scenarios);
-        const data = useMemo(
-          () => all.filter(entry => entry.scene_id === sceneId),
-          [all, sceneId]
-        );
+        const data = useMemo(() => all.filter(ownedBy(sceneId)), [all, sceneId]);
         return {data, isLoading: false};
       },
       useCreateScenario: sceneId =>
@@ -385,15 +369,11 @@ export function createFakeHost(
             done(input => {
               const scenario: TwinScenario = {
                 id: nextId('scenario'),
-                scene_id: sceneId,
-                project_id: 'project-1',
                 name: input.name,
                 description: input.description ?? '',
                 spec: input.spec as TwinScenario['spec'],
-                created_by: null,
-                created_at: AT,
-                updated_at: AT,
               };
+              owners.set(scenario.id, sceneId);
               update({scenarios: [...state.scenarios, scenario]});
               return scenario;
             }),
@@ -441,10 +421,7 @@ export function createFakeHost(
     recordings: {
       useRecordings(sceneId) {
         const all = useSlice(current => current.recordings);
-        const data = useMemo(
-          () => all.filter(entry => entry.scene_id === sceneId),
-          [all, sceneId]
-        );
+        const data = useMemo(() => all.filter(ownedBy(sceneId)), [all, sceneId]);
         return {data, isLoading: false};
       },
       useCreateRecording: sceneId =>
@@ -453,18 +430,11 @@ export function createFakeHost(
             done(name => {
               const recording: TwinRecording = {
                 id: nextId('recording'),
-                scene_id: sceneId,
-                project_id: 'project-1',
                 name,
-                started_at: new Date().toISOString(),
                 ended_at: null,
                 segment_count: 0,
-                byte_size: 0,
-                sample_count: 0,
-                created_by: null,
-                created_at: AT,
-                updated_at: AT,
               };
+              owners.set(recording.id, sceneId);
               update({recordings: [...state.recordings, recording]});
               return recording;
             }),
@@ -490,11 +460,7 @@ export function createFakeHost(
           segments: {...state.segments, [recordingId]: segments},
           recordings: state.recordings.map(entry =>
             entry.id === recordingId
-              ? {
-                  ...entry,
-                  segment_count: segments.length,
-                  sample_count: segments.reduce((sum, part) => sum + part.length, 0),
-                }
+              ? {...entry, segment_count: segments.length}
               : entry
           ),
         });

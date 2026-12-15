@@ -335,7 +335,7 @@ describe('useTwinSceneEditing — 충돌', () => {
     const mutateAsync = vi
       .fn()
       .mockRejectedValueOnce(new FakeHostError('scene_conflict', {version: 7}))
-      .mockResolvedValueOnce({version: 8, node_count: 2, updated_at: ''});
+      .mockResolvedValueOnce({version: 8});
     const host = createFakeHost(
       {scene: SCENE},
       {useSaveDocument: () => ({mutate: () => {}, mutateAsync, isPending: false})}

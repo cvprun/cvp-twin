@@ -21,13 +21,7 @@ import {
   type TwinScreenImage,
 } from '@cvprun/twin/core';
 
-import {
-  EMPTY_STATE,
-  PROJECT_ID,
-  SCENE_ID,
-  type DemoState,
-  type Store,
-} from '~/host/store';
+import {EMPTY_STATE, SCENE_ID, type DemoState, type Store} from '~/host/store';
 import type {TwinFile} from '~/intake/export';
 
 /** host 가 던지는 오류. 화면은 `saveConflict` · `modelInUse` 로 읽는다. */
@@ -59,21 +53,10 @@ function sceneRow(
   document: TwinDocument,
   bindings: TwinBinding[]
 ): TwinSceneDetail {
-  const at = now();
   return {
     id: SCENE_ID,
-    project_id: PROJECT_ID,
     name,
-    slug: null,
-    description: '',
     version: 1,
-    doc_bytes: 0,
-    node_count: document.nodes.length,
-    binding_count: bindings.length,
-    thumbnail_version: null,
-    created_by: null,
-    created_at: at,
-    updated_at: at,
     document,
     bindings,
   };
@@ -84,17 +67,11 @@ function scenarioRow(input: {
   description?: string;
   spec: unknown;
 }): TwinScenario {
-  const at = now();
   return {
     id: uuid(),
-    scene_id: SCENE_ID,
-    project_id: PROJECT_ID,
     name: input.name,
     description: input.description ?? '',
     spec: input.spec as TwinScenario['spec'],
-    created_by: null,
-    created_at: at,
-    updated_at: at,
   };
 }
 
@@ -163,8 +140,6 @@ export function saveDocument(
   }
   const saved: TwinDocumentSaved = {
     version: scene.version + 1,
-    updated_at: now(),
-    node_count: input.document.nodes.length,
   };
   store.setState(state => ({
     ...state,
@@ -184,7 +159,7 @@ export function replaceBindings(
   );
   store.setState(state => ({
     ...state,
-    scene: {...scene, bindings, binding_count: bindings.length},
+    scene: {...scene, bindings},
     dirtySinceExport: true,
   }));
   return bindings;
@@ -232,18 +207,13 @@ export function addModel(store: Store<DemoState>, input: ModelInput): TwinModel 
   const state = store.getState();
   const existing = state.models.find(model => model.id === input.id);
   if (existing) return existing;
-  const at = now();
   const model: TwinModel = {
     id: input.id,
-    project_id: PROJECT_ID,
     name: input.name,
     file_name: input.file.name,
     byte_size: input.file.size,
     triangle_count: input.triangleCount,
     bbox: input.bbox,
-    created_by: null,
-    created_at: at,
-    updated_at: at,
   };
   const url = URL.createObjectURL(input.file);
   store.setState(current => ({
@@ -260,7 +230,7 @@ export function renameModel(
 ): TwinModel {
   const model = store.getState().models.find(entry => entry.id === modelId);
   if (!model) throw new DemoHostError('not_found');
-  const next = {...model, name, updated_at: now()};
+  const next = {...model, name};
   store.setState(state => ({
     ...state,
     models: state.models.map(entry => (entry.id === modelId ? next : entry)),
@@ -306,14 +276,9 @@ export function addScreenImage(
 ): TwinScreenImage {
   const image: TwinScreenImage = {
     id: uuid(),
-    project_id: PROJECT_ID,
     name: input.name,
-    content_type: (input.file.type || 'image/png') as TwinScreenImage['content_type'],
-    byte_size: input.file.size,
     width: input.width,
     height: input.height,
-    created_by: null,
-    created_at: now(),
   };
   const url = URL.createObjectURL(input.file);
   store.setState(state => ({
@@ -374,7 +339,6 @@ export function updateScenario(
     ...(input.name !== undefined && {name: input.name}),
     ...(input.description !== undefined && {description: input.description}),
     ...(input.spec !== undefined && {spec: input.spec as TwinScenario['spec']}),
-    updated_at: now(),
   };
   store.setState(state => ({
     ...state,
@@ -395,20 +359,11 @@ export function deleteScenario(store: Store<DemoState>, scenarioId: string) {
 // ── 녹화 ──────────────────────────────────────────────
 
 export function createRecording(store: Store<DemoState>, name: string): TwinRecording {
-  const at = now();
   const recording: TwinRecording = {
     id: uuid(),
-    scene_id: SCENE_ID,
-    project_id: PROJECT_ID,
     name,
-    started_at: at,
     ended_at: null,
     segment_count: 0,
-    byte_size: 0,
-    sample_count: 0,
-    created_by: null,
-    created_at: at,
-    updated_at: at,
   };
   store.setState(state => ({...state, recordings: [...state.recordings, recording]}));
   return recording;
@@ -442,14 +397,7 @@ export function putSegment(
     ...current,
     segments: {...current.segments, [recordingId]: segments},
     recordings: current.recordings.map(entry =>
-      entry.id === recordingId
-        ? {
-            ...entry,
-            segment_count: segments.length,
-            sample_count: segments.reduce((sum, part) => sum + part.length, 0),
-            updated_at: now(),
-          }
-        : entry
+      entry.id === recordingId ? {...entry, segment_count: segments.length} : entry
     ),
   }));
 }
@@ -466,7 +414,7 @@ export function finalizeRecording(store: Store<DemoState>, recordingId: string) 
   store.setState(state => ({
     ...state,
     recordings: state.recordings.map(entry =>
-      entry.id === recordingId ? {...entry, ended_at: now(), updated_at: now()} : entry
+      entry.id === recordingId ? {...entry, ended_at: now()} : entry
     ),
   }));
 }

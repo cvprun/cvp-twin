@@ -11,14 +11,9 @@ import type {TwinScreenImage} from '@/types/twin';
 
 const IMAGE: TwinScreenImage = {
   id: 'image-1',
-  project_id: 'project-1',
   name: '안내판',
-  content_type: 'image/png',
-  byte_size: 10,
   width: 640,
   height: 360,
-  created_by: null,
-  created_at: '2026-01-01T00:00:00.000Z',
 };
 
 const renderLibrary = () => null;

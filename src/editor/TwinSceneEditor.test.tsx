@@ -78,15 +78,11 @@ const BINDINGS = [
 
 const MODEL: TwinModel = {
   id: 'model-1',
-  project_id: 'project-1',
   name: '프레스',
   file_name: 'press.glb',
   byte_size: 2048,
   triangle_count: 1200,
   bbox: {w: 2, d: 1, h: 3, minY: -0.5},
-  created_by: null,
-  created_at: '2026-01-01T00:00:00.000Z',
-  updated_at: '2026-01-01T00:00:00.000Z',
 };
 
 /** 드래그 한 번으로 `belt-1` 을 옮긴 자리. */
@@ -251,7 +247,7 @@ describe('TwinSceneEditor', () => {
     const mutateAsync = vi
       .fn()
       .mockRejectedValueOnce(new FakeHostError('scene_conflict', {version: 7}))
-      .mockResolvedValueOnce({version: 8, node_count: 2, updated_at: ''});
+      .mockResolvedValueOnce({version: 8});
     const {user} = await renderEditor({}, {useSaveDocument: saveMutation(mutateAsync)});
 
     editSomething();

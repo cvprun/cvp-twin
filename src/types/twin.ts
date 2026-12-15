@@ -9,8 +9,6 @@ import type {
   TwinValueTarget,
 } from '@/schemas/twin';
 
-import type {UserSummary} from '@/types/users';
-
 export type {
   TwinBindingInput,
   TwinScreenImageTarget,
@@ -109,25 +107,19 @@ export interface TwinDocumentJson {
   nodes: readonly unknown[];
 }
 
-/** 씬 목록의 한 줄. 문서 본문 대신 규모만 싣는다. */
+/*
+ * 아래의 씬 · 각본 · 기록 · 모델 · 화면 이미지는 host 포트가 주고받는 행이다. 화면이 읽는 열과 `core` 의 입력
+ * 스키마 · 내보내기 파일이 싣는 열만 적는다. host 는 더 넓은 행을 넘겨도 된다(자기 저장소의 열을 그대로 둔 행 등).
+ * 라이브러리는 여기 적힌 열만 읽는다. 열의 집합은 `types/twin.test.ts` 가 고정하고 docs/guides/host-port.md 의
+ * "행의 꼴" 이 적는다. 열을 더하면 둘을 함께 고친다.
+ */
+
+/** 씬의 머리. 문서 본문 없이 화면이 읽는 것만 싣는다. */
 export interface TwinScene {
   id: string;
-  project_id: string;
   name: string;
-  /** 주소 슬러그. 없으면 UUID 로만 연다. 링크는 `slug ?? id` 다. */
-  slug: string | null;
-  description: string;
   /** 문서 저장의 버전. 저장 요청의 `expectedVersion` 으로 되돌려 보낸다. */
   version: number;
-  doc_bytes: number;
-  node_count: number;
-  binding_count: number;
-  /** 썸네일이 있으면 그 갱신 표지(캐시 무효 `?v=`). 없으면 null 이다. */
-  thumbnail_version: string | null;
-  /** 만든 사람. 계정이 지워졌으면 null 이다. */
-  created_by: UserSummary | null;
-  created_at: string;
-  updated_at: string;
 }
 
 /** 씬 하나. 문서와 바인딩이 한 왕복에 온다 — 둘이 있어야 첫 프레임이 선다. */
@@ -136,11 +128,9 @@ export interface TwinSceneDetail extends TwinScene {
   bindings: TwinBinding[];
 }
 
-/** `PUT …/scenes/:id/document` 의 성공 응답. */
+/** 문서 저장의 결과. 다음 저장이 되돌려 보낼 버전이다. */
 export interface TwinDocumentSaved {
   version: number;
-  updated_at: string;
-  node_count: number;
 }
 
 // ── 각본 ──────────────────────────────────────────────
@@ -150,33 +140,22 @@ export type TwinScenarioSpecJson = Record<string, unknown>;
 
 export interface TwinScenario {
   id: string;
-  scene_id: string;
-  project_id: string;
   name: string;
+  /** 화면은 읽지 않는다. 입력 스키마와 내보내기 파일의 각본 항목이 싣는다. */
   description: string;
   spec: TwinScenarioSpecJson;
-  created_by: UserSummary | null;
-  created_at: string;
-  updated_at: string;
 }
 
 // ── 기록 ──────────────────────────────────────────────
 
-/** 값 세그먼트는 R2 에 있고 여기엔 색인만 있다. */
+/** 기록의 색인. 값 조각은 host 가 따로 둔다(`recordings.getSegment`). */
 export interface TwinRecording {
   id: string;
-  scene_id: string;
-  project_id: string;
   name: string;
-  started_at: string;
   /** 진행 중이면 null 이다. 타임라인이 길이를 아는 근거다. */
   ended_at: string | null;
+  /** 올라온 조각 수. 되감기가 0 번부터 이 수만큼 읽는다. */
   segment_count: number;
-  byte_size: number;
-  sample_count: number;
-  created_by: UserSummary | null;
-  created_at: string;
-  updated_at: string;
 }
 
 // ── 프로젝트 모델 ─────────────────────────────────────
@@ -194,16 +173,12 @@ export interface TwinModelBBox {
 
 export interface TwinModel {
   id: string;
-  project_id: string;
   name: string;
-  /** 파일 이름(키의 마지막 조각). 내려받기는 `GET …/models/:id/content` 다. */
+  /** 파일 이름. 놓은 노드의 `key` 가 된다(주소는 host 의 `modelContentUrl({modelId, key})`). */
   file_name: string;
   byte_size: number;
   triangle_count: number;
   bbox: TwinModelBBox;
-  created_by: UserSummary | null;
-  created_at: string;
-  updated_at: string;
 }
 
 // ── 화면 이미지 ───────────────────────────────────────
@@ -226,14 +201,9 @@ export interface TwinScreenImageDeleted {
 
 export interface TwinScreenImage {
   id: string;
-  project_id: string;
   name: string;
-  content_type: TwinScreenImageType;
-  byte_size: number;
   width: number;
   height: number;
-  created_by: UserSummary | null;
-  created_at: string;
 }
 
 // ── 에셋 카탈로그(전역) ───────────────────────────────

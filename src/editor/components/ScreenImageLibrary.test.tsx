@@ -19,14 +19,9 @@ vi.mock('@/i18n/useTwinI18n', () => ({
 function image(id: string, name: string): TwinScreenImage {
   return {
     id,
-    project_id: 'p1',
     name,
-    content_type: 'image/png',
-    byte_size: 1024,
     width: 1280,
     height: 720,
-    created_by: null,
-    created_at: '2026-11-17T00:00:00.000Z',
   };
 }
 

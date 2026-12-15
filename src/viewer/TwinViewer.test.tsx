@@ -70,15 +70,12 @@ const toggle = binding({
   rules: {},
 });
 
-const RECORDING = {
+const RECORDING: TwinRecording = {
   id: 'r1',
-  scene_id: 'scene-1',
   name: '11/17 09:00',
-  started_at: '2026-11-17T00:00:00Z',
   ended_at: '2026-11-17T00:10:00Z',
   segment_count: 1,
-  sample_count: 1,
-} as TwinRecording;
+};
 
 function scene(bindings: TwinBinding[]) {
   return fakeScene({
@@ -579,8 +576,6 @@ describe('TwinViewer', () => {
   describe('회귀 기준선', () => {
     const SCENARIO: TwinScenario = {
       id: 's1',
-      scene_id: 'scene-1',
-      project_id: 'project-1',
       name: 'Shift',
       description: '',
       spec: {
@@ -590,9 +585,6 @@ describe('TwinViewer', () => {
         initial: {'n1::temp': 50},
         events: [],
       } as TwinScenario['spec'],
-      created_by: null,
-      created_at: '2026-01-01T00:00:00.000Z',
-      updated_at: '2026-01-01T00:00:00.000Z',
     };
 
     /** 시나리오 묶음은 가짜 host 의 것이고 `useUpdateScenario` 만 바꾼 host 묶음. */

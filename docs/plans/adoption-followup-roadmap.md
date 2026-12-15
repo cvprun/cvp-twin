@@ -342,8 +342,11 @@ export interface TwinScreenImage {
 
 - `src/types/users.ts` 를 지운다
 - 타입마다 "host 는 더 넓은 행을 넘겨도 된다. 라이브러리는 여기 적힌 열만 읽는다" 를 주석으로 적는다
-- 가짜 host 와 데모는 자기 저장 타입을 따로 둔다(예: `interface FakeScenario extends TwinScenario {scene_id: string}`).
-  포트로 내보낼 때는 그대로 넘긴다
+- 가짜 host 는 받은 행을 그대로 두고(시험이 씨앗으로 준 객체와 포트가 내주는 객체가 같아야 한다) 각본 · 기록이
+  어느 씬의 것인지만 따로 든다(id → 씬의 지도). 씨앗에 `scene_id` 를 적은 행은 그 씬의 것이고, 적지 않은 행은 씨앗의
+  씬의 것이다. 데모는 씬이 하나라 가를 것이 없어 포트의 행 타입을 그대로 쓴다. (처음 설계는 둘 다 넓힌 저장 타입을
+  두는 것이었다. 가짜 host 가 행을 복사해 열을 붙이면 객체가 달라져 `useTwinScenarioSet` 의 시험이 어긋났고, 데모는
+  뺀 열을 채우기만 하고 읽지 않았다)
 - 열의 집합은 컴파일 시점 단언으로 고정한다(`src/types/twin.test.ts`). 열을 더하려면 이 시험과 `host-port.md` 를
   함께 고치게 된다
 
@@ -614,27 +617,44 @@ rolldownOptions: {
 
 ### Phase 4. 행 타입에서 앱의 열을 던다
 
-- [ ] §2.7 의 실험을 다시 실행한다. 임시 폴더에 `src` · `demo` 를 복사해 §4.4 의 꼴로 줄이고
+- [x] §2.7 의 실험을 다시 실행한다. 임시 폴더에 `src` · `demo` 를 복사해 §4.4 의 꼴로 줄이고
       `tsc -p tsconfig.app.json --noEmit` 을 실행한다. 시험 · 스토리 · 가짜 host · 데모 밖의 오류가 0 이어야 한다.
       아니면 그 열을 남기고 §4.4 와 §2.7 의 표를 고친다
-- [ ] `src/types/twin.ts` 를 §4.4 대로 고치고 `src/types/users.ts` 를 지운다. `TwinAsset` 과 입력 타입 · 스키마
+- [x] `src/types/twin.ts` 를 §4.4 대로 고치고 `src/types/users.ts` 를 지운다. `TwinAsset` 과 입력 타입 · 스키마
       (`src/schemas/twin.ts`)는 건드리지 않는다
-- [ ] `src/types/twin.test.ts` 를 더한다: 일곱 타입의 열 집합을 컴파일 시점에 단언한다(`./build` 의 `tsc -b` 가
+- [x] `src/types/twin.test.ts` 를 더한다: 일곱 타입의 열 집합을 컴파일 시점에 단언한다(`./build` 의 `tsc -b` 가
       본다). 실행 시점의 건은 하나만 둔다
-- [ ] `src/host/fake-host.ts` · `src/host/story-scene.ts` 가 자기 저장 타입을 쓴다. 가짜 host 의 공개 옵션과 동작은
+- [x] `src/host/fake-host.ts` · `src/host/story-scene.ts` 가 자기 저장 타입을 쓴다. 가짜 host 의 공개 옵션과 동작은
       그대로다(`src/host/fake-host.test.tsx` 가 통과한다)
-- [ ] `demo/host/store.ts` · `actions.ts` · `demo/intake/export.ts` 가 데모의 행 타입을 쓴다. 내보내기 파일의 꼴은
+- [x] `demo/host/store.ts` · `actions.ts` · `demo/intake/export.ts` 가 데모의 행 타입을 쓴다. 내보내기 파일의 꼴은
       그대로다(`document-format.md` 를 고칠 일이 없다. `demo/intake` 의 시험과 E2E 13 이 통과한다)
-- [ ] 시험 · 스토리의 견본에서 뺀 열을 지운다(약 25 파일). 견본을 만드는 도우미가 있으면 그것만 고친다
-- [ ] 진입점의 공개 이름이 줄지 않았는지 본다. `./run build:lib` 뒤 `dist-lib/**/*.d.ts` 에 `UserSummary` 가 없고
+- [x] 시험 · 스토리의 견본에서 뺀 열을 지운다(약 25 파일). 견본을 만드는 도우미가 있으면 그것만 고친다
+- [x] 진입점의 공개 이름이 줄지 않았는지 본다. `./run build:lib` 뒤 `dist-lib/**/*.d.ts` 에 `UserSummary` 가 없고
       일곱 타입이 있다
-- [ ] `docs/guides/host-port.md` 에 "행의 꼴" 절을 더한다: 타입마다 열의 표, "host 는 더 넓은 행을 넘겨도 된다",
+- [x] `docs/guides/host-port.md` 에 "행의 꼴" 절을 더한다: 타입마다 열의 표, "host 는 더 넓은 행을 넘겨도 된다",
       열을 더할 때 고칠 곳. `docs/guides/api.md` 의 관련 설명과 `docs/guides/origin.md` 의 "옮기며 바꾼 것" 을
       고친다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `refactor!: Trim app columns from port rows`, 본문에 `BREAKING CHANGE:` 를 적는다)
 
 구현 중 드러난 것:
+
+- 실험은 임시 폴더가 아니라 작업 트리에서 했다(되돌릴 수 있다). §4.4 의 꼴로 줄이고 `tsc -b` 를 실행하니 오류가 22
+  파일에서 났고 모두 시험 · 스토리 · 가짜 host · 스토리 견본 · 데모였다. 라이브러리 코드의 오류는 0 이다. §2.7 의
+  표는 그대로다
+- 견본의 열은 컴파일러가 가리킨 객체 리터럴에서만 지웠다(TS2353 이 가리킨 줄과 같은 리터럴의, 그 타입에서 뺀 열).
+  `TwinAsset` 의 견본(`thumbnail_version` · `updated_at`)은 건드리지 않았다. 20 파일 · 131줄이다
+- 가짜 host 와 데모의 저장 타입은 §4.4 를 고친 대로다. 가짜 host 의 씨앗은
+  `readonly (TwinScenario & {scene_id?: string})[]` 를 받는다
+- 가짜 host · 데모가 지어내던 열을 본 단언 다섯을 고쳤다: 저장 결과는 `{version}` 이고, 바인딩 수 · 표본 수 · 그림의
+  형식은 보지 않는다. 포트의 동작(버전 올리기 · 충돌 · id 매기기 · 조각 순서)을 보는 단언은 그대로다
+- `src/types/twin.test.ts` 의 단언이 서는지 확인했다: `TwinScreenImage` 에 선택 열 하나를 더하면 그 파일만 컴파일
+  오류가 난다. 실행 시점의 건은 둘이다(일곱 타입을 고정했는지 · host 가 더 넓은 행을 넘겨도 타입이 맞는지)
+- `dist-lib/**/*.d.ts` 에 `UserSummary` 가 없고 일곱 타입이 있다. 진입점의 이름은 줄지 않았다(`UserSummary` 는
+  진입점이 내지 않았다)
+- 데모의 `PROJECT_ID` 상수는 쓰는 곳이 없어져 지웠다. 내보내기 파일의 꼴은 그대로다(`document-format.md` 를 고치지
+  않았다)
+- 시험 2,814건(파일 201), E2E 20건이 통과한다
 
 ### Phase 5. 모듈 보존 빌드
 

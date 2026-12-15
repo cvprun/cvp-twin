@@ -35,8 +35,6 @@ const BINDINGS = [
 
 const SCENARIO: TwinScenario = {
   id: 's1',
-  scene_id: 'scene-1',
-  project_id: 'project-1',
   name: 'Shift',
   description: '',
   spec: {
@@ -46,9 +44,6 @@ const SCENARIO: TwinScenario = {
     initial: {'n1::temp': 50},
     events: [],
   } as TwinScenario['spec'],
-  created_by: null,
-  created_at: '2026-01-01T00:00:00.000Z',
-  updated_at: '2026-01-01T00:00:00.000Z',
 };
 
 function renderSet(
