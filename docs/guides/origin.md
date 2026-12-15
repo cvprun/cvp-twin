@@ -54,7 +54,9 @@
   굽지 않는다. `createThumbnailSession` 의 `render` 는 GPU 가 다 그릴 때까지 주 스레드를 놓고 기다린 뒤 읽고
   (곧바로 읽으면 그동안 화면이 멈춘다), 컨텍스트를 잃었으면 빈 그림 대신 던진다
 - **파라메트릭 에셋의 모습**: 빌더 전부의 지오메트리를 다시 다듬었다(실루엣 · 비율 · 2차 디테일 · 재질 배분).
-  파라미터 · 채널 · 기준점 · 화면 사각형 · 발자국은 그대로다. 재질 키에 `steel` · `chrome` · `housing` ·
+  파라미터 · 채널 · 기준점 · 화면 사각형은 그대로다. 발자국(`bbox`)은 113종 가운데 76종이 달라졌다(0.05 m 이하
+  61종 · 0.05 ~ 0.5 m 14종 · 그보다 큰 것 1종: `skyline-backdrop` 의 13.231 m). 다듬기 전의 행으로 자기 카탈로그를
+  채워 둔 host 는 `builtinTwinAssets()` 로 다시 채운다. 재질 키에 `steel` · `chrome` · `housing` ·
   `safety` · `signal` · `wood` · `concrete` · `led` 를 더했고, `MeshBuilder` 에 `bevelBox` · `lathe` · `sphere` ·
   `torus` · `cylinderBetween` · `beam` 을 더했다. 재질은 뷰어와 썸네일이 같은 `parametricMaterial`
   (`lib/twin/parametric/geometry.ts`)로 만든다 — `glass` 는 비쳐 보이고, `lamp` · `led` 는 스스로 빛나며 상태색이
@@ -110,7 +112,8 @@
 - **주석의 규칙 문서**: 앱의 `docs/rules/…` 를 가리키던 꼬리표는 이 저장소에 없는 문서라 지웠다
 - **편집기 페이지 → `TwinSceneEditor`**: 뷰어와 같이 주소 훅은 `sceneId` 로, 역할 확인은 `useWritable` 로, 제목 줄은
   `SceneHeader`(뷰어와 함께 쓴다) · `headerStart` · `headerEnd` 로 바꿨다. "목록으로" 단추(`navigate`)는 `onExit`
-  와 `onOpenViewer` 로 바꾸고, 바뀐 것이 있으면 편집기가 먼저 묻는다(앱은 라우터의 차단기가 물었다). 바뀜 상태는
+  와 `onOpenViewer` 로 바꾸고, 바뀐 것이 있으면 편집기가 먼저 묻는다(앱의 편집기 페이지는 창을 닫거나 새로 고칠 때의 `beforeunload` 확인만
+  걸고, 페이지 안에서 떠날 때는 묻지 않았다). 바뀜 상태는
   `onDirtyChange` 로 알린다. 저장 충돌(`scene_conflict`)은 `saveConflict`, 쓰이는 모델 지우기(`model_in_use`)는
   `models.modelInUse`, 썸네일 올리기는 `thumbnail.save` 다. 썸네일 묶음이 없으면 캔버스를 찍지 않는다
 - **`projectId` prop 을 지웠다**: 화면 그림 · 모델 가져오기 · 에셋 카탈로그는 포트를 읽는 훅

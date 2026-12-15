@@ -67,4 +67,5 @@ React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · �
 
 - 커밋은 영어 Conventional Commits(제목 50자 이내)
 - README.md 는 영어, README.ko.md · CLAUDE.md · docs/ 는 한국어(문어체 `~한다`)
+- `CHANGELOG.md` 는 영어로 쓰고, 버전을 올리면 그 버전의 절을 쓴다([게시](docs/guides/publishing.md)의 "게시")
 - 공개 저장소다. 비밀 · 개인 이름 · 이메일 · 비공개 저장소의 경로를 넣지 않는다

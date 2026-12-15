@@ -95,9 +95,15 @@
 
 ## 게시
 
-1. `package.json` 의 `version` 을 올리고 커밋한다
-2. 같은 이름의 태그를 민다: `git tag 0.1.0 && git push origin 0.1.0`(`v` 를 붙이지 않는다)
-3. `.github/workflows/publish.yml` 이 태그와 `version` 이 같은지 보고, CI 와 같은 점검을 실행한 뒤 `npm publish` 한다
+1. `CHANGELOG.md` 의 맨 위에 그 버전의 절을 쓴다(영어). 절은 호환이 어긋나는 변경(Breaking changes) · 더한 것
+   (Added) · 고친 것(Fixed) · 올릴 때 할 일(Upgrade notes)이고 내용이 없는 절은 쓰지 않는다. 커밋 제목을 옮기지 않고
+   받아 쓰는 쪽에서 보이는 변화를 적는다. 머리는 `## 0.5.0 (2026-12-15)` 꼴이고, 아직 내지 않은 동안은 날짜 자리에
+   `unreleased` 를 둔다
+2. 버전을 세 곳에서 함께 올리고 커밋한다: `package.json` 의 `version` · `src/core.ts` 의 `VERSION` ·
+   `package-lock.json`(맨 위와 `packages[""]` 의 `version`). 변경 기록의 그 절에 날짜를 적는다. `src/core.test.ts` 가
+   `VERSION` 과 `package.json` 이 같은지, 변경 기록에 그 버전의 절이 날짜와 함께 있는지 본다
+3. 같은 이름의 태그를 민다: `git tag 0.1.0 && git push origin 0.1.0`(`v` 를 붙이지 않는다)
+4. `.github/workflows/publish.yml` 이 태그와 `version` 이 같은지 보고, CI 와 같은 점검을 실행한 뒤 `npm publish` 한다
 
 인증은 npm 의 Trusted Publishing(OIDC)이다. 저장소에 npm 토큰 비밀을 두지 않는다. npm 의 패키지 설정에서 이 저장소와
 `publish.yml` 을 Trusted Publisher 로 등록해야 한다. 패키지가 아직 없어 등록할 수 없으면 첫 버전만 로컬에서

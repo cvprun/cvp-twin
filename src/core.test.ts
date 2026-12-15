@@ -46,6 +46,35 @@ describe('VERSION', () => {
   });
 });
 
+describe('CHANGELOG.md', () => {
+  /** 버전 절의 머리(`## 0.5.0 (2026-12-15)`). 아직 내지 않은 맨 위 절은 날짜 자리에 `unreleased` 를 적는다. */
+  const headings = [
+    ...readFileSync(join(__dirname, '..', 'CHANGELOG.md'), 'utf8').matchAll(
+      /^## (\d+\.\d+\.\d+) \(([^)]+)\)$/gm
+    ),
+  ].map(match => ({version: match[1], date: match[2]}));
+
+  it('package.json 의 version 절이 날짜와 함께 있다', () => {
+    // 버전을 올리고 변경 기록을 쓰지 않으면 여기서 실패한다(docs/guides/publishing.md 의 "게시").
+    const entry = headings.find(heading => heading.version === PKG.version);
+    expect(entry?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('새 버전이 위에 있고, 날짜가 없는 절은 맨 위의 내지 않은 버전뿐이다', () => {
+    const order = (version: string) =>
+      version.split('.').reduce((sum, part) => sum * 1000 + Number(part), 0);
+    const versions = headings.map(heading => order(heading.version));
+    expect(versions.length).toBeGreaterThan(1);
+    expect(versions).toEqual([...versions].sort((a, b) => b - a));
+    expect(new Set(versions).size).toBe(versions.length);
+    const undated = headings.filter(
+      heading => !/^\d{4}-\d{2}-\d{2}$/.test(heading.date)
+    );
+    expect(undated.every(heading => heading === headings[0])).toBe(true);
+    expect(undated.every(heading => heading.date === 'unreleased')).toBe(true);
+  });
+});
+
 describe('내보내기', () => {
   it('export * 로 내는 모듈의 이름과 명시해 내는 이름이 겹치지 않는다', () => {
     const core = readFileSync(join(__dirname, 'core.ts'), 'utf8');

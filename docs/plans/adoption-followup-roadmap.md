@@ -717,22 +717,43 @@ rolldownOptions: {
 
 ### Phase 6. 문서 정정과 변경 기록
 
-- [ ] `docs/guides/origin.md` 의 두 문장을 §4.6 대로 고친다. 발자국의 수를 다시 세고, 센 방법과 수를 아래에 적는다
-- [ ] `CHANGELOG.md` 를 영어로 쓴다(D11). `0.5.0` 절은 Phase 1 ~ 5 의 커밋에서, 앞 버전은 태그 사이의 커밋에서
+- [x] `docs/guides/origin.md` 의 두 문장을 §4.6 대로 고친다. 발자국의 수를 다시 세고, 센 방법과 수를 아래에 적는다
+- [x] `CHANGELOG.md` 를 영어로 쓴다(D11). `0.5.0` 절은 Phase 1 ~ 5 의 커밋에서, 앞 버전은 태그 사이의 커밋에서
       적는다. `0.5.0` 의 "Upgrade notes" 는 §4.7 의 여섯이다. `0.4.0` · `0.3.1` 의 호환이 어긋나는 변경(`357529e` ·
       `61cd705`)에도 같은 절을 둔다. 날짜 자리는 `0.5.0` 만 비워 둔다
-- [ ] `src/core.test.ts` 에 변경 기록의 버전 검사를 더한다(§4.6, 함정 9)
-- [ ] `docs/guides/publishing.md` 의 "게시" 를 고친다: 변경 기록 쓰기를 첫 단계로, 버전을 올릴 세 곳
+- [x] `src/core.test.ts` 에 변경 기록의 버전 검사를 더한다(§4.6, 함정 9)
+- [x] `docs/guides/publishing.md` 의 "게시" 를 고친다: 변경 기록 쓰기를 첫 단계로, 버전을 올릴 세 곳
       (`package.json` · `src/core.ts` 의 `VERSION` · `package-lock.json`)을 한 단계로 적는다
-- [ ] `README.md` · `README.ko.md` 에 변경 기록의 링크를 더한다. `CLAUDE.md` 의 "글" 에 "`CHANGELOG.md` 는 영어로
+- [x] `README.md` · `README.ko.md` 에 변경 기록의 링크를 더한다. `CLAUDE.md` 의 "글" 에 "`CHANGELOG.md` 는 영어로
       쓰고, 버전을 올리면 그 버전의 절을 쓴다" 를 더한다
-- [ ] tarball 에 `CHANGELOG.md` 가 들어가지 않고 `pack:check` 의 목록 검사가 통과한다
-- [ ] 공개 저장소 점검: `git grep -n -i -E "/home/|/api/|app\.cvp\.run/docs" -- . ':!docs/plans'` 에 이 플랜이 더한
+- [x] tarball 에 `CHANGELOG.md` 가 들어가지 않고 `pack:check` 의 목록 검사가 통과한다
+- [x] 공개 저장소 점검: `git grep -n -i -E "/home/|/api/|app\.cvp\.run/docs" -- . ':!docs/plans'` 에 이 플랜이 더한
       줄이 없다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `docs: Add the changelog and correct origin notes`)
 
 구현 중 드러난 것:
+
+- 발자국을 이 저장소에서 다시 셌다. `f91199f` 의 앞 커밋(`efec95c`)을 임시 작업 트리로 꺼내 그때의
+  `builtinTwinAssets()` 가 낸 `bbox` 를 적고, 지금의 것과 slug 로 맞춰 `w` · `h` · `d` 의 가장 큰 차이를 쟀다. 두 쪽
+  모두 113종이고 76종이 다르다(0.05 m 이하 61 · 0.05 ~ 0.5 m 14 · 그보다 큰 것 1: `skyline-backdrop` 13.231 m). 받아
+  쓰는 쪽이 센 수와 같다. 임시 작업 트리는 지웠다
+- 발자국이 달라진 것은 원본의 카탈로그에 견준 것이다. 다듬은 커밋은 첫 게시(`0.1.0`)보다 앞이라 게시된 버전
+  사이에는 달라진 것이 없다. 변경 기록에는 `0.5.0` 의 문서 정정으로만 적었다
+- 원본 편집기 페이지의 떠나기 확인은 `beforeunload` 뿐이다(페이지 안의 이동은 `navigate` 를 곧바로 부른다). 받아 쓰는
+  쪽의 이력에서 확인했다
+- 변경 기록은 `0.1.0` 부터 적었다. npm 에 기록된 커밋(`gitHead`)으로 버전마다의 범위를 정했다: `0.1.0` 은 `d48c6fd`,
+  `0.2.0` 은 `ce2c572`, `0.2.1` 은 `c371bdc`, `0.3.1` 은 `8c4bbb5`, `0.4.0` 은 `5e0cc54` 다. `0.2.0` · `0.2.1` 은 CI 만
+  바뀌어 패키지의 내용이 `0.1.0` 과 같다(푼 크기가 43 B 다르다. 버전 글자다). `0.0.0-stage` 는 자리를 잡으려 낸
+  것이라 적지 않았다. `0.3.0` 은 게시되지 않았다
+- 묶음 무게는 "Fixed" 에 적었다(일부만 가져와도 전부가 남던 것을 고친 것이다). 빌드 결과의 꼴은 "Upgrade notes" 의
+  여섯째다
+- 내지 않은 버전의 머리는 날짜 자리에 `unreleased` 를 둔다. `src/core.test.ts` 는 `package.json` 의 버전 절이 날짜와
+  함께 있는지, 새 버전이 위에 있는지, 날짜가 없는 절이 맨 위 하나뿐인지 본다. Phase 7 에서 버전을 올리고 날짜를
+  적지 않으면 실패한다
+- `CHANGELOG.md` 는 tarball 에 들어가지 않는다(`npm pack --dry-run` 의 파일 수가 955 로 같다). 공개 저장소 점검의
+  `git grep` 은 한 줄도 내지 않는다
+- 시험 2,826건, E2E 20건이 통과한다
 
 ### Phase 7. 버전 `0.5.0` 과 전체 검증
 
