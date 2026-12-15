@@ -383,13 +383,13 @@ rolldownOptions: {
 
 한도(잰 값에 여유를 둔 위쪽 경계다. `defaultTwinNodes` 는 구현한 뒤 잰 값의 1.5배로 정해 적는다):
 
-| 가져오는 것                        | 한도                |
-| ---------------------------------- | ------------------- |
-| `/core` 의 스키마 여섯과 상수      | 16,000 B            |
-| `/core` 의 문서 · 기록 · 값 함수   | 16,000 B            |
-| 루트의 `twinI18n` 만               | 64,000 B            |
-| `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 4,000 B             |
-| `/core` 의 `defaultTwinNodes`      | Phase 5 에서 정한다 |
+| 가져오는 것                        | 한도     |
+| ---------------------------------- | -------- |
+| `/core` 의 스키마 여섯과 상수      | 16,000 B |
+| `/core` 의 문서 · 기록 · 값 함수   | 16,000 B |
+| 루트의 `twinI18n` 만               | 64,000 B |
+| `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 4,000 B  |
+| `/core` 의 `defaultTwinNodes`      | 21,000 B |
 
 ### 4.6 문서와 변경 기록 (F6 · F8)
 
@@ -658,33 +658,62 @@ rolldownOptions: {
 
 ### Phase 5. 모듈 보존 빌드
 
-- [ ] `src/i18n/ns.ts` 를 만들고 §4.5 대로 `twinNs` 를 옮긴다. 진입점이 내는 이름과 값은 그대로다
+- [x] `src/i18n/ns.ts` 를 만들고 §4.5 대로 `twinNs` 를 옮긴다. 진입점이 내는 이름과 값은 그대로다
       (`src/index.test.ts`)
-- [ ] `src/lib/twin/environment/defaults.ts` 가 빌더 둘을 직접 가져온다. `defaultTwinNodes()` 의 결과는 그대로다
+- [x] `src/lib/twin/environment/defaults.ts` 가 빌더 둘을 직접 가져온다. `defaultTwinNodes()` 의 결과는 그대로다
       (이미 있는 시험이 통과한다. 없으면 결과를 고정하는 시험을 고치기 전에 먼저 더한다)
-- [ ] `src/boundary.test.ts` 에 §4.5 의 "소스" 네 가지를 더한다. 순환이 이미 있으면 푼다. 풀 수 없으면 멈추고
+- [x] `src/boundary.test.ts` 에 §4.5 의 "소스" 네 가지를 더한다. 순환이 이미 있으면 푼다. 풀 수 없으면 멈추고
       사용자에게 알린다(예외 목록으로 넘기지 않는다)
-- [ ] `vite.lib.config.ts` 를 §4.5 대로 고치고 `chunkFileNames` 를 지운다. 머리 주석에 "모듈을 보존한다. 소비자가
+- [x] `vite.lib.config.ts` 를 §4.5 대로 고치고 `chunkFileNames` 를 지운다. 머리 주석에 "모듈을 보존한다. 소비자가
       쓰는 모듈만 남긴다" 를 적는다
-- [ ] `./run build:lib` 의 결과를 본다: 진입점 넷이 같은 자리에 있고, `chunks/` · `_virtual/` · `node_modules/` 폴더가
+- [x] `./run build:lib` 의 결과를 본다: 진입점 넷이 같은 자리에 있고, `chunks/` · `_virtual/` · `node_modules/` 폴더가
       없고, 선언 파일이 JS 옆에 놓인다. 파일 수와 바이트를 적는다
-- [ ] `./node scripts/entry-weight.mjs` 로 다시 재서 Phase 0 의 기준과 나란히 적는다. `defaultTwinNodes` 의 한도를
+- [x] `./node scripts/entry-weight.mjs` 로 다시 재서 Phase 0 의 기준과 나란히 적는다. `defaultTwinNodes` 의 한도를
       잰 값의 1.5배(백의 자리에서 올림)로 정해 §4.5 의 표에 적는다
-- [ ] `scripts/pack-smoke-browser.mjs` 를 더한다(§4.5 의 "tarball"). 계약: 기본 내보내기가 `{root, smoke}` 를 받는
+- [x] `scripts/pack-smoke-browser.mjs` 를 더한다(§4.5 의 "tarball"). 계약: 기본 내보내기가 `{root, smoke}` 를 받는
       비동기 함수이고 실패는 던진다. 포트는 `packageInfo(root).previewPort` 만 쓴다. 페이지는 `smoke` 아래의 새
       폴더에 쓰고 vite 의 `build()` · `preview()` 와 `@playwright/test` 의 Chromium 으로 연다. 페이지는 결과를
       `window` 의 한 값에 남기고 스크립트가 그 값을 기다린다. 캔버스의 조립은 `docs/guides/api.md` 의 "캔버스만
       쓰기" 를 따른다
-- [ ] `./run pack:check` 가 통과한다(publint · attw · tarball 목록 · 가져오는 패키지 · 스모크 빌드 · 새 훅).
+- [x] `./run pack:check` 가 통과한다(publint · attw · tarball 목록 · 가져오는 패키지 · 스모크 빌드 · 새 훅).
       `package.json` 의 `config.smokeChunkSizeWarningLimit` 은 바꾸지 않는다. 넘으면 까닭을 찾는다
-- [ ] 훅이 실제로 지키는지 본다. 한도 하나를 임시로 1 B 로 낮춰 `pack:check` 가 실패하는 것을 보고 되돌린다
-- [ ] `./npm pack --dry-run` 의 파일 수 · 묶은 크기 · 푼 크기를 기준과 나란히 적는다
-- [ ] 문서: `docs/guides/publishing.md` 의 "빌드" 1번(조각 → 모듈 보존)과 "점검" 표(새 훅), `docs/guides/api.md` 의
+- [x] 훅이 실제로 지키는지 본다. 한도 하나를 임시로 1 B 로 낮춰 `pack:check` 가 실패하는 것을 보고 되돌린다
+- [x] `./npm pack --dry-run` 의 파일 수 · 묶은 크기 · 푼 크기를 기준과 나란히 적는다
+- [x] 문서: `docs/guides/publishing.md` 의 "빌드" 1번(조각 → 모듈 보존)과 "점검" 표(새 훅), `docs/guides/api.md` 의
       "진입점"(일부만 가져올 때의 무게와 `sideEffects`), `README.md` 의 해당 줄을 고친다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `build: Preserve modules in the library build`)
 
 구현 중 드러난 것:
+
+- `defaultTwinNodes()` 의 결과를 고정하는 시험(`src/lib/twin/environment/defaults.test.ts`)을 고치기 전에 더해 통과를
+  본 뒤 고쳤다. 두 빌더가 레지스트리의 것과 같은 객체인지도 본다
+- `defaultParams` 가 레지스트리 모듈에 있어 `src/lib/twin/parametric/default-params.ts` 로 뗐다. 레지스트리가 다시
+  내므로 가져오는 자리는 그대로다
+- 소스 가드를 먼저 쓰고 실패를 봤다: 문구 묶음이 `useTwinI18n.ts` 를 거쳐 `react-i18next` 에 닿았고, 첫 노드의 닫힘에
+  레지스트리가 있었다. 스키마는 처음부터 빌더에 닿지 않았다. 정적 가져오기의 순환은 없다. 첫 노드의 닫힘에 남는
+  빌더 폴더의 파일은 하늘 · 지면과 빌더들이 함께 쓰는 `shared.ts` 셋이다
+- `dist-lib`: 951 파일 · 5,084,169 B(JS 314개 · 1,484,158 B). 앞은 347 파일 · 4,974,867 B(JS 13개 · 1,408,417 B)다.
+  진입점 넷은 같은 자리에 있고 `chunks/` · `_virtual/` · `node_modules/` 가 없다. 선언 파일은 JS 옆에 놓인다(문구
+  JSON 의 모듈 `i18n/locales/*.json.js` 둘은 선언이 없다. 앞에서도 선언은 `tsc` 가 따로 만들었다)
+- `npm pack --dry-run`: 955 파일 · 묶은 크기 1.5 MB · 푼 크기 5.1 MB. 앞은 351 파일 · 1.4 MB · 5.0 MB 다
+- 다시 잰 무게(B, 앞 → 뒤): 스키마 여섯과 상수 345,632 → 3,041 · 상수만 345,613 → 56 · 문서 · 기록 · 값 349,255 →
+  3,634 · `defaultTwinNodes` 347,470 → 13,368 · `builtinTwinAssets` 346,599 → 343,528 · `twinI18n` 391,743 →
+  40,404(바깥 패키지 15 → 0) · `createThumbnailSession` 359,293 → 350,468 · `TWIN_VR_DEFAULTS` 351,416 → 81 ·
+  `TwinViewer` 471,244 → 468,135 · `TwinSceneEditor` 527,743 → 527,824
+- `defaultTwinNodes` 의 한도는 13,368 × 1.5 = 20,052 를 올려 21,000 B 로 정했다
+- 훅의 페이지를 쓰며 드러난 것 둘. 첫째, 데모와 같은 CSP 에서는 zod 가 eval 을 떠보는 것이 위반으로 남는다. 받아
+  쓰는 쪽이 하는 대로 페이지가 처음에 `z.config({jitless: true})` 를 부른다(`publishing.md` 의 "소비자가 갖출 것").
+  둘째, 루트를 이름 공간째로 정적으로 가져오면(`import * as`) 번들러가 "카탈로그 썸네일 모듈을 늦게 읽는 것이
+  소용없다" 고 알린다. 루트가 그 모듈을 정적으로 다시 내기 때문이고 `0.4.0` 의 빌드에서도 같다. 이름을 골라 가져오면
+  나지 않는다(루트의 `TwinCanvas` · `TwinHostProvider` 와 `/editor` 의 `TwinSceneEditor` 로 확인했다). 페이지는 앞의
+  스모크처럼 진입점을 늦게 읽는다
+- 훅이 지키는지 확인했다: `twinI18n` 의 한도를 1 B 로 낮추면 `pack:check` 가 "묶음 무게: … 한도 1 B 를 넘는다" 로
+  실패한다. 되돌렸다
+- `config.smokeChunkSizeWarningLimit` 은 바꾸지 않았고 스모크 빌드에 경고가 없다
+- `publishing.md` 에 "묶음 무게" 절을 더했다(두 겹의 가드 · 잰 값과 한도의 표 · 한도를 올릴 때). 같은 문서의 은어
+  둘("돌린다" · "돈")을 고쳤다
+- 시험 2,824건(파일 202), E2E 20건이 통과한다. 전체 점검은 1m55s 다(tarball 단계 12s → 14s)
 
 ### Phase 6. 문서 정정과 변경 기록
 

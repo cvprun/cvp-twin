@@ -587,3 +587,165 @@ describe('repository layers', () => {
     expect(stale).toEqual([]);
   });
 });
+
+/** 동적 `import('…')` 로만 가리키는 경로. 실행 순서에 끼지 않으므로 순환을 볼 때 뺀다. */
+function dynamicOnlySpecifiers(source: string): Set<string> {
+  const code = stripComments(source);
+  const dynamic = new Set(
+    [...code.matchAll(/\bimport\s*\(\s*['"`]([^'"`]+)['"`]/g)].map(match => match[1])
+  );
+  for (const match of code.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)) {
+    dynamic.delete(match[1]);
+  }
+  return dynamic;
+}
+
+/** 라이브러리 소스(시험 · 스토리 제외)가 실행할 때 정적으로 가져오는 파일의 그래프. */
+function staticImportGraph(): Map<string, string[]> {
+  const graph = new Map<string, string[]>();
+  for (const file of sourceFiles(join(REPO_DIR, 'src'))) {
+    if (isTestOrStory(file)) continue;
+    const source = readFileSync(file, 'utf8');
+    const dynamic = dynamicOnlySpecifiers(source);
+    const targets = valueSpecifiers(source)
+      .filter(spec => spec.path.startsWith('@/') && !dynamic.has(spec.path))
+      .map(spec => resolveLibrary(spec.path))
+      .filter((target): target is string => target !== null);
+    graph.set(file, [...new Set(targets)]);
+  }
+  return graph;
+}
+
+/** 그래프의 순환(강하게 이어진 묶음 가운데 파일이 둘 이상이거나 자기를 가져오는 것). */
+function importCycles(graph: Map<string, string[]>): string[][] {
+  const index = new Map<string, number>();
+  const low = new Map<string, number>();
+  const stack: string[] = [];
+  const onStack = new Set<string>();
+  const cycles: string[][] = [];
+  let counter = 0;
+  // 파일이 수백 개라 재귀 대신 명시적인 스택으로 깊이 우선 탐색을 한다(Tarjan).
+  for (const root of graph.keys()) {
+    if (index.has(root)) continue;
+    const work: {node: string; next: number}[] = [{node: root, next: 0}];
+    while (work.length > 0) {
+      const frame = work[work.length - 1];
+      const {node} = frame;
+      if (frame.next === 0) {
+        index.set(node, counter);
+        low.set(node, counter);
+        counter += 1;
+        stack.push(node);
+        onStack.add(node);
+      }
+      const edges = graph.get(node) ?? [];
+      if (frame.next < edges.length) {
+        const target = edges[frame.next];
+        frame.next += 1;
+        if (!index.has(target)) {
+          work.push({node: target, next: 0});
+        } else if (onStack.has(target)) {
+          low.set(node, Math.min(low.get(node)!, index.get(target)!));
+        }
+        continue;
+      }
+      work.pop();
+      const parent = work[work.length - 1];
+      if (parent) {
+        low.set(parent.node, Math.min(low.get(parent.node)!, low.get(node)!));
+      }
+      if (low.get(node) === index.get(node)) {
+        const group: string[] = [];
+        let member: string;
+        do {
+          member = stack.pop() as string;
+          onStack.delete(member);
+          group.push(member);
+        } while (member !== node);
+        if (group.length > 1 || edges.includes(node)) {
+          cycles.push(group.map(file => relative(REPO_DIR, file)).sort());
+        }
+      }
+    }
+  }
+  return cycles.sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+/** 파일이 실행할 때 가져오는 바깥 패키지(`@/…` 가 아닌 것). */
+function packageSpecifiers(file: string): string[] {
+  return valueSpecifiers(readFileSync(file, 'utf8'))
+    .map(spec => spec.path)
+    .filter(path => !path.startsWith('@/'));
+}
+
+/**
+ * 일부만 가져오는 소비자의 묶음 무게를 소스에서 지킨다(docs/guides/publishing.md 의 "묶음 무게"). 빌드는 모듈을
+ * 보존하므로, 소비자의 번들러는 가져온 이름에서 닿는 모듈만 남긴다. 무거운 모듈이 가벼운 진입 경로에 다시 닿으면
+ * 여기서 실패한다. 묶은 결과의 크기는 `pack:check` 가 잰다(`scripts/pack-smoke-browser.mjs`).
+ */
+describe('bundle weight', () => {
+  const closureOf = (path: string) =>
+    reachable(join(REPO_DIR, path)).map(file => relative(REPO_DIR, file));
+
+  it('순환을 찾는다(둘이 서로 가져오거나 자기를 가져온다)', () => {
+    const graph = new Map([
+      ['/r/a.ts', ['/r/b.ts']],
+      ['/r/b.ts', ['/r/c.ts']],
+      ['/r/c.ts', ['/r/a.ts', '/r/d.ts']],
+      ['/r/d.ts', []],
+      ['/r/e.ts', ['/r/e.ts']],
+    ]);
+    const names = importCycles(graph).map(group =>
+      group.map(file => file.split('/').pop())
+    );
+    expect(names).toEqual([['a.ts', 'b.ts', 'c.ts'], ['e.ts']]);
+  });
+
+  it('동적 import 로만 가리키는 경로를 가린다', () => {
+    const source = [
+      "import {a} from '@/a';",
+      "const b = await import('@/b');",
+      "const again = await import('@/a');",
+    ].join('\n');
+    expect([...dynamicOnlySpecifiers(source)]).toEqual(['@/b']);
+  });
+
+  it('스키마(schemas/twin.ts)는 파라메트릭 빌더에 닿지 않는다', () => {
+    const closure = closureOf('src/schemas/twin.ts');
+    expect(closure).toContain('src/schemas/twin.ts');
+    expect(closure.filter(path => path.startsWith('src/lib/twin/parametric/'))).toEqual(
+      []
+    );
+  });
+
+  it('문구 묶음(i18n/resources.ts)은 i18n/ 밖의 모듈과 바깥 패키지에 닿지 않는다', () => {
+    const closure = closureOf('src/i18n/resources.ts');
+    expect(closure.filter(path => !path.startsWith('src/i18n/'))).toEqual([]);
+    expect(
+      closure.flatMap(path =>
+        packageSpecifiers(join(REPO_DIR, path))
+          // 문구 JSON 은 `@/i18n/locales/…` 다. 바깥 패키지만 남긴다.
+          .map(specifier => `${path} ${specifier}`)
+      )
+    ).toEqual([]);
+  });
+
+  it('새 씬의 첫 노드(environment/defaults.ts)는 빌더 레지스트리에 닿지 않는다', () => {
+    const closure = closureOf('src/lib/twin/environment/defaults.ts');
+    expect(closure).not.toContain('src/lib/twin/parametric/index.ts');
+    // 빌더는 하늘 · 지면 둘뿐이다(`shared.ts` 는 빌더들이 함께 쓰는 도우미다).
+    expect(
+      closure.filter(path => path.startsWith('src/lib/twin/parametric/builders/'))
+    ).toEqual([
+      'src/lib/twin/parametric/builders/ground-plane.ts',
+      'src/lib/twin/parametric/builders/shared.ts',
+      'src/lib/twin/parametric/builders/sky-dome.ts',
+    ]);
+  });
+
+  it('라이브러리 소스의 정적 가져오기에 순환이 없다', () => {
+    const graph = staticImportGraph();
+    expect(graph.size).toBeGreaterThan(100);
+    expect(importCycles(graph)).toEqual([]);
+  });
+});

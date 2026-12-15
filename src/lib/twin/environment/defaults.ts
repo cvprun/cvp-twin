@@ -9,26 +9,22 @@
  *
  * `document.ts` 가 아니라 여기에 둔 이유는 무게다 — 문서 파싱은 앱 곳곳에서 쓰이는데,
  * 그 모듈이 빌더 레지스트리 100여 개를 정적으로 끌어오면 안 되는 화면까지 따라온다.
+ *
+ * 같은 까닭으로 레지스트리(`parametric/index.ts`)를 거치지 않고 빌더 둘을 직접 가져온다. 새 씬을 만드는 쪽(서버 ·
+ * CLI)이 빌더 전부를 싣지 않는다. 두 빌더가 레지스트리에 있는지는 `defaults.test.ts` 가 본다.
  */
 import {createTwinNode, type TwinNode} from '@/lib/twin/document';
-import {defaultParams, getParametricBuilder} from '@/lib/twin/parametric';
-import {GROUND_PLANE_ID} from '@/lib/twin/parametric/builders/ground-plane';
-import {SKY_DOME_ID} from '@/lib/twin/parametric/builders/sky-dome';
+import groundPlane from '@/lib/twin/parametric/builders/ground-plane';
+import skyDome from '@/lib/twin/parametric/builders/sky-dome';
+import {defaultParams} from '@/lib/twin/parametric/default-params';
 
 /** 새 씬이 들고 시작하는 노드 — 하늘과 지면. */
 export function defaultTwinNodes(): TwinNode[] {
-  return [SKY_DOME_ID, GROUND_PLANE_ID].flatMap(builderId => {
-    const builder = getParametricBuilder(builderId);
-    // 빌더가 없으면(레지스트리에서 빠졌다면) 그 노드를 빼고 씬을 연다 — 새 씬을
-    // 만들지 못하게 막을 일은 아니다.
-    return builder
-      ? [
-          createTwinNode({
-            kind: 'parametric',
-            builderId,
-            params: defaultParams(builder),
-          }),
-        ]
-      : [];
-  });
+  return [skyDome, groundPlane].map(builder =>
+    createTwinNode({
+      kind: 'parametric',
+      builderId: builder.id,
+      params: defaultParams(builder),
+    })
+  );
 }

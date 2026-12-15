@@ -120,6 +120,10 @@ the editing session, and the L3 screens that wire them together.
 | `@cvprun/twin/viewer` | `TwinViewer`, viewer hooks (`useTwinViewerScene`, `useTwinValueControls`, …) and components (`ValuesPanel`, …)                     |
 | `@cvprun/twin`        | All of the above, plus `TwinCanvas`, the shared scene frame, the host port, file inspection, `useControllableState` and `twinI18n` |
 
+The package ships its modules unbundled, so importing part of an entry keeps only what that part
+reaches: the schemas and limits from `@cvprun/twin/core` bundle to about 3 kB minified, and `twinI18n`
+alone does not pull in React.
+
 Components follow the controlled convention (`tab`, `defaultTab`, `onTabChange`, like Radix); a
 missing callback or missing data means that part of the UI is not drawn. A host-less editor, for example:
 

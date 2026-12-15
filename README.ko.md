@@ -114,6 +114,9 @@ host 포트와 편집 세션을 잇는 데이터 훅(L2), 그 둘을 잇는 다 
 | `@cvprun/twin/viewer` | `TwinViewer` · 뷰어 훅(`useTwinViewerScene` · `useTwinValueControls` …)과 조각(`ValuesPanel` …)                 |
 | `@cvprun/twin`        | 위 셋 전부와 `TwinCanvas` · 공용 틀 · host 포트 · 파일 검사 · `useControllableState` · `twinI18n`               |
 
+패키지는 모듈을 합치지 않고 낸다. 진입점의 일부만 가져오면 거기서 닿는 모듈만 남는다. `@cvprun/twin/core` 의 스키마와
+한도만 가져온 묶음은 줄여서 3 kB 남짓이고, `twinI18n` 만 가져오면 React 가 따라오지 않는다.
+
 조각은 Radix 와 같은 controlled 규약(`tab` · `defaultTab` · `onTabChange`)을 따르고, 콜백이나 데이터가 없으면 그 UI 를 그리지
 않는다. 예를 들어 host 없는 편집기는 이렇게 짠다.
 

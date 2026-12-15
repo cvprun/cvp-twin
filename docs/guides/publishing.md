@@ -6,7 +6,9 @@
 
 1. JS: vite lib 모드(`vite.lib.config.ts`). 진입점은 `package.json` 의 `exports` 를 따르고(`"./x"` → `src/x.ts`),
    `dependencies` · `peerDependencies` 는 묶지 않는다. `three` 와 그 예제 모듈(`three/addons/…`: GLTFLoader ·
-   Meshopt 디코더 · 컨트롤 · SkeletonUtils)도 묶지 않고 소비자의 `three` 를 가져온다
+   Meshopt 디코더 · 컨트롤 · SkeletonUtils)도 묶지 않고 소비자의 `three` 를 가져온다. 모듈을 합치지 않고 보존한다
+   (`preserveModules`): 진입점 넷은 `dist-lib/` 바로 아래에 있고 나머지 파일은 `src` 의 경로대로 놓인다. `exports`
+   가 진입점만 열어 두므로 안쪽 파일은 가져올 수 없다(아래 "묶음 무게")
 2. 타입 선언: `tsc -p tsconfig.lib.json`. 선언 파일의 `@/…` 별칭을 상대 경로로 바꾸고 Node ESM 이 읽도록 `.js`
    확장자(폴더면 `/index.js`)를 붙인다. 공개 타입은 `three` · WebXR 의 타입을 끌어오지 않는다([이식 기준](origin.md))
 3. CSS: `style.css`(Tailwind CLI 로 컴파일, Tailwind 를 쓰지 않는 소비자용) · `theme.css`(Tailwind v4 원본,
@@ -16,13 +18,53 @@
 
 `npm run pack:check`(`scripts/pack-check.mjs`)는 라이브러리를 새로 빌드한 뒤 아래를 본다.
 
-| 단계         | 내용                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| publint      | `--strict`. 경고도 실패다                                                                                  |
-| attw         | `--profile esm-only`. CSS · `package.json` 진입점은 뺀다                                                   |
-| tarball 목록 | `dist-lib/**` · `package.json` · `README*.md` · `LICENSE` 만 있다                                          |
-| 가져오기     | `dist-lib` 의 JS 가 가져오는 패키지가 모두 `dependencies` · `peerDependencies` 에 있다. `node:` 는 안 된다 |
-| 스모크       | tarball 을 최소 프로젝트에 풀어 `tsc` 와 `vite build`(React 플러그인)를 경고 없이 돌린다                   |
+| 단계         | 내용                                                                                                                                                                                                                             |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publint      | `--strict`. 경고도 실패다                                                                                                                                                                                                        |
+| attw         | `--profile esm-only`. CSS · `package.json` 진입점은 뺀다                                                                                                                                                                         |
+| tarball 목록 | `dist-lib/**` · `package.json` · `README*.md` · `LICENSE` 만 있다                                                                                                                                                                |
+| 가져오기     | `dist-lib` 의 JS 가 가져오는 패키지가 모두 `dependencies` · `peerDependencies` 에 있다. `node:` 는 안 된다                                                                                                                       |
+| 스모크       | tarball 을 최소 프로젝트에 풀어 `tsc` 와 `vite build`(React 플러그인)를 경고 없이 실행한다                                                                                                                                       |
+| 묶음 무게    | 설치된 tarball 의 진입점에서 일부만 가져온 묶음이 한도를 넘지 않는다(`scripts/pack-smoke-browser.mjs`, 아래 "묶음 무게")                                                                                                         |
+| 브라우저     | 설치된 tarball 의 네 진입점을 가져와 `defaultTwinNodes()` 로 `TwinCanvas` 를 그리는 페이지를 데모와 같은 CSP 로 헤드리스 Chromium 에서 연다. 캔버스가 그림을 내고 응답 오류 · 콘솔 오류 · 경고 · 페이지 오류 · CSP 위반이 0 이다 |
+
+마지막 두 단계는 Playwright 의 Chromium 이 있어야 한다(CI 와 게시 워크플로는 `pack:check` 앞에 설치한다).
+
+## 묶음 무게
+
+진입점의 일부만 가져오는 쪽이 있다. 서버 · CLI 는 `@cvprun/twin/core` 의 스키마와 상수만, 앱의 문구 등록은 루트의
+`twinI18n` 만 쓴다. 그런 묶음에 빌더 백여 개나 화면이 따라 들어가지 않게 두 겹으로 지킨다.
+
+- **빌드**: 모듈을 보존한다. 소비자의 번들러는 가져온 이름에서 닿는 모듈만 남기고 나머지 파일을 통째로 떨군다
+  (`sideEffects` 는 CSS 뿐이다). 여러 모듈을 한 조각으로 합치면 그 조각의 맨 위 코드(빌더 레지스트리 · 문구 객체)가
+  쓰지 않아도 남는다. `0.4.0` 까지가 그랬다
+- **소스**(`src/boundary.test.ts` 의 "bundle weight"): 스키마가 파라메트릭 빌더에 닿지 않는다 · 문구 묶음이 `i18n/`
+  밖의 모듈과 바깥 패키지에 닿지 않는다 · 새 씬의 첫 노드가 빌더 레지스트리에 닿지 않는다 · 정적 가져오기에 순환이
+  없다(모듈을 보존한 빌드에서는 순환이 실행 순서의 오류가 된다)
+- **tarball**(`pack:check`): 설치된 tarball 로 아래를 재서 한도를 넘으면 실패한다. 재는 경우와 한도는
+  `scripts/entry-weight.mjs` 의 `ENTRY_WEIGHT_CASES` 에 있다
+
+`./node scripts/entry-weight.mjs`(먼저 `./run build:lib`)가 재는 방법은 소비자의 번들러와 같다. 진입점에서 이름 몇 개를
+가져오는 파일을 vite 로 줄여 묶고 남은 코드의 바이트를 센다. `dependencies` · `peerDependencies` 는 세지 않는다.
+
+| 가져오는 것                        | `0.4.0`   | 모듈 보존 | 한도     |
+| ---------------------------------- | --------- | --------- | -------- |
+| `/core` 의 스키마 여섯과 상수      | 345,632 B | 3,041 B   | 16,000 B |
+| `/core` 의 상수만                  | 345,613 B | 56 B      | 없음     |
+| `/core` 의 문서 · 기록 · 값 함수   | 349,255 B | 3,634 B   | 16,000 B |
+| `/core` 의 `defaultTwinNodes`      | 347,470 B | 13,368 B  | 21,000 B |
+| `/core` 의 `builtinTwinAssets`     | 346,599 B | 343,528 B | 없음     |
+| 루트의 `twinI18n` 만               | 391,743 B | 40,404 B  | 64,000 B |
+| 루트의 `createThumbnailSession` 만 | 359,293 B | 350,468 B | 없음     |
+| `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 351,416 B | 81 B      | 4,000 B  |
+| `/viewer` 의 `TwinViewer`          | 471,244 B | 468,135 B | 없음     |
+| `/editor` 의 `TwinSceneEditor`     | 527,743 B | 527,824 B | 없음     |
+
+- 한도는 잰 값에 여유를 둔 위쪽 경계다. 코드가 자라 한도에 닿으면 무엇이 새로 닿았는지 먼저 본다
+  (`./node scripts/entry-weight.mjs --verbose` 는 묶음이 가져오는 바깥 패키지도 적는다). 까닭이 맞으면 한도와 이
+  표를 함께 올린다
+- `builtinTwinAssets` · `createThumbnailSession` · 두 화면은 빌더 전부를 쓰므로 한도를 두지 않는다
+- 문구만 가져온 묶음은 `0.4.0` 에서 바깥 패키지 15개(React · Radix 등)를 함께 가져왔다. 지금은 0개다
 
 ## 의존성
 
@@ -55,7 +97,7 @@
 
 1. `package.json` 의 `version` 을 올리고 커밋한다
 2. 같은 이름의 태그를 민다: `git tag 0.1.0 && git push origin 0.1.0`(`v` 를 붙이지 않는다)
-3. `.github/workflows/publish.yml` 이 태그와 `version` 이 같은지 보고, CI 와 같은 점검을 돈 뒤 `npm publish` 한다
+3. `.github/workflows/publish.yml` 이 태그와 `version` 이 같은지 보고, CI 와 같은 점검을 실행한 뒤 `npm publish` 한다
 
 인증은 npm 의 Trusted Publishing(OIDC)이다. 저장소에 npm 토큰 비밀을 두지 않는다. npm 의 패키지 설정에서 이 저장소와
 `publish.yml` 을 Trusted Publisher 로 등록해야 한다. 패키지가 아직 없어 등록할 수 없으면 첫 버전만 로컬에서

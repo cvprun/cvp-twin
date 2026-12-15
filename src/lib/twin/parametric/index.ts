@@ -264,14 +264,7 @@ export function getParametricBuilder(id: string): ParametricBuilder | undefined 
   return BY_ID[id];
 }
 
-/** 빌더의 기본 파라미터. 새 노드를 놓을 때의 시작값이다. */
-export function defaultParams(builder: ParametricBuilder): ParamValues {
-  const out: ParamValues = {};
-  for (const [key, def] of Object.entries(builder.params)) {
-    out[key] = def.default;
-  }
-  return out;
-}
+export {defaultParams} from '@/lib/twin/parametric/default-params';
 
 /**
  * 저장된 값을 빌더가 받을 수 있는 모양으로 정리한다.

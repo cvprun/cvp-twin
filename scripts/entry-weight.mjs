@@ -19,7 +19,8 @@ import {isExternal} from './package-info.mjs';
 
 /**
  * 재는 경우. `entry` 는 `package.json` 의 `exports` 키이고 `names` 는 거기서 가져오는 이름이다. `limit` 은 설치된
- * tarball 에서 넘으면 안 되는 바이트다(없으면 재기만 한다). 한도는 잰 값에 여유를 둔 위쪽 경계다.
+ * tarball 에서 넘으면 안 되는 바이트다(없으면 재기만 한다). 한도는 잰 값에 여유를 둔 위쪽 경계다. 잰 값과 한도의
+ * 까닭은 docs/guides/publishing.md 의 "묶음 무게" 에 있다. 한도를 올릴 때는 그 표도 함께 고친다.
  *
  * @type {readonly {name: string; entry: string; names: readonly string[]; limit?: number}[]}
  */
@@ -36,6 +37,7 @@ export const ENTRY_WEIGHT_CASES = [
       'twinScenarioUpdateSchema',
       'TWIN_SCENE_NAME_MAX',
     ],
+    limit: 16_000,
   },
   {
     name: 'core: 상수만',
@@ -52,16 +54,27 @@ export const ENTRY_WEIGHT_CASES = [
       'decodeSegment',
       'mergeSnapshot',
     ],
+    limit: 16_000,
   },
-  {name: 'core: defaultTwinNodes', entry: './core', names: ['defaultTwinNodes']},
+  {
+    name: 'core: defaultTwinNodes',
+    entry: './core',
+    names: ['defaultTwinNodes'],
+    limit: 21_000,
+  },
   {name: 'core: builtinTwinAssets', entry: './core', names: ['builtinTwinAssets']},
-  {name: '루트: twinI18n 만', entry: '.', names: ['twinI18n']},
+  {name: '루트: twinI18n 만', entry: '.', names: ['twinI18n'], limit: 64_000},
   {
     name: '루트: createThumbnailSession 만',
     entry: '.',
     names: ['createThumbnailSession'],
   },
-  {name: 'viewer: TWIN_VR_DEFAULTS 만', entry: './viewer', names: ['TWIN_VR_DEFAULTS']},
+  {
+    name: 'viewer: TWIN_VR_DEFAULTS 만',
+    entry: './viewer',
+    names: ['TWIN_VR_DEFAULTS'],
+    limit: 4_000,
+  },
   {name: 'viewer: TwinViewer', entry: './viewer', names: ['TwinViewer']},
   {name: 'editor: TwinSceneEditor', entry: './editor', names: ['TwinSceneEditor']},
 ];

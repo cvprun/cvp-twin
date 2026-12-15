@@ -28,7 +28,10 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 
 `editor` · `viewer` 는 서로 이름이 겹치지 않고 `core` 와도 겹치지 않는다(`src/index.test.ts`). 캔버스 · host 포트 ·
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
-않는 것을 떨군다(`sideEffects` 는 CSS 뿐이다).
+않는 것을 떨군다(`sideEffects` 는 CSS 뿐이다). 패키지는 모듈을 합치지 않고 내므로 일부만 가져오면 거기서 닿는 모듈만
+남는다. `core` 의 스키마와 상수만 가져온 묶음은 줄여서 3 kB 남짓이고, 루트의 `twinI18n` 만 가져온 묶음은 문구 두
+벌(40 kB)뿐이며 React 를 끌어오지 않는다([게시](publishing.md)의 "묶음 무게"). `exports` 가 진입점만 열어 두므로
+안쪽 파일을 경로로 가져올 수는 없다.
 
 라이브러리가 내지 않는 것: 저장소를 직접 다루는 낮은 함수(`loadTwinVrSettings` · `saveTwinVrSettings` ·
 `usePersistentState`. `useViewerVrSettings` · `useEditorSidebarWidth` 가 감싼다), 바인딩 칸의 안쪽
