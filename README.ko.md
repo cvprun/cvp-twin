@@ -43,7 +43,7 @@ React · three.js 용 디지털 트윈 씬 엔진 · 뷰어 · 씬 편집기
 npm i @cvprun/twin react react-dom i18next react-i18next
 ```
 
-화면은 스스로 아무것도 읽거나 쓰지 않는다. **host 포트**(훅을 모은 모듈 상수)를 구현해 `TwinHostProvider` 에
+화면은 스스로 아무것도 읽거나 쓰지 않는다. **host 포트**(훅을 모은 객체. 마운트 동안 같은 객체로, 모듈 상수이거나 프로젝트마다 만들어 `useMemo` 로 든다)를 구현해 `TwinHostProvider` 에
 준다. 항목은 [docs/guides/host-port.md](docs/guides/host-port.md) 를, 메모리 구현의 예는
 [`demo/host/host.ts`](demo/host/host.ts) 를 본다.
 
@@ -69,7 +69,7 @@ void i18n.use(initReactI18next).init({
   },
 });
 
-// 2. host 포트를 모듈 상수로 한 번 만든다.
+// 2. host 포트를 한 번 만든다: 모듈 상수이거나, 범위마다 만들어 useMemo 로 든다.
 const HOST: TwinHost = createMyHost();
 
 // 3. 높이가 있는 상자 안에 뷰어나 편집기를 그린다.

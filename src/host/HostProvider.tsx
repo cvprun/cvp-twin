@@ -4,7 +4,10 @@ import {HostContext} from '@/host/context';
 import type {TwinHost} from '@/host/host';
 
 export interface TwinHostProviderProps {
-  /** 모듈 상수로 둔다. 렌더마다 바뀌면 훅 호출 순서가 보장되지 않는다. */
+  /**
+   * 마운트되어 있는 동안 같은 객체여야 한다. 모듈 상수로 두거나, 범위(프로젝트 등)마다 만들어 `useMemo` 로 들고 범위가
+   * 바뀌면 `key` 로 다시 마운트한다(docs/guides/host-port.md 의 "host 의 수명과 범위").
+   */
   host: TwinHost;
   children: ReactNode;
 }

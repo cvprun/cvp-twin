@@ -53,13 +53,36 @@ export interface HostMutation<V, R = unknown> {
 | `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                                    |
 | `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로)           |
 
-- host 객체는 모듈 상수로 둔다. 렌더마다 바뀌면 훅 호출 순서가 보장되지 않는다
+- host 객체는 마운트되어 있는 동안 같은 객체다. 모듈 상수로 두거나 범위마다 만든다(아래 "host 의 수명과 범위")
 - 질의가 같은 값이면 같은 객체를 돌려준다. 렌더마다 새 배열 · 객체를 돌려주면 그 값에 걸린 effect 가 되풀이된다
 - 값 읽기의 캐시 · 다시 읽기(폴링 · 알림) · 쓰기 묶기(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게)는 host 의 일이다.
   쓰면 읽기에 먼저 반영해 화면이 곧바로 따라오게 하고, 실패 · 거절된 키는 되돌린다. 값을 스냅숏으로 바꾸고(값 키
   `nodeId::slot` 의 지도) 끊김을 재는 일은 라이브러리(`useTwinLiveData`)가 한다
 - 주소 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등). 제목 줄의 앞 · 끝(`headerStart` ·
   `headerEnd`)에 host 의 빵부스러기 · 단추를 둔다. 불러오는 중 · 읽기 실패 · 없는 씬은 화면이 그린다
+
+## host 의 수명과 범위
+
+| 규칙                     | 내용                                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 같은 객체                | `TwinHostProvider` 아래가 마운트되어 있는 동안 host 는 같은 객체다. 렌더마다 새로 만들지 않는다(모듈 상수이거나 `useMemo`). 새 객체면 주소 함수가 렌더마다 바뀌어 캔버스가 모델 주소를 다시 묻는다                                                 |
+| 같은 구성                | 마운트되어 있는 동안 `use…` 항목과 선택 묶음의 있고 없음이 바뀌지 않는다. 화면은 묶음에 따라 다른 훅을 부르므로, 바뀌면 훅 호출 순서가 어긋난다                                                                                                    |
+| `this` 없이 불린다       | 보통 함수(주소 · 오류 해석 · 조각 올리기 등)는 떼어 내어 불린다. 화살표 함수나 클로저로 둔다. 클래스의 메서드로 두지 않는다                                                                                                                        |
+| 범위(프로젝트 등)가 있다 | 범위마다 host 를 만들어 클로저가 범위를 들게 한다. 보통 함수는 훅을 부를 수 없으므로 범위를 라우터에서 읽지 못한다. 범위가 바뀌면 `key` 로 다시 마운트한다. 편집 세션(되돌리기 기록) · 진행 중인 녹화 · 올리는 중인 모델이 앞 범위와 함께 사라진다 |
+
+```tsx
+function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: string}) {
+  // 프로젝트마다 한 번 만든다. 보통 함수(modelContentUrl 등)가 projectId 를 클로저로 든다.
+  const host = useMemo(() => createProjectTwinHost(projectId), [projectId]);
+  return (
+    <TwinHostProvider key={projectId} host={host}>
+      <TwinViewer sceneId={sceneId} />
+    </TwinHostProvider>
+  );
+}
+```
+
+`src/host/scoped-host.test.tsx` 가 이 규칙을 본다. 데모의 host(`demo/host/host.ts`)는 범위가 없어 모듈 상수다.
 
 ## 선택 묶음
 
@@ -165,11 +188,13 @@ twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 | `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`     |
 | `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                   |
 
+프로젝트 id 는 프로젝트마다 만든 host 가 클로저로 든다(위 "host 의 수명과 범위").
+
 ## host 가 갖출 것
 
 | 항목      | 내용                                                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 모듈 상수를 준다                                                                                                                                                                                                      |
+| host 포트 | `TwinHostProvider` 에 위 포트를 구현한 객체를 준다. 마운트 동안 같은 객체다(모듈 상수이거나 범위마다 만든 것)                                                                                                                                                |
 | 문구      | `twinI18n`(`{ns, resources: {ko, en}}`)을 i18next 에 등록한다. 네임스페이스는 `cvpTwin` 이다                                                                                                                                                                 |
 | CSS       | Tailwind v4 를 쓰면 자기 CSS 에서 `@cvprun/twin/theme.css` 를 가져오고 `@source` 로 패키지를 가리킨다. 쓰지 않으면 컴파일한 `style.css` 를 가져온다. 어두운 화면은 `<html class="dark">`                                                                     |
 | CSP       | GLB 의 meshopt 압축을 풀려면 `script-src 'wasm-unsafe-eval'`, GLB 안의 텍스처와 카탈로그의 임시 썸네일에 `img-src blob:`, 텍스처에 `connect-src blob:` 가 필요하다. `'unsafe-eval'` 이 없으면 `z.config({jitless: true})` 를 먼저 부른다([공개 API](api.md)) |

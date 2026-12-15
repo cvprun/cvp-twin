@@ -46,8 +46,9 @@ Recordings capture channel values over time and replay them on the same scene.
 npm i @cvprun/twin react react-dom i18next react-i18next
 ```
 
-The screens read and write nothing by themselves. You implement a **host port**, a module-level
-object of hooks, and hand it to `TwinHostProvider`. See [docs/guides/host-port.md](docs/guides/host-port.md)
+The screens read and write nothing by themselves. You implement a **host port**, an object of
+hooks that stays the same while mounted (a module constant, or one per project held with `useMemo`), and hand it
+to `TwinHostProvider`. See [docs/guides/host-port.md](docs/guides/host-port.md)
 for every item; [`demo/host/host.ts`](demo/host/host.ts) is a complete in-memory example.
 
 ```tsx
@@ -72,7 +73,7 @@ void i18n.use(initReactI18next).init({
   },
 });
 
-// 2. Implement the host port once, as a module constant.
+// 2. Implement the host port once: a module constant, or one per scope held with useMemo.
 const HOST: TwinHost = createMyHost();
 
 // 3. Render the viewer or the editor in a box with a height.

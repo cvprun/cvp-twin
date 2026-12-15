@@ -400,30 +400,35 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 host 의 수명 계약(§4.3)을 문서와 시험으로 둔다. 제품 코드는 주석만 바뀐다.
 
-- [ ] `src/host/scoped-host.test.tsx` 를 쓴다. 탐침 컴포넌트는 `useScenePhase(sceneId)` 의 씬 이름과
+- [x] `src/host/scoped-host.test.tsx` 를 쓴다. 탐침 컴포넌트는 `useScenePhase(sceneId)` 의 씬 이름과
       `useTwinModelUrls()` 의 `modelContentUrl({modelId: 'm1', key: 'k'})` 결과를 그린다. host 는
       `createFakeHost(seed, overrides)` 로 범위마다 만들고, `overrides.modelContentUrl` 이 범위를 클로저로 든다
       (`` ({modelId}) => `${scope}/models/${modelId}` ``)
-  - [ ] "`useMemo` 로 든 host 는 부모가 다시 그려도 같은 객체이고 주소 함수가 바뀌지 않는다": 범위를 그대로 두고 부모를
+  - [x] "`useMemo` 로 든 host 는 부모가 다시 그려도 같은 객체이고 주소 함수가 바뀌지 않는다": 범위를 그대로 두고 부모를
         다시 그린 뒤, 탐침이 받은 `modelContentUrl` 함수가 처음과 같은 참조다
-  - [ ] "범위가 바뀌어 `key` 로 다시 마운트하면 새 범위의 씬과 주소를 쓴다": 범위 `a` → `b` 로 바꾸면 씬 이름과 주소가
+  - [x] "범위가 바뀌어 `key` 로 다시 마운트하면 새 범위의 씬과 주소를 쓴다": 범위 `a` → `b` 로 바꾸면 씬 이름과 주소가
         `b` 의 것이고, 탐침의 마운트 효과가 한 번 더 실행된다(다시 마운트되었다)
-  - [ ] "보통 함수는 `this` 없이 불린다": `useHostFunctions()` 가 떼어 낸 `modelContentUrl` · `errorText` 를 그대로 불러도
+  - [x] "보통 함수는 `this` 없이 불린다": `useHostFunctions()` 가 떼어 낸 `modelContentUrl` · `errorText` 를 그대로 불러도
         범위의 값을 낸다
-- [ ] `src/host/HostProvider.tsx` 의 `host` prop 주석을 "마운트되어 있는 동안 같은 객체여야 한다. 모듈 상수로 두거나
+- [x] `src/host/HostProvider.tsx` 의 `host` prop 주석을 "마운트되어 있는 동안 같은 객체여야 한다. 모듈 상수로 두거나
       범위마다 만들어 `useMemo` 로 든다(docs/guides/host-port.md)" 로 고친다. `src/host/host.ts` 28행의 주석도 같은 뜻으로
       고친다
-- [ ] `docs/guides/host-port.md`: "꼴" 절의 목록에서 "host 객체는 모듈 상수로 둔다 …" 를 §4.3 의 규칙 넷으로 바꾸고,
+- [x] `docs/guides/host-port.md`: "꼴" 절의 목록에서 "host 객체는 모듈 상수로 둔다 …" 를 §4.3 의 규칙 넷으로 바꾸고,
       새 절 "host 의 수명과 범위" 에 §4.3 의 표와 예를 둔다. "twin.cvp.run 의 훅과의 대응" 표 아래에 "프로젝트 id 는
       범위마다 만든 host 가 클로저로 든다" 한 줄을 더한다. "host 가 갖출 것" 표의 host 포트 행을 고친다
-- [ ] `docs/guides/api.md` 480행 · `README.md` 49 · 75행 · `README.ko.md` 46 · 72행 · `docs/guides/origin.md` 의 "모델
+- [x] `docs/guides/api.md` 480행 · `README.md` 49 · 75행 · `README.ko.md` 46 · 72행 · `docs/guides/origin.md` 의 "모델
       주소 다시 읽기" 항목: "모듈 상수" 를 "마운트 동안 같은 객체(모듈 상수이거나 범위마다 만든 것)" 로 맞춘다. 데모의
       host(`demo/host/host.ts`)는 범위가 없어 모듈 상수 그대로다(고치지 않는다)
-- [ ] 검증: 새 시험 3건이 통과한다. `src/host/hooks.test.tsx` · `fake-host.test.tsx` 가 그대로 통과한다.
+- [x] 검증: 새 시험 3건이 통과한다. `src/host/hooks.test.tsx` · `fake-host.test.tsx` 가 그대로 통과한다.
       `git diff --stat src` 에 `*.test.tsx` 하나와 주석 두 곳만 있다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `docs(host): Define host lifetime and scope`)
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `docs(host): Define host lifetime and scope`)
 
 구현 중 드러난 것:
+
+- 시험 200 파일 · 2,793건(+3). 제품 코드는 주석 두 곳만 바뀌었다
+- 탐침은 `useTwinModelUrls()` 의 주소 함수(host 정체성에 걸린 `useMemo`)와 `useHostFunctions()` 가 떼어 낸 보통 함수를
+  함께 그려, 범위가 바뀐 뒤 두 길이 모두 새 범위의 주소를 내는지 본다
+- README 의 예제 주석과 소개 문단도 "모듈 상수이거나 범위마다 만든 것" 으로 맞췄다(영어 · 한국어)
 
 ### Phase 4. 버전 `0.4.0` 과 전체 검증
 

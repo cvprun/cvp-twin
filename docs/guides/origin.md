@@ -130,7 +130,7 @@
   `useModelImport` · `useFloorplanImport` 는 `file` 로 받은 파일을 열릴 때 곧바로 검사한다. 앱은 대화상자 안의
   파일 고르기만 있었다
 - **모델 주소 다시 읽기**: 앱은 모델 질의가 무효화되면 `projectId` 로 만든 주소 함수가 같아도 캔버스가 다시
-  읽었다(질의가 다시 그렸다). 포트의 `modelContentUrl` 은 모듈 상수라, 화면이 `useModelContentUrl()`(모델 목록이
+  읽었다(질의가 다시 그렸다). 포트의 `modelContentUrl` 은 마운트 동안 같은 함수라(모듈 상수이거나 범위마다 만든 host 의 것), 화면이 `useModelContentUrl()`(모델 목록이
   바뀌면 새 함수)로 캔버스에 넘긴다. 자리 표시였던 노드에 주소가 생기면 다시 그린다
 - **늘 제어되는 Select**: 바인딩의 고르기 칸(`BindingTargets` 의 `ChoiceField`)과 값 패널의 고르기 입력은 값이 없을 때
   `undefined` 를 넘겨, 고른 뒤 Radix 가 "uncontrolled → controlled" 경고를 냈다(앱에서도 같다). 값이 없으면 `''`
