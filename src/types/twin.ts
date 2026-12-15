@@ -42,8 +42,6 @@ export type TwinBindingRules = Record<string, unknown>;
 /** 저장된 바인딩. 종류와 target 이 짝을 이룬다. */
 export type TwinBinding = TwinBindingInput & {id: string};
 
-/** 씬 하나의 바인딩 상한. 교체 요청이 넘으면 413 `too_many_bindings` 다. */
-export const TWIN_BINDINGS_MAX = 2000;
 export const TWIN_NODE_ID_MAX = 64;
 export const TWIN_SLOT_MAX = 64;
 /** 표의 CHECK 와 같은 JSON 크기 상한(바이트가 아니라 글자 수). */
@@ -68,11 +66,6 @@ export const TWIN_CHANNEL_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 export const TWIN_VALUE_TEXT_MAX = 256;
 /** 끊김 기준(`staleAfterSec`)의 상한. 하루다. */
 export const TWIN_STALE_AFTER_MAX_SEC = 86_400;
-/** `PATCH …/values` 본문의 바이트 상한. */
-export const TWIN_VALUES_BODY_MAX_BYTES = 1_048_576;
-/** 쓰기 속도 제한: 씬 하나가 이 창(ms)에 받는 쓰기 수. 넘으면 429 다. */
-export const TWIN_VALUES_WRITE_WINDOW_MS = 10_000;
-export const TWIN_VALUES_WRITE_MAX_PER_WINDOW = 100;
 
 /** `GET …/values` 의 채널 하나. `at` 이 null 이면 아무도 쓰지 않아 처음 값이다. */
 export interface TwinValueReading {
@@ -91,11 +84,6 @@ export interface TwinValuesSnapshot {
   values: Record<string, TwinValueReading>;
 }
 
-/** `GET …/values/:key`. */
-export interface TwinValueEntry extends TwinValueReading {
-  key: string;
-}
-
 export const TWIN_VALUE_REJECT_REASONS = ['unknown_key', 'type_mismatch'] as const;
 export type TwinValueRejectReason = (typeof TWIN_VALUE_REJECT_REASONS)[number];
 
@@ -110,35 +98,16 @@ export interface TwinValuesWriteResult {
 
 export const TWIN_SCENE_NAME_MAX = 200;
 export const TWIN_SCENE_DESCRIPTION_MAX = 2000;
-/** 씬 문서(JSON 직렬화)의 바이트 상한. 넘으면 413 `document_too_large` 다. */
-export const TWIN_DOCUMENT_MAX_BYTES = 4 * 1024 * 1024;
-/** 씬 썸네일(WebP · PNG)의 바이트 상한. */
-export const TWIN_THUMBNAIL_MAX_BYTES = 512 * 1024;
 
 /**
- * 씬 그래프 문서. 노드 형식은 화면의 `lib/twin/document.ts` 가 정의한다(교환 포맷 v2). 서버는 객체인지 ·
- * `nodes` 가 배열인지 · 크기만 본다.
+ * 저장된 씬 그래프 문서의 느슨한 꼴. 서버는 객체인지 · `nodes` 가 배열인지 · 크기만 본다. 노드까지 본 엄격한 꼴은
+ * `lib/twin/document.ts` 의 `TwinDocument`(교환 포맷 v2)다.
  */
-export interface TwinDocument {
+export interface TwinDocumentJson {
   version: number;
   units?: 'meter';
   nodes: readonly unknown[];
 }
-
-/** 새 씬의 문서. */
-export const EMPTY_TWIN_DOCUMENT: TwinDocument = {
-  version: 2,
-  units: 'meter',
-  nodes: [],
-};
-
-/** 목록 정렬. `updated` = 최근 수정, `name` = 이름, `nodes` = 오브젝트 수(app.cvp.run 목록과 같다). */
-export const TWIN_SCENE_SORTS = ['updated', 'name', 'nodes'] as const;
-export type TwinSceneSort = (typeof TWIN_SCENE_SORTS)[number];
-
-/** 목록 한 쪽의 크기. 서버가 쪽을 나눈다. */
-export const TWIN_SCENE_PAGE_SIZE_DEFAULT = 25;
-export const TWIN_SCENE_PAGE_SIZE_MAX = 100;
 
 /** 씬 목록의 한 줄. 문서 본문 대신 규모만 싣는다. */
 export interface TwinScene {
@@ -161,15 +130,9 @@ export interface TwinScene {
   updated_at: string;
 }
 
-/** 씬 목록. */
-export interface TwinScenePage {
-  items: TwinScene[];
-  total: number;
-}
-
 /** 씬 하나. 문서와 바인딩이 한 왕복에 온다 — 둘이 있어야 첫 프레임이 선다. */
 export interface TwinSceneDetail extends TwinScene {
-  document: TwinDocument;
+  document: TwinDocumentJson;
   bindings: TwinBinding[];
 }
 
@@ -185,11 +148,6 @@ export interface TwinDocumentSaved {
 /** 각본 본문. 형식은 `twinScenarioSpecSchema`(화면은 `lib/twin/simulation.ts`)다. */
 export type TwinScenarioSpecJson = Record<string, unknown>;
 
-/** 각본 spec(JSON)의 글자 수 상한. */
-export const TWIN_SCENARIO_SPEC_MAX = 256 * 1024;
-/** 씬 하나의 각본 수 상한(원본 `create_twin_scenario`). */
-export const TWIN_SCENARIOS_PER_SCENE_MAX = 200;
-
 export interface TwinScenario {
   id: string;
   scene_id: string;
@@ -203,13 +161,6 @@ export interface TwinScenario {
 }
 
 // ── 기록 ──────────────────────────────────────────────
-
-/** 세그먼트 하나(JSONL)의 바이트 상한. */
-export const TWIN_SEGMENT_MAX_BYTES = 4 * 1024 * 1024;
-/** 기록 하나의 세그먼트 수 상한(원본 `finalize_twin_recording`). */
-export const TWIN_SEGMENTS_MAX = 100_000;
-/** 기록 보존 기간. 일일 cron 이 이보다 오래된 기록을 지운다. */
-export const TWIN_RECORDING_RETENTION_DAYS = 30;
 
 /** 값 세그먼트는 R2 에 있고 여기엔 색인만 있다. */
 export interface TwinRecording {
@@ -229,9 +180,6 @@ export interface TwinRecording {
 }
 
 // ── 프로젝트 모델 ─────────────────────────────────────
-
-/** 모델(GLB) 한 장의 바이트 상한. */
-export const TWIN_MODEL_MAX_BYTES = 200 * 1024 * 1024;
 
 /**
  * 모델의 발자국(meter). `minY` 는 가장 낮은 점이다 — 외부 CAD 는 원점을 방 한가운데에 두기도 해서, 바닥에
@@ -257,9 +205,6 @@ export interface TwinModel {
   created_at: string;
   updated_at: string;
 }
-
-/** 모델을 지우려는데 그 모델을 놓은 씬이 있다. `?force=1` 이면 그대로 지운다. */
-export const TWIN_MODEL_IN_USE = 'model_in_use';
 
 // ── 화면 이미지 ───────────────────────────────────────
 
@@ -344,35 +289,4 @@ export interface TwinAsset {
   bbox: TwinAssetBBox;
   anim_slots: TwinAssetAnimSlot[];
   updated_at: string;
-}
-
-// ── 관리자: 카탈로그 썸네일 ───────────────────────────
-
-/** `ok` = 객체가 있다, `missing` = 키가 없다(굽기), `dangling` = 키는 있는데 객체가 없다(다시 굽기). */
-export type TwinThumbnailState = 'ok' | 'missing' | 'dangling';
-
-/** 카탈로그 썸네일 상태. 고아는 어느 행도 가리키지 않는 썸네일 객체의 키다. */
-export interface TwinAssetThumbnailStatus {
-  assets: Array<{
-    slug: string;
-    name: string;
-    category: TwinAssetCategory;
-    isParametric: boolean;
-    thumbnailVersion: string | null;
-    state: TwinThumbnailState;
-  }>;
-  orphans: string[];
-  counts: {
-    total: number;
-    ok: number;
-    missing: number;
-    dangling: number;
-    orphans: number;
-  };
-}
-
-/** 카탈로그 썸네일을 올린 결과. */
-export interface TwinAssetThumbnailSet {
-  slug: string;
-  thumbnail_version: string | null;
 }

@@ -314,60 +314,60 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 **2-1. 타입**(`src/types/twin.ts`)
 
-- [ ] §4.2 의 "빼는 타입 · 상수" 22개를 주석과 함께 지운다. 절 제목 "관리자: 카탈로그 썸네일" 도 지운다
-- [ ] `TwinDocument` 를 `TwinDocumentJson` 으로 바꾼다(`TwinSceneDetail.document` 포함). 주석에 "저장된 문서의 느슨한
+- [x] §4.2 의 "빼는 타입 · 상수" 22개를 주석과 함께 지운다. 절 제목 "관리자: 카탈로그 썸네일" 도 지운다
+- [x] `TwinDocument` 를 `TwinDocumentJson` 으로 바꾼다(`TwinSceneDetail.document` 포함). 주석에 "저장된 문서의 느슨한
       꼴이다. 노드까지 본 엄격한 꼴은 `lib/twin/document.ts` 의 `TwinDocument` 다" 를 적는다. `EMPTY_TWIN_DOCUMENT` 를
       지운다
 
 **2-2. 스키마**(`src/schemas/twin.ts` · `src/schemas/common.ts`)
 
-- [ ] §4.2 의 "빼는 스키마" 13개와 타입 5개, 내부 도우미 넷(`optionalEnum` · `writeValue` · `multipartKeyFields` ·
+- [x] §4.2 의 "빼는 스키마" 13개와 타입 5개, 내부 도우미 넷(`optionalEnum` · `writeValue` · `multipartKeyFields` ·
       `sideQuery`)을 지운다. `TwinScenarioSpec` 타입 내보내기를 지운다
-- [ ] `scalarValue` 를 `twinChannelValueSchema` 로 이름을 바꿔 내보낸다(주석: "채널 값 하나. 글자는
+- [x] `scalarValue` 를 `twinChannelValueSchema` 로 이름을 바꿔 내보낸다(주석: "채널 값 하나. 글자는
       `TWIN_VALUE_TEXT_MAX` 까지다"). 쓰는 세 곳(`twinValueTargetSchema` 의 `initial` · 시나리오 사건의 `value` ·
       시나리오의 `initial`)을 함께 바꾼다
-- [ ] 가져오기를 남은 이름에 맞춘다. `@/types/twin` 에서 `TWIN_NODE_ID_MAX` · `TWIN_RULES_MAX` ·
+- [x] 가져오기를 남은 이름에 맞춘다. `@/types/twin` 에서 `TWIN_NODE_ID_MAX` · `TWIN_RULES_MAX` ·
       `TWIN_SCENE_DESCRIPTION_MAX` · `TWIN_SCENE_NAME_MAX` · `TWIN_SLOT_MAX` · `TWIN_TARGET_MAX` · `TWIN_CHANNEL_KEY_MAX` ·
       `TWIN_CHANNEL_KEY_PATTERN` · `TWIN_STALE_AFTER_MAX_SEC` · `TWIN_VALUE_TEXT_MAX` 만, `@/schemas/common` 에서
       `nameSchema` · `uuidSchema` 만 가져온다. `TwinDocument` 타입 가져오기를 지운다
-- [ ] `twinBindingsReplaceSchema` 의 주석에서 `TWIN_BINDINGS_MAX` 를 가리키는 문장을 "개수 상한은 host 가 따로 본다"
+- [x] `twinBindingsReplaceSchema` 의 주석에서 `TWIN_BINDINGS_MAX` 를 가리키는 문장을 "개수 상한은 host 가 따로 본다"
       로 고친다
-- [ ] `src/schemas/common.ts` 에서 `intQuery` · `slugInputSchema` · `csvQuery` · `hexColorSchema` 를 지운다
-- [ ] `src/schemas/twin.test.ts`: `describe('twinValuesWriteSchema')`(2건) · `describe('twinDocumentSaveSchema')`(1건)를
+- [x] `src/schemas/common.ts` 에서 `intQuery` · `slugInputSchema` · `csvQuery` · `hexColorSchema` 를 지운다
+- [x] `src/schemas/twin.test.ts`: `describe('twinValuesWriteSchema')`(2건) · `describe('twinDocumentSaveSchema')`(1건)를
       지운다. 뒤의 것이 보던 "객체 · 버전 · nodes 배열만 보고 나머지 키는 그대로 둔다" 는 `describe('twinDocumentSchema')`
       1건으로 옮겨 쓴다. `describe('twinChannelValueSchema')` 1건을 더한다(숫자 · 불 · 256자 글자를 받고 257자 글자 ·
       `null` · 객체 · `NaN` 을 거절한다)
 
 **2-3. 가린 이름 가드**(`src/core.ts` · `src/core.test.ts`)
 
-- [ ] `src/core.ts` 머리의 "아래의 명시한 내보내기가 같은 이름을 덮는다 …" 주석을 지운다. 덮는 이름이 없어야 한다
-- [ ] `src/core.test.ts` 의 `describe('내보내기')` 에 "`export *` 로 내는 모듈의 이름과 명시해 내는 이름이 겹치지
+- [x] `src/core.ts` 머리의 "아래의 명시한 내보내기가 같은 이름을 덮는다 …" 주석을 지운다. 덮는 이름이 없어야 한다
+- [x] `src/core.test.ts` 의 `describe('내보내기')` 에 "`export *` 로 내는 모듈의 이름과 명시해 내는 이름이 겹치지
       않는다" 를 더한다. `src/core.ts` 원문에서 `export * from '<모듈>'` 의 대상과, 이름을 명시한 다시 내기
       (`export {…} from` 과 그 `type` 꼴)의 이름을 읽는다(`type` 접두어와 `as` 를 처리한다). 대상
       모듈(`src/types/twin.ts` · `src/schemas/twin.ts`) 원문에서는 `export (interface|type|const|function) <이름>` 과
       `export type {…}` 의 이름을 읽어 교집합이 빈지 본다. 타입은 런타임에 없으므로 모듈을 가져와서 견주지 않는다
-- [ ] 가드가 실제로 잡는지 한 번 확인한다: `types/twin.ts` 에 `export type TwinNode = unknown;` 을 임시로 더하면
+- [x] 가드가 실제로 잡는지 한 번 확인한다: `types/twin.ts` 에 `export type TwinNode = unknown;` 을 임시로 더하면
       실패하고, 되돌리면 통과한다(되돌린 상태로 커밋한다)
 
 **2-4. 시드 SQL**(`src/lib/twin/parametric/seed.ts`)
 
-- [ ] `renderParametricSeedSql` 과 `quote` 를 지운다. `bboxOf` · `AUTHOR` · `SOURCE_URL` · `BUILTIN_UPDATED_AT` ·
+- [x] `renderParametricSeedSql` 과 `quote` 를 지운다. `bboxOf` · `AUTHOR` · `SOURCE_URL` · `BUILTIN_UPDATED_AT` ·
       `builtinTwinAsset` · `builtinTwinAssets` 는 남는다
-- [ ] 머리 주석을 고친다: "카탈로그의 진실은 레지스트리다. 서버가 없는 host 는 이 행을 그대로 쓰고, 서버가 있는 host 는
+- [x] 머리 주석을 고친다: "카탈로그의 진실은 레지스트리다. 서버가 없는 host 는 이 행을 그대로 쓰고, 서버가 있는 host 는
       이 행으로 자기 카탈로그 표를 채운다(표의 이름 · 열 · SQL 은 host 의 것이다)"
-- [ ] `src/core.ts` 의 "파라메트릭 빌더와 내장 카탈로그" 묶음에서 `renderParametricSeedSql` 을 뺀다
-- [ ] `src/lib/twin/parametric/seed.test.ts`: `describe('파라메트릭 카탈로그 시드')`(2건)를 지운다. 남는 묶음
+- [x] `src/core.ts` 의 "파라메트릭 빌더와 내장 카탈로그" 묶음에서 `renderParametricSeedSql` 을 뺀다
+- [x] `src/lib/twin/parametric/seed.test.ts`: `describe('파라메트릭 카탈로그 시드')`(2건)를 지운다. 남는 묶음
       `describe('내장 카탈로그')` 에 "발자국은 소수 셋째 자리까지 반올림한 `{w, h, d}` 이고 채널은 `{name, clip}` 이다"
       1건을 더한다(지운 시험이 SQL 을 거쳐 보던 값이다)
 
 **2-5. 썸네일 대상 고르기**(`src/lib/twin/asset-thumbnail.ts`)
 
-- [ ] `TwinThumbnailRow` · `thumbnailTargets` 와 `TwinAssetThumbnailStatus` 가져오기를 지운다
-- [ ] `src/lib/twin/asset-thumbnail.test.ts` 의 `describe('thumbnailTargets')`(3건)와 `row` 도우미를 지운다
+- [x] `TwinThumbnailRow` · `thumbnailTargets` 와 `TwinAssetThumbnailStatus` 가져오기를 지운다
+- [x] `src/lib/twin/asset-thumbnail.test.ts` 의 `describe('thumbnailTargets')`(3건)와 `row` 도우미를 지운다
 
 **2-6. 문서와 검증**
 
-- [ ] 문서(§4.4 의 Phase 2 열): `api.md` 의 진입점 표 `core` 행에서 "공유 타입 · zod 스키마" 를 "도메인 타입 · zod
+- [x] 문서(§4.4 의 Phase 2 열): `api.md` 의 진입점 표 `core` 행에서 "공유 타입 · zod 스키마" 를 "도메인 타입 · zod
       스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행)" 로 좁히고, "라이브러리가 내지 않는 것"
       문단에 "REST 계약(목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명, 서버 한도)과 카탈로그 표의 SQL 은 host 의
       것이다" 를 더한다. `document-format.md` 에 `TwinDocumentJson`(저장된 느슨한 꼴)과 `TwinDocument`(엄격한 v2)의
@@ -375,17 +375,26 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
       카탈로그" · "`seed.test.ts`" 항목을 고치고, 항목 "공유 타입 · 스키마는 도메인만"(가르는 기준 D1 · 이름을 바꾼
       `TwinDocumentJson` · 더한 `twinChannelValueSchema`)을 더하고, "옮기지 않은 것" 표에 "REST 계약 타입 · 스키마 · 서버
       한도 · 카탈로그 시드 SQL · 썸네일 상태 표" 행을 더한다
-- [ ] 검증 1: §4.2 의 빼는 이름 40개와 `renderParametricSeedSql` · `thumbnailTargets` · `TwinThumbnailRow` · `intQuery` ·
+- [x] 검증 1: §4.2 의 빼는 이름 40개와 `renderParametricSeedSql` · `thumbnailTargets` · `TwinThumbnailRow` · `intQuery` ·
       `slugInputSchema` · `csvQuery` · `hexColorSchema` 가 `src/` · `demo/` · `docs/guides/` · `README*.md` 에 없다
       (`git grep -nwE '<이름들>' -- src demo docs/guides README.md README.ko.md` 가 0 줄)
-- [ ] 검증 2: `./run build:lib` 뒤 `dist-lib/**/*.d.ts` 에 위 이름이 없고, `dist-lib/core.d.ts` 로 닿는 선언에
+- [x] 검증 2: `./run build:lib` 뒤 `dist-lib/**/*.d.ts` 에 위 이름이 없고, `dist-lib/core.d.ts` 로 닿는 선언에
       `TwinDocumentJson` · `twinChannelValueSchema` · `defaultTwinNodes` 가 있다
-- [ ] 검증 3: `git status --short demo e2e-tests public` 이 비어 있다. E2E 19건이 그대로 통과한다
-- [ ] 검증 4: 시험 수가 기준선에서 뺀 8건(스키마 3 · 시드 SQL 2 · `thumbnailTargets` 3)만 줄고 더한 것(스키마 2 · 가드 1 ·
+- [x] 검증 3: `git status --short demo e2e-tests public` 이 비어 있다. E2E 19건이 그대로 통과한다
+- [x] 검증 4: 시험 수가 기준선에서 뺀 8건(스키마 3 · 시드 SQL 2 · `thumbnailTargets` 3)만 줄고 더한 것(스키마 2 · 가드 1 ·
       내장 카탈로그 1)만 늘었다. 수를 아래에 적는다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `refactor!: Trim app contracts from core`)
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`(예: `refactor!: Trim app contracts from core`)
 
 구현 중 드러난 것:
+
+- 시험 2,800 → 2,790건. 지운 것 14건: `twinValuesWriteSchema` 8(`it.each` 6건 포함. 플랜에는 2건으로 적었다) ·
+  `twinDocumentSaveSchema` 1 · 시드 SQL 2 · `thumbnailTargets` 3. 더한 것 4건: `twinDocumentSchema` 1 ·
+  `twinChannelValueSchema` 1 · 가린 이름 가드 1 · 내장 카탈로그의 꼴 1
+- 검증 1 의 예외: `docs/guides/origin.md` 가 `renderParametricSeedSql` · `thumbnailTargets` · `TwinThumbnailRow` 를 "지웠다
+  · 옮기지 않았다" 의 기록으로 적는다. 이식 기준의 기록이라 남긴다
+- `TwinDocumentJson` 은 `dist-lib/types/twin.d.ts` 에 있고 `core.d.ts` 의 `export *` 로 닿는다
+- 가드는 `src/core.ts` 원문의 `export * from '@/…'` 대상 파일과 명시한 다시 내기를 글자로 읽는다. `TwinNode` 를
+  `types/twin.ts` 에 임시로 더하면 `['TwinNode']` 로 실패했다
 
 ### Phase 3. 범위가 있는 host
 

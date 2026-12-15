@@ -5,26 +5,19 @@
 import {z} from 'zod';
 
 import {
-  TWIN_SCENE_PAGE_SIZE_DEFAULT,
-  TWIN_SCENE_PAGE_SIZE_MAX,
-  TWIN_SCENE_SORTS,
   TWIN_NODE_ID_MAX,
   TWIN_RULES_MAX,
   TWIN_SCENE_DESCRIPTION_MAX,
   TWIN_SCENE_NAME_MAX,
-  TWIN_SCREEN_IMAGE_MAX_SIDE,
   TWIN_SLOT_MAX,
   TWIN_TARGET_MAX,
   TWIN_CHANNEL_KEY_MAX,
   TWIN_CHANNEL_KEY_PATTERN,
   TWIN_STALE_AFTER_MAX_SEC,
   TWIN_VALUE_TEXT_MAX,
-  TWIN_BINDINGS_MAX,
 } from '@/types/twin';
 
-import {intQuery, nameSchema, slugInputSchema, uuidSchema} from '@/schemas/common';
-
-import type {TwinDocument} from '@/types/twin';
+import {nameSchema, uuidSchema} from '@/schemas/common';
 
 /** JSON 으로 적었을 때의 글자 수. 표의 `length(target)` 과 같은 단위다. */
 function jsonLength(value: unknown): number {
@@ -36,40 +29,9 @@ function jsonLength(value: unknown): number {
 const sceneName = nameSchema(TWIN_SCENE_NAME_MAX);
 const sceneDescription = z.string().trim().max(TWIN_SCENE_DESCRIPTION_MAX);
 
-export const twinSceneCreateSchema = z.object({
-  name: sceneName,
-  description: sceneDescription.optional().default(''),
-  slug: slugInputSchema.optional(),
-  /** 처음 문서. 화면은 하늘 · 지면 노드를 넣어 보낸다(빈 씬의 첫인상이 편집기가 아니라 현장이 되게). */
-  document: z.lazy(() => twinDocumentSchema).optional(),
-});
-
-export const twinSceneUpdateSchema = z.object({
-  name: sceneName.optional(),
-  description: sceneDescription.optional(),
-  slug: slugInputSchema.optional(),
-});
-
-/** 빈 값은 기본값이다. 화면이 주소의 빈 값을 그대로 보내도 된다. */
-function optionalEnum<T extends readonly [string, ...string[]]>(values: T) {
-  return z
-    .enum(['', ...values] as unknown as [string, ...string[]])
-    .optional()
-    .transform(value => (value ? (value as T[number]) : undefined));
-}
-
-/** 씬 목록 쿼리. 쪽은 0 부터다. 정렬 기본은 최근 수정, 방향 기본은 큰 · 최근 것부터(이름은 가나다순)다. */
-export const twinSceneListQuerySchema = z.object({
-  q: z.string().trim().max(200).optional().default(''),
-  sort: optionalEnum(TWIN_SCENE_SORTS).transform(value => value ?? 'updated'),
-  dir: optionalEnum(['asc', 'desc'] as const),
-  page: intQuery(0, 1_000_000, 0),
-  size: intQuery(1, TWIN_SCENE_PAGE_SIZE_MAX, TWIN_SCENE_PAGE_SIZE_DEFAULT),
-});
-
 /**
- * 씬 문서. 노드의 형식은 화면이 정의하므로 서버는 객체인지 · 버전이 있는지 · `nodes` 가 배열인지만 본다. 나머지
- * 키는 그대로 왕복한다. 크기(4 MiB)는 경로가 본문 길이로 따로 본다.
+ * 씬 문서. 노드의 형식은 `lib/twin/document.ts` 가 정의하므로 여기서는 객체인지 · 버전이 있는지 · `nodes` 가
+ * 배열인지만 본다. 나머지 키는 그대로 왕복한다. 크기 상한은 host 가 따로 본다.
  */
 export const twinDocumentSchema = z.looseObject({
   version: z.number().int().min(1),
@@ -77,16 +39,10 @@ export const twinDocumentSchema = z.looseObject({
   nodes: z.array(z.unknown()),
 });
 
-/** `PUT …/scenes/:id/document`. 읽은 버전을 돌려보내 그사이에 남이 저장했으면 409 로 막는다. */
-export const twinDocumentSaveSchema = z.object({
-  expectedVersion: z.number().int().min(1),
-  document: twinDocumentSchema,
-});
-
 // ── 바인딩 target ─────────────────────────────────────
 
-/** 채널 값과 각본 값 하나. 글자는 표시용이라 짧다. */
-const scalarValue = z.union([
+/** 채널 값 하나(각본의 값도 같다). 글자는 표시용이라 `TWIN_VALUE_TEXT_MAX` 까지다. */
+export const twinChannelValueSchema = z.union([
   z.number(),
   z.boolean(),
   z.string().max(TWIN_VALUE_TEXT_MAX),
@@ -122,7 +78,7 @@ export const twinValueInputSchema = z.discriminatedUnion('kind', [
  */
 export const twinValueTargetSchema = z
   .object({
-    initial: scalarValue,
+    initial: twinChannelValueSchema,
     input: twinValueInputSchema.optional(),
     staleAfterSec: z.number().int().min(1).max(TWIN_STALE_AFTER_MAX_SEC).optional(),
   })
@@ -204,8 +160,7 @@ export const twinBindingInputSchema = z
 export type TwinBindingInput = z.output<typeof twinBindingInputSchema>;
 
 /**
- * `PUT …/scenes/:id/bindings`. 씬의 바인딩을 통째로 바꾼다. 개수 상한(`TWIN_BINDINGS_MAX`)은 경로가 413 으로 따로
- * 알리므로 여기서는 보지 않는다. 같은 (노드, 채널)이 둘이면 뷰어가 어느 값을 그릴지, 같은 별칭 키가 둘이면 쓰기가
+ * `PUT …/scenes/:id/bindings`. 씬의 바인딩을 통째로 바꾼다. 개수 상한은 host 가 따로 본다. 같은 (노드, 채널)이 둘이면 뷰어가 어느 값을 그릴지, 같은 별칭 키가 둘이면 쓰기가
  * 어느 채널로 갈지 정할 수 없어 거절한다.
  */
 export const twinBindingsReplaceSchema = z.object({
@@ -236,24 +191,6 @@ export const twinBindingsReplaceSchema = z.object({
   }),
 });
 
-// ── 값 쓰기 ───────────────────────────────────────────
-
-/** 채널 값이거나 `null`(처음 값으로 되돌림). zod 4 의 `z.number()` 는 `NaN` · 무한대를 거절한다. */
-const writeValue = z.union([scalarValue, z.null()]);
-
-/**
- * `PATCH …/scenes/:sceneRef/values`. 키 → 값이고 `null` 은 그 채널을 처음 값으로 되돌린다. 키가 채널인지 · 자료형이
- * 맞는지는 값 저장소가 키마다 판정한다(D9).
- */
-export const twinValuesWriteSchema = z.object({
-  values: z
-    .record(twinChannelKeySchema, writeValue)
-    .refine(values => Object.keys(values).length >= 1, {message: 'no values'})
-    .refine(values => Object.keys(values).length <= TWIN_BINDINGS_MAX, {
-      message: 'too many values',
-    }),
-});
-
 // ── 각본 ──────────────────────────────────────────────
 
 /** 값 키 `nodeId::slot`. */
@@ -265,7 +202,12 @@ const eventTime = z.number().min(0);
 
 /** 각본의 사건. app.cvp.run `lib/twin/simulation.ts` 의 `parseScenario` 와 같은 규칙이다. */
 const scenarioEventSchema = z.discriminatedUnion('kind', [
-  z.object({kind: z.literal('set'), t: eventTime, key: valueKey, value: scalarValue}),
+  z.object({
+    kind: z.literal('set'),
+    t: eventTime,
+    key: valueKey,
+    value: twinChannelValueSchema,
+  }),
   z.object({
     kind: z.literal('ramp'),
     t: eventTime,
@@ -291,7 +233,7 @@ export const twinScenarioSpecSchema = z.object({
   version: z.literal(1),
   durationMs: z.number().min(0),
   seed: z.number(),
-  initial: z.record(valueKey, z.union([scalarValue, z.null()])),
+  initial: z.record(valueKey, z.union([twinChannelValueSchema, z.null()])),
   events: z.array(scenarioEventSchema).max(10_000),
 });
 
@@ -307,88 +249,5 @@ export const twinScenarioUpdateSchema = z.object({
   spec: twinScenarioSpecSchema.optional(),
 });
 
-// ── 기록 ──────────────────────────────────────────────
-
-export const twinRecordingCreateSchema = z.object({name: sceneName});
-
-// ── 모델 · 화면 이미지 ────────────────────────────────
-
-export const twinModelBBoxSchema = z.object({
-  w: z.number().min(0).optional(),
-  h: z.number().min(0).optional(),
-  d: z.number().min(0).optional(),
-  minY: z.number().optional(),
-});
-
-/** 모델 올리기의 시작. 크기 · 삼각형 수 · 발자국은 브라우저가 가져올 때 잰 값이다. */
-export const twinModelUploadSchema = z.object({
-  name: sceneName,
-  // 상한(200 MiB)은 경로가 413 `model_too_large` 로 따로 알린다.
-  byteSize: z.number().int().min(1),
-  triangleCount: z.number().int().min(0),
-  bbox: twinModelBBoxSchema,
-});
-
-export const twinModelUpdateSchema = z.object({name: sceneName});
-
-/**
- * 모델 멀티파트 업로드. 화면의 `lib/storage-multipart.ts`(labeling 과 같은 코어)가 create → sign-part →
- * upload-part(Worker 를 거쳐 R2) → complete · abort 순서로 부른다. create 의 본문은 `twinModelUploadSchema` 다.
- */
-const multipartKeyFields = {
-  key: z.string().min(1).max(1024),
-  uploadId: z.string().min(1).max(1024),
-};
-
-export const twinMultipartSignSchema = z.object({
-  ...multipartKeyFields,
-  partNumber: z.number().int().min(1).max(10000),
-});
-
-export const twinMultipartAbortSchema = z.object(multipartKeyFields);
-
-/** 업로드 완료. 행의 메타(이름 · 삼각형 수 · 발자국)를 함께 받는다. 크기는 R2 가 잰 값을 쓴다. */
-export const twinModelCompleteSchema = z.object({
-  ...multipartKeyFields,
-  parts: z
-    .array(
-      z.object({
-        partNumber: z.number().int().min(1).max(10000),
-        etag: z.string().min(1),
-      })
-    )
-    .min(1)
-    .max(10000),
-  name: sceneName,
-  triangleCount: z.number().int().min(0),
-  bbox: twinModelBBoxSchema,
-});
-
-/** 쿼리의 양의 정수(필수). */
-const sideQuery = z
-  .string()
-  .regex(/^\d{1,5}$/)
-  .transform(Number)
-  .pipe(z.number().int().min(1).max(TWIN_SCREEN_IMAGE_MAX_SIDE));
-
-/** 화면 이미지 올리기의 쿼리. 본문이 이미지라 메타를 쿼리로 받는다. 크기는 브라우저가 읽은 값이다. */
-export const twinScreenImageQuerySchema = z.object({
-  name: sceneName,
-  width: sideQuery,
-  height: sideQuery,
-});
-
-export type TwinSceneListQuery = z.output<typeof twinSceneListQuerySchema>;
-/** 화면의 문서 타입(`lib/twin/document.ts`)을 그대로 넘길 수 있게 문서 칸은 구조만 본다. */
-export type TwinSceneCreateInput = Omit<
-  z.input<typeof twinSceneCreateSchema>,
-  'document'
-> & {
-  document?: TwinDocument;
-};
-export type TwinSceneUpdateInput = z.input<typeof twinSceneUpdateSchema>;
-export type TwinDocumentSaveInput = z.input<typeof twinDocumentSaveSchema>;
-export type TwinScenarioSpec = z.output<typeof twinScenarioSpecSchema>;
 export type TwinScenarioCreateInput = z.input<typeof twinScenarioCreateSchema>;
 export type TwinScenarioUpdateInput = z.input<typeof twinScenarioUpdateSchema>;
-export type TwinModelUploadInput = z.input<typeof twinModelUploadSchema>;

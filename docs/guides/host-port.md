@@ -43,7 +43,7 @@ export interface HostMutation<V, R = unknown> {
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                         |
 | `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                              |
 | `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                             |
-| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다                                                                  |
+| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다         |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                |
 | `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"            |
 | `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다 |

@@ -19,12 +19,12 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 
 ## 진입점
 
-| 진입점                | 내보내는 것                                                                                                                                                                                                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 공유 타입 · zod 스키마 · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그 · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
-| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                |
-| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                 |
-| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                          |
+| 진입점                | 내보내는 것                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 도메인 타입 · zod 스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행) · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그 · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
+| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                                                                                |
+| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                                                                                 |
+| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                                                                                          |
 
 `editor` · `viewer` 는 서로 이름이 겹치지 않고 `core` 와도 겹치지 않는다(`src/index.test.ts`). 캔버스 · host 포트 ·
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
@@ -34,6 +34,8 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 `useViewerVrSettings`), 바인딩 칸의 안쪽 조각(`BindingTargets` 의 칸들), `useWallDrawing`(`useWallDrawingTool` 이
 감싼다), 세션 스토어의 팩토리(`createTwinEditorStore`, `createTwinEditor` 가 감싼다), host 포트의 낮은 훅
 (`useScene` · `useValues` 등, L2 훅이 감싼다)과 시험 도구(`createFakeHost` · `renderWithHost` · `withHost`).
+REST 계약(목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명, 쓰기 속도 · 크기 같은 서버 한도)과 카탈로그 표의 SQL
+도 내지 않는다. host 의 것이다.
 
 ## controlled 규약
 

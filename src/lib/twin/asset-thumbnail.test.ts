@@ -5,8 +5,6 @@ import {
   THUMBNAIL_QUALITY,
   THUMBNAIL_SIZE,
   thumbnailCamera,
-  thumbnailTargets,
-  type TwinThumbnailRow,
 } from '@/lib/twin/asset-thumbnail';
 
 const RAD2DEG = 180 / Math.PI;
@@ -77,29 +75,6 @@ describe('thumbnailCamera', () => {
   });
 });
 
-describe('thumbnailTargets', () => {
-  const rows: TwinThumbnailRow[] = [
-    row('a', 'ok'),
-    row('b', 'missing'),
-    row('c', 'dangling'),
-    row('d', 'ok'),
-  ];
-
-  it('takes everything in all mode', () => {
-    expect(thumbnailTargets(rows, 'all')).toEqual(['a', 'b', 'c', 'd']);
-  });
-
-  // dangling 은 "키는 있는데 실물이 없다"라 화면이 깨진 이미지를 그린다.
-  // missing 과 원인은 다르지만 조치는 같으므로 함께 잡아야 한다.
-  it('takes both missing and dangling in pending mode', () => {
-    expect(thumbnailTargets(rows, 'pending')).toEqual(['b', 'c']);
-  });
-
-  it('returns nothing when the catalog is fully baked', () => {
-    expect(thumbnailTargets([row('a', 'ok')], 'pending')).toEqual([]);
-  });
-});
-
 describe('output settings', () => {
   // 워커가 image/webp 만 받는다. 여기서 다른 형식을 구우면 업로드가 415 로 막힌다.
   it('bakes webp at a size the upload route accepts', () => {
@@ -109,14 +84,3 @@ describe('output settings', () => {
     expect(THUMBNAIL_QUALITY).toBeLessThanOrEqual(1);
   });
 });
-
-function row(slug: string, state: TwinThumbnailRow['state']): TwinThumbnailRow {
-  return {
-    slug,
-    name: slug,
-    category: 'machine',
-    isParametric: true,
-    thumbnailVersion: state === 'ok' ? 'm3k2a1' : null,
-    state,
-  };
-}

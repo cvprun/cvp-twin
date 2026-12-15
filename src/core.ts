@@ -4,8 +4,8 @@
  * docs/guides/document-format.md).
  */
 
-// 공유 타입 · 한도 상수 · zod 스키마(서버와 주고받는 꼴). 아래의 명시한 내보내기가 같은 이름을 덮는다:
-// `TwinDocument` · `EMPTY_TWIN_DOCUMENT` 는 문서 모듈의 엄격한 v2 꼴, `TwinScenarioSpec` 은 시뮬레이션의 꼴이다.
+// 도메인 타입 · 한도 상수 · zod 스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행). REST 계약
+// (목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명, 서버 한도)은 host 의 것이라 내지 않는다.
 export * from '@/types/twin';
 export * from '@/schemas/twin';
 
@@ -123,11 +123,7 @@ export {
   resolveParams,
 } from '@/lib/twin/parametric';
 export {meshBounds} from '@/lib/twin/parametric/mesh';
-export {
-  builtinTwinAsset,
-  builtinTwinAssets,
-  renderParametricSeedSql,
-} from '@/lib/twin/parametric/seed';
+export {builtinTwinAsset, builtinTwinAssets} from '@/lib/twin/parametric/seed';
 export type {
   AnimChannel,
   AnimChannelKind,

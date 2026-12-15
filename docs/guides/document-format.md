@@ -44,6 +44,11 @@
 `kind` · `params`)도 기본 도형 노드로 읽는다. `serializeTwinDocument` 가 저장할 꼴을 만든다. 새 씬의 첫 문서는 `serializeTwinDocument(defaultTwinNodes())` 다(하늘 ·
 지면의 파라메트릭 노드 둘. 지우면 빈 씬이 된다).
 
+`core` 의 `TwinDocument` 는 노드까지 본 이 꼴이다. 저장된 문서를 구조만 보는 쪽(서버)은 느슨한 꼴
+`TwinDocumentJson`(`{version, units?, nodes: unknown[]}`)과 `twinDocumentSchema`(객체 · 버전 · `nodes` 배열만 보고
+나머지 키는 그대로 둔다)를 쓴다. `TwinSceneDetail.document` 가 느슨한 꼴이고, 화면은 `parseTwinDocument` 로 노드를
+고른다.
+
 ### 노드 원본 넷
 
 | `kind`       | 필드                   | 그리는 법                                                                                                           |
@@ -86,7 +91,8 @@
 ## 채널 값
 
 값은 `key` → 값(수 · 참거짓 · 글자)이다. host 가 보관하고(`useValues`), 화면은 스냅숏(`TwinValuesSnapshot`: 값 ·
-받은 시각 · 끊김 기준)을 받아 바인딩마다 그린다(`mergeSnapshot` · `staleKeysAt`).
+받은 시각 · 끊김 기준)을 받아 바인딩마다 그린다(`mergeSnapshot` · `staleKeysAt`). 값 하나의 검사는
+`twinChannelValueSchema` 다(글자는 `TWIN_VALUE_TEXT_MAX`, 256자까지). host 는 쓰기 요청의 스키마에 이것을 끼워 쓴다.
 
 ## 시나리오
 

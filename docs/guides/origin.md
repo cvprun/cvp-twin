@@ -43,9 +43,10 @@
 
 ## 옮기며 바꾼 것
 
-- **내장 카탈로그**: `lib/twin/parametric/seed.ts` 에 `builtinTwinAsset` · `builtinTwinAssets` 를 더했다. 앱은
-  같은 파일의 `renderParametricSeedSql` 로 카탈로그 표의 시드를 만들고, 서버가 없는 host 는 같은 값의 행을
-  그대로 쓴다. 처음 부를 때 빌더마다 메시를 한 번 만들어 발자국을 재므로 상수가 아니라 함수다
+- **내장 카탈로그**: `lib/twin/parametric/seed.ts` 에 `builtinTwinAsset` · `builtinTwinAssets` 를 더하고 시드 SQL
+  렌더러(`renderParametricSeedSql`)는 지웠다. 서버가 없는 host 는 이 행을 그대로 쓰고, 앱은 이 행으로 자기
+  카탈로그 표의 시드를 만든다(표의 이름 · 열 · SQL 은 앱의 것이다). 처음 부를 때 빌더마다 메시를 한 번 만들어
+  발자국을 재므로 상수가 아니라 함수다
 - **카탈로그의 임시 썸네일**: 앱은 관리자가 구워 올린 썸네일만 걸고 없으면 발자국 도형을 그린다. 여기서는 host 가
   주소를 주지 않은(또는 준 주소를 읽지 못한) 파라메트릭 에셋을 브라우저가 한 번 그려 메모리에 둔다
   (`lib/twin/asset-thumbnail-cache.ts` · `AssetBrowser`). 서버가 없는 host 에는 구운 것이 없기 때문이다. 화면에
@@ -59,8 +60,12 @@
   (`lib/twin/parametric/geometry.ts`)로 만든다 — `glass` 는 비쳐 보이고, `lamp` · `led` 는 스스로 빛나며 상태색이
   덮지 않는다
 - **시드의 출처 주소**(`source_url`)를 이 저장소의 주소로 바꿨다. 앱의 주소는 비공개 저장소를 가리킨다
-- **`seed.test.ts`**: 생성한 SQL 을 앱의 커밋된 마이그레이션과 대조하던 건을 "SQL 과 내장 카탈로그가 같은 행을 낸다"
-  로 바꿨다. 내장 카탈로그의 건(빌더마다 하나 · slug 가 겹치지 않음 · 한 번만 만듦)을 더했다
+- **`seed.test.ts`**: 생성한 SQL 을 앱의 커밋된 마이그레이션과 대조하던 건을 지웠다(SQL 은 앱이 만든다). 내장
+  카탈로그의 건(빌더마다 하나 · slug 가 겹치지 않음 · 발자국과 채널의 꼴 · 한 번만 만듦)을 두었다
+- **공유 타입 · 스키마는 도메인만**: `types/twin.ts` · `schemas/twin.ts` 에는 라이브러리나 데모가 쓰는 것과 그것을
+  이루는 것만 남겼다(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행). 느슨한 문서 타입은 엄격한
+  `TwinDocument` 에 가려지지 않게 `TwinDocumentJson` 으로 이름을 바꿨고, 채널 값 하나의 스키마를
+  `twinChannelValueSchema` 로 냈다. `schemas/common.ts` 에는 `nameSchema` · `uuidSchema` 만 남았다
 - **주소**: 라이브러리는 서버 경로를 만들지 않는다. `asset-loader` 의 `loadTwinAsset(url)` · `model-loader` 의
   `loadTwinModel(url)` 은 주소를 받고 주소로 캐시한다. `TwinCanvas` 의 `projectId` 를 주소 함수 둘
   (`assetModelUrl(slug)` · `modelContentUrl({modelId, key})`)로 바꿨다. 주소가 없거나 `null` 이면 그 노드는 자리
@@ -173,14 +178,15 @@
 
 ## 옮기지 않은 것
 
-| 앱의 것                                                                                                      | 까닭 · 대신                                                                                              |
-| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| 씬 목록 · 만들기 · 설정 화면(`pages/(app)/proj/twin/index.tsx` · `new/` · `settings/` · 목록 카드 · 표 · 폼) | 앱의 화면이다. host 가 자기 화면을 둔다                                                                  |
-| `api/twins/*` · 서버에 묶인 훅(`useTwinScene(s)` · `useTwinValues` · `useWriteTwinValues` 등)                | [host 포트](host-port.md) 가 대신한다                                                                    |
-| `src/worker/` 전부(값 저장소 · API · D1 · R2 · CLI)                                                          | 서버다                                                                                                   |
-| `lib/twin/uploads.ts` · `lib/storage-multipart` · `recording-client.ts` 의 올리기                            | 올리기는 host 의 일이다(`models.useImportModel` · `recordings.putSegment`)                               |
-| `hooks/useTwinThumbnails.ts`(관리자의 카탈로그 썸네일 굽기)                                                  | 관리자 화면이다                                                                                          |
-| `useLeaveGuard`(react-router 의 차단기)                                                                      | 라우터에 매였다. `useTwinLeaveGuard` 와 편집기의 `onExit` · `onOpenViewer` · `onDirtyChange` 가 대신한다 |
-| `lib/errors` 의 `apiErrorText` · `apiErrors.*` 문구 · `twinPlanLimitOf`                                      | 서버 오류 코드 · 플랜 한도는 host 의 것이다(`errorText`)                                                 |
-| `ui/alert` · `ui/card` · `ButtonLink`                                                                        | 옮긴 화면이 쓰지 않는다                                                                                  |
-| 앱 시험 중 경로 · 역할 이름을 보는 건 · 설정 화면 · 서버 훅 · 올리기의 시험                                  | 옮기지 않은 코드의 시험이다                                                                              |
+| 앱의 것                                                                                                                       | 까닭 · 대신                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 씬 목록 · 만들기 · 설정 화면(`pages/(app)/proj/twin/index.tsx` · `new/` · `settings/` · 목록 카드 · 표 · 폼)                  | 앱의 화면이다. host 가 자기 화면을 둔다                                                                  |
+| `api/twins/*` · 서버에 묶인 훅(`useTwinScene(s)` · `useTwinValues` · `useWriteTwinValues` 등)                                 | [host 포트](host-port.md) 가 대신한다                                                                    |
+| `src/worker/` 전부(값 저장소 · API · D1 · R2 · CLI)                                                                           | 서버다                                                                                                   |
+| `lib/twin/uploads.ts` · `lib/storage-multipart` · `recording-client.ts` 의 올리기                                             | 올리기는 host 의 일이다(`models.useImportModel` · `recordings.putSegment`)                               |
+| `hooks/useTwinThumbnails.ts`(관리자의 카탈로그 썸네일 굽기) · `thumbnailTargets` · `TwinThumbnailRow`                         | 관리자 화면이다. 굽는 세션(`createThumbnailSession`)만 낸다                                              |
+| REST 계약 타입 · 스키마(목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명) · 서버 한도 · 썸네일 상태 표 · 카탈로그 시드 SQL | 서버의 것이다. 앱이 같은 선으로 갈라 가진다                                                              |
+| `useLeaveGuard`(react-router 의 차단기)                                                                                       | 라우터에 매였다. `useTwinLeaveGuard` 와 편집기의 `onExit` · `onOpenViewer` · `onDirtyChange` 가 대신한다 |
+| `lib/errors` 의 `apiErrorText` · `apiErrors.*` 문구 · `twinPlanLimitOf`                                                       | 서버 오류 코드 · 플랜 한도는 host 의 것이다(`errorText`)                                                 |
+| `ui/alert` · `ui/card` · `ButtonLink`                                                                                         | 옮긴 화면이 쓰지 않는다                                                                                  |
+| 앱 시험 중 경로 · 역할 이름을 보는 건 · 설정 화면 · 서버 훅 · 올리기의 시험                                                   | 옮기지 않은 코드의 시험이다                                                                              |

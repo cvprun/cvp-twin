@@ -25,7 +25,7 @@ import {
   parametricMaterial,
   toBufferGeometry,
 } from '@/lib/twin/parametric/geometry';
-import type {TwinAsset, TwinAssetBBox, TwinAssetThumbnailStatus} from '@/types/twin';
+import type {TwinAsset, TwinAssetBBox} from '@/types/twin';
 
 import type * as TThree from 'three';
 
@@ -103,23 +103,6 @@ export function thumbnailCamera(bbox: TwinAssetBBox): ThumbnailCamera {
 
 function positive(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
-}
-
-/** 카탈로그 썸네일 상태의 한 행(서버가 에셋마다 매긴다). */
-export type TwinThumbnailRow = TwinAssetThumbnailStatus['assets'][number];
-
-/**
- * 무엇을 다시 구울지 고른다.
- *
- * `pending` 은 `missing` 과 `dangling` 을 함께 잡는다. 둘은 원인이 다르지만
- * (한 번도 안 구웠다 / 실물이 사라졌다) 조치가 같아서, 버튼을 둘로 나누면
- * 사용자가 "무엇이 다른가"를 먼저 배워야 한다. 진단은 상태 표가 보여 준다.
- */
-export function thumbnailTargets(
-  rows: readonly TwinThumbnailRow[],
-  mode: 'all' | 'pending'
-): string[] {
-  return rows.filter(row => mode === 'all' || row.state !== 'ok').map(row => row.slug);
 }
 
 // --- WebGL 계층 --------------------------------------------------------------

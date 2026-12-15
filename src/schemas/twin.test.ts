@@ -3,9 +3,9 @@ import {describe, expect, it} from 'vitest';
 import {
   twinBindingInputSchema,
   twinBindingsReplaceSchema,
-  twinDocumentSaveSchema,
+  twinChannelValueSchema,
+  twinDocumentSchema,
   twinScenarioSpecSchema,
-  twinValuesWriteSchema,
 } from '@/schemas/twin';
 
 const IMAGE = 'b2222222-2222-2222-2222-222222222222';
@@ -124,58 +124,30 @@ describe('twinBindingsReplaceSchema', () => {
   });
 });
 
-describe('twinValuesWriteSchema', () => {
-  it('채널 값과 처음 값으로 되돌리는 null 을 받는다', () => {
-    const parsed = twinValuesWriteSchema.parse({
-      values: {
-        'line-1.temp': 21.5,
-        'line-1.run': true,
-        'line-1.mode': 'auto',
-        'line-1.x': null,
-      },
+describe('twinDocumentSchema', () => {
+  it('객체 · 버전 · nodes 배열만 보고 나머지 키는 그대로 둔다', () => {
+    const parsed = twinDocumentSchema.parse({
+      version: 2,
+      units: 'meter',
+      nodes: [{id: 'a'}],
+      environment: {sky: 1},
     });
-    expect(Object.keys(parsed.values)).toHaveLength(4);
-  });
-
-  it.each([
-    ['빈 객체', {}],
-    ['2,001키', Object.fromEntries(Array.from({length: 2001}, (_, i) => [`k${i}`, 1]))],
-    ['257자 글자', {k: 'x'.repeat(257)}],
-    ['형식이 틀린 키', {'Line.Temp': 1}],
-    ['배열 값', {k: [1]}],
-    ['객체 값', {k: {v: 1}}],
-  ])('%s 는 거절한다', (_label, values) => {
-    expect(twinValuesWriteSchema.safeParse({values}).success).toBe(false);
-  });
-
-  it('한도까지(2,000키 · 256자)는 받는다', () => {
-    const values = Object.fromEntries(
-      Array.from({length: 2000}, (_, i) => [`k${i}`, 1])
-    );
-    expect(twinValuesWriteSchema.safeParse({values}).success).toBe(true);
-    expect(
-      twinValuesWriteSchema.safeParse({values: {k: 'x'.repeat(256)}}).success
-    ).toBe(true);
+    expect(parsed.environment).toEqual({sky: 1});
+    expect(twinDocumentSchema.safeParse({version: 2}).success).toBe(false);
+    expect(twinDocumentSchema.safeParse({version: 0, nodes: []}).success).toBe(false);
   });
 });
 
-describe('twinDocumentSaveSchema', () => {
-  it('객체 · 버전 · nodes 배열만 보고 나머지 키는 그대로 둔다', () => {
-    const parsed = twinDocumentSaveSchema.parse({
-      expectedVersion: 3,
-      document: {version: 2, units: 'meter', nodes: [{id: 'a'}], environment: {sky: 1}},
-    });
-    expect(parsed.document.environment).toEqual({sky: 1});
-    expect(
-      twinDocumentSaveSchema.safeParse({expectedVersion: 3, document: {version: 2}})
-        .success
-    ).toBe(false);
-    expect(
-      twinDocumentSaveSchema.safeParse({
-        expectedVersion: 0,
-        document: {version: 2, nodes: []},
-      }).success
-    ).toBe(false);
+describe('twinChannelValueSchema', () => {
+  it('숫자 · 불 · 256자 글자를 받고 그 밖은 거절한다', () => {
+    for (const value of [21.5, 0, true, false, 'auto', 'x'.repeat(256)]) {
+      expect(twinChannelValueSchema.safeParse(value).success, String(value)).toBe(true);
+    }
+    for (const value of ['x'.repeat(257), null, {v: 1}, [1], Number.NaN]) {
+      expect(twinChannelValueSchema.safeParse(value).success, String(value)).toBe(
+        false
+      );
+    }
   });
 });
 
