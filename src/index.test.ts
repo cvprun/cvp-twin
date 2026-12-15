@@ -45,6 +45,21 @@ describe('진입점', () => {
     expect(root.useControllableState).toBeTypeOf('function');
   });
 
+  it('조립 도우미를 낸다(직접 짠 화면이 다 짠 화면과 같은 기본 동작을 쓴다)', async () => {
+    const {editor, viewer, root} = await entries();
+    expect(viewer.useViewerVrSettings).toBeTypeOf('function');
+    expect(editor.useEditorSidebarWidth).toBeTypeOf('function');
+    expect(editor.ManagedScreenImageLibrary).toBeTypeOf('function');
+    // 저장소를 직접 다루는 낮은 함수는 내지 않는다. 훅이 그 일을 한다.
+    for (const name of [
+      'loadTwinVrSettings',
+      'saveTwinVrSettings',
+      'usePersistentState',
+    ]) {
+      expect(name in root, name).toBe(false);
+    }
+  });
+
   it('카탈로그 썸네일 세션은 루트에서만 낸다', async () => {
     const {core, editor, viewer, root} = await entries();
     expect(root.createThumbnailSession).toBeTypeOf('function');

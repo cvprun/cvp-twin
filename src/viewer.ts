@@ -7,6 +7,13 @@
 export {default as TwinViewer, type TwinViewerProps} from '@/viewer/TwinViewer';
 export {TWIN_VR_DEFAULTS, type TwinVrSettings} from '@/lib/twin/vr-settings';
 
+// L3 의 기본 동작: 조각으로 직접 짠 화면이 `TwinViewer` 와 같이 기기에 설정을 남길 때 쓴다.
+export {
+  useViewerVrSettings,
+  type ViewerVrSettings,
+  type ViewerVrSettingsOptions,
+} from '@/viewer/useViewerVrSettings';
+
 // L2: 씬 · 값
 export {
   useTwinViewerScene,

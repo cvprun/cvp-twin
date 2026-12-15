@@ -30,9 +30,9 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
 않는 것을 떨군다(`sideEffects` 는 CSS 뿐이다).
 
-라이브러리가 내지 않는 것: 편집기 L3 곁의 도우미(`ManagedScreenImageLibrary` · `useEditorSidebarWidth` ·
-`useViewerVrSettings`), 바인딩 칸의 안쪽 조각(`BindingTargets` 의 칸들), `useWallDrawing`(`useWallDrawingTool` 이
-감싼다), 세션 스토어의 팩토리(`createTwinEditorStore`, `createTwinEditor` 가 감싼다), host 포트의 낮은 훅
+라이브러리가 내지 않는 것: 저장소를 직접 다루는 낮은 함수(`loadTwinVrSettings` · `saveTwinVrSettings` ·
+`usePersistentState`. `useViewerVrSettings` · `useEditorSidebarWidth` 가 감싼다), 바인딩 칸의 안쪽
+조각(`BindingTargets` 의 칸들), `useWallDrawing`(`useWallDrawingTool` 이 감싼다), 세션 스토어의 팩토리(`createTwinEditorStore`, `createTwinEditor` 가 감싼다), host 포트의 낮은 훅
 (`useScene` · `useValues` 등, L2 훅이 감싼다)과 시험 도구(`createFakeHost` · `renderWithHost` · `withHost`).
 REST 계약(목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명, 쓰기 속도 · 크기 같은 서버 한도)과 카탈로그 표의 SQL
 도 내지 않는다. host 의 것이다.
@@ -46,7 +46,7 @@ REST 계약(목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 �
 | 데이터 · 콜백이 없음         | 그 UI 가 없다는 뜻이다. `onExit` 가 없으면 나가기 단추가, `models` 가 없으면 올린 모델 탭이, `screenImages` 가 없으면 화면 이미지 종류가 없다. 묶음의 있고 없음을 prop 으로 바꾸는 일은 L2 훅(또는 `useHostFeatures`)이 한다                       |
 | 저장 전까지만 있는 UI 상태   | 대화상자의 입력 초안 · 이름 바꾸기 초안 · 메뉴 펼침 · 규칙 편집 펼침은 조각 안에 둔다. 바깥이 들 것이 없다                                                                                                                                         |
 | 문구와 시각                  | 조각은 문구 묶음(`cvpTwin`)을 직접 읽는다. 시각 표시는 host 의 설정이라 prop 이다(`formatTime` · `toISOString`, `useTwinViewerScene` 이나 `useFormatDateTime` 이 준다)                                                                             |
-| 저장소                       | `localStorage` 는 L3 의 기본 동작에서만 쓴다(사이드바 폭 `cvp.twin.sidebarWidth` · 헤드셋 설정 `cvp.twin.vr`). 값을 prop 으로 주면 읽지도 쓰지도 않는다                                                                                            |
+| 저장소                       | `localStorage` 는 L3 의 기본 동작에서만 쓴다(사이드바 폭 `cvp.twin.sidebarWidth` · 헤드셋 설정 `cvp.twin.vr`). 값을 prop 으로 주면 읽지도 쓰지도 않는다. 직접 짠 화면은 같은 동작을 `useEditorSidebarWidth` · `useViewerVrSettings` 로 쓴다        |
 | 훅의 반환과 조각의 prop 이름 | 같다. 조각 하나에 갈 값은 묶음으로 돌려주므로 펼쳐 넘긴다(`<AssetBrowser {...catalog} />` · `<ValuesPanel {...values.panel} />` · `<ReplayBar {...recordings.bar} />`)                                                                             |
 
 자기 조각에서 같은 규약을 쓰려면 `useControllableState({value, defaultValue, onChange})` 가 `[value, setValue]` 를
@@ -91,25 +91,26 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 
 ## 편집기 훅(L2, `@cvprun/twin/editor`)
 
-| 훅                                                                                      | 돌려주는 것 · 하는 일                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useTwinSceneEditing(editor, sceneId, {canvasRef?, onSaved?})`                          | 씬을 받아 세션에 싣고 저장한다. `{phase, scene, canAuthor, retry, save({overVersion?}), saving, saveError, showError, conflict, reloadAfterConflict}`. 저장할 때 `canvasRef.current?.capture()` 로 썸네일을 찍는다 |
-| `useTwinEditorDirty(editor)`                                                            | 노드나 데이터 연결이 바뀌었는가                                                                                                                                                                                    |
-| `useTwinLeaveGuard({dirty, onDirtyChange?})`                                            | `{leave(go), pending, confirm(), cancel()}`. 바뀜이 없으면 `go` 를 곧바로 부르고, 있으면 묻는다(`LeaveConfirmDialog`). `beforeunload` 를 막는다                                                                    |
-| `useTwinEditorHotkeys(editor, enabled, {onEscape?})`                                    | 삭제 키 · Esc 를 `window` 에 건다. 한 페이지에 편집기가 여럿이면 하나만 켠다                                                                                                                                       |
-| `usePlacement(editor)`                                                                  | `{placeAsset(asset), placedEnvironment}`. `AssetBrowser` 의 `onPlace` · `placedBuilderIds` 로 넘긴다. host 를 부르지 않는다                                                                                        |
-| `useTwinAssetCatalog()`                                                                 | `AssetBrowser` 에 펼칠 `{assets, phase, stale, onRetry, thumbnailUrl}`                                                                                                                                             |
-| `useTwinModelLibrary(editor, {onError?})`                                               | `{models, enabled, place(model, scale?), rename, remove(model, force), blockedDelete, dismissBlocked}`. 모델 묶음이 없으면 `models` 가 `undefined` 다                                                              |
-| `useModelImport({open, file?, onImported?})`                                            | `ModelImportDialog` 에 펼칠 값(`TwinModelImportState`: 검사 · 이름 · 단위 · 진행률 · 오류 · `onFileChange` · `onSubmit`). 닫히면 비운다                                                                            |
-| `useFloorplanImport({open, file?, onImport?})`                                          | `FloorplanImportDialog` 에 펼칠 값(`TwinFloorplanImportState`: 도면 · 레이어 역할 · 단위 · 변환 선택 · 해석 결과). host 를 부르지 않는다                                                                           |
-| `useEditorImports({importFile?, canAuthor, modelsEnabled, …})`                          | `{model, floorplan}`. 위 두 훅에 `open` · `onOpenChange` 를 더한 대화상자 props 다. 받은 파일(`importFile`)을 확장자로 갈라 연다                                                                                   |
-| `useScreenImageLibrary(options?)`                                                       | `ScreenImageLibrary` 에 펼칠 값(목록 · 올리기 · 지우기 확인). 묶음이 없으면 `undefined`. `{enabled: false}` 면 목록을 읽지 않고 `images` 는 `undefined`, `phase` 는 `loading` 이다(기본은 읽는다)                  |
-| `useBindingScreenImages(renderLibrary, options?)`                                       | `BindingPanel` 의 `screenImages`(`{images, phase, renderLibrary}`). 묶음이 없으면 `undefined`. `options` 는 위와 같다. 읽기를 꺼 둔 동안에도 값을 돌려준다                                                         |
-| `useWallDrawingTool(editor)`                                                            | `{drawing, start, stop, onDrawingChange, escape, height, onHeightChange, thickness, onThicknessChange, cursor, preview, pick}`. 캔버스의 `drawMode` · `onDrawPick` 과 `WallDrawingBar` 에 잇는다                   |
-| `useFloorplanUnderlay()`                                                                | `{underlay, pickFile(file), setWidth, clear}`. 캔버스의 `underlay` 로 넘긴다. 걷거나 바꾸거나 사라질 때 그림 주소를 푼다                                                                                           |
-| `useEditorCamera(editor, {canvasRef, canAuthor, hotkeys?})`                             | `{activeCameraId, setActiveCameraId, preset, fit(selection), alignCameraToView, canAlignCamera}`. 보기 단축키를 건다. `TwinViewMenu` 에 잇는다                                                                     |
-| `useSceneTree(editor)`                                                                  | `SceneTree` · `SceneNodeDetails` 의 화면 상태와 처리기(`SceneTreeState`: 펼침 · 바인딩 요약 · 보이기 · 잠그기 · 지우기 · 서브탭). 처리기는 렌더마다 같다                                                           |
-| `useResizableSidebar({width?, defaultWidth, onWidthChange?, onWidthCommit?, min, max})` | `{width, startResize(clientX)}`. `EditorSidebar` 의 `width` · `onResizeStart` 로 넘긴다. 저장은 `onWidthCommit` 에서 부르는 쪽이 한다                                                                              |
+| 훅                                                                                                           | 돌려주는 것 · 하는 일                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useTwinSceneEditing(editor, sceneId, {canvasRef?, onSaved?})`                                               | 씬을 받아 세션에 싣고 저장한다. `{phase, scene, canAuthor, retry, save({overVersion?}), saving, saveError, showError, conflict, reloadAfterConflict}`. 저장할 때 `canvasRef.current?.capture()` 로 썸네일을 찍는다                                                                                         |
+| `useTwinEditorDirty(editor)`                                                                                 | 노드나 데이터 연결이 바뀌었는가                                                                                                                                                                                                                                                                            |
+| `useTwinLeaveGuard({dirty, onDirtyChange?})`                                                                 | `{leave(go), pending, confirm(), cancel()}`. 바뀜이 없으면 `go` 를 곧바로 부르고, 있으면 묻는다(`LeaveConfirmDialog`). `beforeunload` 를 막는다                                                                                                                                                            |
+| `useTwinEditorHotkeys(editor, enabled, {onEscape?})`                                                         | 삭제 키 · Esc 를 `window` 에 건다. 한 페이지에 편집기가 여럿이면 하나만 켠다                                                                                                                                                                                                                               |
+| `usePlacement(editor)`                                                                                       | `{placeAsset(asset), placedEnvironment}`. `AssetBrowser` 의 `onPlace` · `placedBuilderIds` 로 넘긴다. host 를 부르지 않는다                                                                                                                                                                                |
+| `useTwinAssetCatalog()`                                                                                      | `AssetBrowser` 에 펼칠 `{assets, phase, stale, onRetry, thumbnailUrl}`                                                                                                                                                                                                                                     |
+| `useTwinModelLibrary(editor, {onError?})`                                                                    | `{models, enabled, place(model, scale?), rename, remove(model, force), blockedDelete, dismissBlocked}`. 모델 묶음이 없으면 `models` 가 `undefined` 다                                                                                                                                                      |
+| `useModelImport({open, file?, onImported?})`                                                                 | `ModelImportDialog` 에 펼칠 값(`TwinModelImportState`: 검사 · 이름 · 단위 · 진행률 · 오류 · `onFileChange` · `onSubmit`). 닫히면 비운다                                                                                                                                                                    |
+| `useFloorplanImport({open, file?, onImport?})`                                                               | `FloorplanImportDialog` 에 펼칠 값(`TwinFloorplanImportState`: 도면 · 레이어 역할 · 단위 · 변환 선택 · 해석 결과). host 를 부르지 않는다                                                                                                                                                                   |
+| `useEditorImports({importFile?, canAuthor, modelsEnabled, …})`                                               | `{model, floorplan}`. 위 두 훅에 `open` · `onOpenChange` 를 더한 대화상자 props 다. 받은 파일(`importFile`)을 확장자로 갈라 연다                                                                                                                                                                           |
+| `useScreenImageLibrary(options?)`                                                                            | `ScreenImageLibrary` 에 펼칠 값(목록 · 올리기 · 지우기 확인). 묶음이 없으면 `undefined`. `{enabled: false}` 면 목록을 읽지 않고 `images` 는 `undefined`, `phase` 는 `loading` 이다(기본은 읽는다)                                                                                                          |
+| `useBindingScreenImages(renderLibrary, options?)`                                                            | `BindingPanel` 의 `screenImages`(`{images, phase, renderLibrary}`). 묶음이 없으면 `undefined`. `options` 는 위와 같다. 읽기를 꺼 둔 동안에도 값을 돌려준다                                                                                                                                                 |
+| `useWallDrawingTool(editor)`                                                                                 | `{drawing, start, stop, onDrawingChange, escape, height, onHeightChange, thickness, onThicknessChange, cursor, preview, pick}`. 캔버스의 `drawMode` · `onDrawPick` 과 `WallDrawingBar` 에 잇는다                                                                                                           |
+| `useFloorplanUnderlay()`                                                                                     | `{underlay, pickFile(file), setWidth, clear}`. 캔버스의 `underlay` 로 넘긴다. 걷거나 바꾸거나 사라질 때 그림 주소를 푼다                                                                                                                                                                                   |
+| `useEditorCamera(editor, {canvasRef, canAuthor, hotkeys?})`                                                  | `{activeCameraId, setActiveCameraId, preset, fit(selection), alignCameraToView, canAlignCamera}`. 보기 단축키를 건다. `TwinViewMenu` 에 잇는다                                                                                                                                                             |
+| `useSceneTree(editor)`                                                                                       | `SceneTree` · `SceneNodeDetails` 의 화면 상태와 처리기(`SceneTreeState`: 펼침 · 바인딩 요약 · 보이기 · 잠그기 · 지우기 · 서브탭). 처리기는 렌더마다 같다                                                                                                                                                   |
+| `useResizableSidebar({width?, defaultWidth, onWidthChange?, onWidthCommit?, min, max})`                      | `{width, startResize(clientX)}`. `EditorSidebar` 의 `width` · `onResizeStart` 로 넘긴다. 저장은 `onWidthCommit` 에서 부르는 쪽이 한다                                                                                                                                                                      |
+| `useEditorSidebarWidth({sidebarWidth?, defaultSidebarWidth?, onSidebarWidthChange?, onSidebarWidthCommit?})` | `{width, startResize(clientX)}`(`useResizableSidebar` 와 같다). 폭을 받지 않으면 손을 뗄 때 브라우저에 기억하고 다음에 그 폭으로 시작한다(`localStorage` 의 `cvp.twin.sidebarWidth`, 220 ~ 640, 기본 288). 범위 밖의 옛 값은 버린다. 폭을 받으면 저장소에 쓰지 않는다. `TwinSceneEditor` 가 쓰는 것과 같다 |
 
 ## 편집기 조각(L1, `@cvprun/twin/editor`)
 
@@ -123,6 +124,7 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 | `AssetBrowser`                                | 카탈로그 · 올린 모델 탭. `assets` · `phase` · `thumbnailUrl` · `tab` · `category` · `search`(controllable) · `onPlace` · `placedBuilderIds` · `models?` · 모델 처리기                                                                   |
 | `ModelLibrary`                                | 올린 모델 목록. `models` · `canAuthor` · `onPlace` · `onImport` · `onRename` · `onDelete` · `blockedDelete`                                                                                                                             |
 | `ScreenImageLibrary`                          | 화면 그림 창. `open` · `onOpenChange` · `selectedId` · `onPick` 에 `useScreenImageLibrary()` 의 값                                                                                                                                      |
+| `ManagedScreenImageLibrary`                   | host 의 화면 그림으로 그린 `ScreenImageLibrary`(L1 조각이 아니라 조립이다. host 를 읽는다). `BindingPanel` 의 라이브러리 창 슬롯(`renderLibrary`)에서 그린다(아래 "직접 조립"). 묶음이 없으면 그리지 않는다                             |
 | `ModelImportDialog` · `FloorplanImportDialog` | 가져오기 대화상자. `open` · `onOpenChange` 에 `useModelImport()` · `useFloorplanImport()` 의 값                                                                                                                                         |
 | `FloorplanPreview`                            | 해석한 도면의 미리보기(`walls` · `columns` · `slab` · `unassigned`)                                                                                                                                                                     |
 | `EditorHeaderActions`                         | 제목 줄의 단추. `dirty` · `saving` · `onSave?` · `onOpenViewer?` · `onExit?`                                                                                                                                                            |
@@ -137,18 +139,19 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 
 ## 뷰어 훅(L2, `@cvprun/twin/viewer`)
 
-| 훅                                                                            | 돌려주는 것 · 하는 일                                                                                                                                                                                                               |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useTwinViewerScene(sceneId)`                                                 | `{phase, scene, retry, reload, nodes, bindings, canAuthor, formatTime, toISOString}`                                                                                                                                                |
-| `useTwinValueControls(sceneId, {nodes, bindings})`                            | `{live, panel}`. `live` 는 실시간 제공자(`useTwinLiveData`), `panel` 은 `ValuesPanel` 에 펼칠 `{entries, channels, staleKeys, onChange, onReset, pending, error}` 다                                                                |
-| `useTwinScenarioSet(sceneId, {bindings, canAuthor})`                          | `{enabled, scenarios, selectedId, select, simulation, blocked, enter(), edit(), dialog, bar, deletion}`. `dialog` · `bar` · `deletion` 은 `ScenarioDialog` · `ReplayBar` · `EntryDeleteDialog` 의 props 다                          |
-| `useTwinRecordingSet(sceneId, {values, canAuthor})`                           | `{enabled, recordings, selectedId, select, enter(), replay, recorder, toggle(), notice, bar, deletion}`. `notice` 는 `ViewerNoticeBar` 의 props 다                                                                                  |
-| `useTwinTimeline({live, recordings, scenarios})`                              | 지금 그리는 값의 출처(`'live' \| 'replay' \| 'simulation'`)와 `snapshot` · `staleKeys`(실시간만) · `updatedAt` · `hud` · `bar`                                                                                                      |
-| `useTwinReadings(nodes, bindings, {values, staleKeys?})`                      | `{readings, statusEmissive, animation}`. 상태 덮개 · 캔버스로 넘긴다. host 를 부르지 않는다                                                                                                                                         |
-| `useTwinViewerCamera(nodes, canvasRef)`                                       | `{activeCameraId, setActiveCameraId, preset, fit, hotkeys}`. 단축키는 부르는 쪽이 `useTwinViewHotkeys` 로 건다                                                                                                                      |
-| `useTwinSite({nodes, bindings, canvasRef, onEnter?, vrSettings?, …})`         | 현장 몰입. `{immersive, enter(mode), leave(), menu, overlay, canvas}`. `menu` · `overlay` · `canvas` 는 `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props 다. VR 은 메뉴 처리기 안에서 곧바로 세션을 청한다 |
-| `useEntryDeletion(remove, onDeleted)`                                         | 지우기 확인 흐름 `{deletion, request(entry)}`. 실패하면 이유를 남기고 연 채로 둔다                                                                                                                                                  |
-| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation` | 제공자(실시간 값 · 되감기 · 기록 · 각본 재생). 위 묶음 훅이 안에서 쓴다                                                                                                                                                             |
+| 훅                                                                            | 돌려주는 것 · 하는 일                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useTwinViewerScene(sceneId)`                                                 | `{phase, scene, retry, reload, nodes, bindings, canAuthor, formatTime, toISOString}`                                                                                                                                                                                               |
+| `useTwinValueControls(sceneId, {nodes, bindings})`                            | `{live, panel}`. `live` 는 실시간 제공자(`useTwinLiveData`), `panel` 은 `ValuesPanel` 에 펼칠 `{entries, channels, staleKeys, onChange, onReset, pending, error}` 다                                                                                                               |
+| `useTwinScenarioSet(sceneId, {bindings, canAuthor})`                          | `{enabled, scenarios, selectedId, select, simulation, blocked, enter(), edit(), dialog, bar, deletion}`. `dialog` · `bar` · `deletion` 은 `ScenarioDialog` · `ReplayBar` · `EntryDeleteDialog` 의 props 다                                                                         |
+| `useTwinRecordingSet(sceneId, {values, canAuthor})`                           | `{enabled, recordings, selectedId, select, enter(), replay, recorder, toggle(), notice, bar, deletion}`. `notice` 는 `ViewerNoticeBar` 의 props 다                                                                                                                                 |
+| `useTwinTimeline({live, recordings, scenarios})`                              | 지금 그리는 값의 출처(`'live' \| 'replay' \| 'simulation'`)와 `snapshot` · `staleKeys`(실시간만) · `updatedAt` · `hud` · `bar`                                                                                                                                                     |
+| `useTwinReadings(nodes, bindings, {values, staleKeys?})`                      | `{readings, statusEmissive, animation}`. 상태 덮개 · 캔버스로 넘긴다. host 를 부르지 않는다                                                                                                                                                                                        |
+| `useTwinViewerCamera(nodes, canvasRef)`                                       | `{activeCameraId, setActiveCameraId, preset, fit, hotkeys}`. 단축키는 부르는 쪽이 `useTwinViewHotkeys` 로 건다                                                                                                                                                                     |
+| `useTwinSite({nodes, bindings, canvasRef, onEnter?, vrSettings?, …})`         | 현장 몰입. `{immersive, enter(mode), leave(), menu, overlay, canvas}`. `menu` · `overlay` · `canvas` 는 `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props 다. VR 은 메뉴 처리기 안에서 곧바로 세션을 청한다                                                |
+| `useViewerVrSettings({vrSettings?, onVrSettingsChange?})`                     | `useTwinSite` 에 펼칠 `{vrSettings, defaultVrSettings, onVrSettingsChange}`. `vrSettings` 를 받지 않으면 기기에 남긴 설정으로 시작하고 바뀔 때마다 남긴다(`localStorage` 의 `cvp.twin.vr`, 기본값과 다른 키만). 받으면 저장소를 읽거나 쓰지 않는다. `TwinViewer` 가 쓰는 것과 같다 |
+| `useEntryDeletion(remove, onDeleted)`                                         | 지우기 확인 흐름 `{deletion, request(entry)}`. 실패하면 이유를 남기고 연 채로 둔다                                                                                                                                                                                                 |
+| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation` | 제공자(실시간 값 · 되감기 · 기록 · 각본 재생). 위 묶음 훅이 안에서 쓴다                                                                                                                                                                                                            |
 
 ## 뷰어 조각(L1, `@cvprun/twin/viewer`)
 
@@ -275,15 +278,25 @@ function MyEditor() {
 ```
 
 화면 그림 목록을 노드를 처음 펼칠 때 읽기 시작하고, 다시 접어도 받은 목록을 두는 꼴이다(`TwinSceneEditor` 가 이렇게
-한다). `renderLibrary` 는 모듈 상수로 둔다.
+한다). 라이브러리 창은 `ManagedScreenImageLibrary` 를 그리는 함수로 넘긴다. 모듈 상수로 두면 목록이 바뀔 때만 새
+값이다.
 
 ```tsx
+// 모듈 범위
+const renderLibrary = (props: ScreenImageLibrarySlotProps) => (
+  <ManagedScreenImageLibrary {...props} />
+);
+
+// 컴포넌트 안
 const [imagesWanted, setImagesWanted] = useState(false);
 if (!imagesWanted && tree.unfoldedIds.length > 0) {
   setImagesWanted(true);
 }
 const screenImages = useBindingScreenImages(renderLibrary, {enabled: imagesWanted});
 ```
+
+사이드바 폭 · 헤드셋 설정을 `TwinSceneEditor` · `TwinViewer` 와 같은 키에 기억하려면 `useEditorSidebarWidth({})` ·
+`useViewerVrSettings({})` 를 쓴다(위 표).
 
 뷰어 쪽은 host 위에서 값 패널과 상태 덮개만 짠 예다.
 

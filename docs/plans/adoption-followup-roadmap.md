@@ -588,20 +588,29 @@ rolldownOptions: {
 
 ### Phase 3. 조립 도우미를 낸다
 
-- [ ] `src/viewer.ts` · `src/editor.ts` 에 §4.3 의 이름을 더한다. 파일의 절 주석("L3: 다 짠 화면" 등)에 맞는 자리에
+- [x] `src/viewer.ts` · `src/editor.ts` 에 §4.3 의 이름을 더한다. 파일의 절 주석("L3: 다 짠 화면" 등)에 맞는 자리에
       둔다
-- [ ] `src/index.test.ts` 에 "조립 도우미를 낸다"(`viewer.useViewerVrSettings` · `editor.useEditorSidebarWidth` ·
+- [x] `src/index.test.ts` 에 "조립 도우미를 낸다"(`viewer.useViewerVrSettings` · `editor.useEditorSidebarWidth` ·
       `editor.ManagedScreenImageLibrary` 가 함수다)를 더한다. "이름이 겹치지 않는다" 가 그대로 통과한다
-- [ ] 두 훅에 시험이 없으면 더한다. 받은 값이 없으면 저장소 키(`cvp.twin.vr` · `cvp.twin.sidebarWidth`)에 남기고,
+- [x] 두 훅에 시험이 없으면 더한다. 받은 값이 없으면 저장소 키(`cvp.twin.vr` · `cvp.twin.sidebarWidth`)에 남기고,
       받은 값이 있으면 저장소를 읽거나 쓰지 않는다. 사이드바는 범위 밖의 옛 값을 버린다
-- [ ] `src/boundary.test.ts` 의 층 규칙이 그대로 통과한다(세 파일은 조립 층에 있다). `BOUNDARY_EXCEPTIONS` 는 빈
+- [x] `src/boundary.test.ts` 의 층 규칙이 그대로 통과한다(세 파일은 조립 층에 있다). `BOUNDARY_EXCEPTIONS` 는 빈
       배열이다
-- [ ] `docs/guides/api.md`: "뷰어 훅" · "편집기 훅" · "편집기 조각" 표에 세 이름과 저장소 키를 적고, "직접 조립" 의
+- [x] `docs/guides/api.md`: "뷰어 훅" · "편집기 훅" · "편집기 조각" 표에 세 이름과 저장소 키를 적고, "직접 조립" 의
       보기가 같은 일을 손으로 하고 있으면 도우미로 바꾼다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `feat: Export the assembly helpers`)
 
 구현 중 드러난 것:
+
+- 두 훅과 `ManagedScreenImageLibrary` 에는 시험이 이미 있고 체크리스트의 경우를 모두 본다(받지 않으면 남긴다 ·
+  받으면 읽지도 쓰지도 않는다 · 범위 밖의 옛 값을 버린다). 더하지 않았다
+- 진입점 시험은 세 이름이 함수인지와 함께 낮은 함수 셋(`loadTwinVrSettings` · `saveTwinVrSettings` ·
+  `usePersistentState`)이 루트에 없는지도 본다
+- `api.md` 의 "라이브러리가 내지 않는 것" 이 이 셋을 들고 있었다. 낮은 함수 셋으로 바꿨다
+- `ManagedScreenImageLibrary` 는 컴포넌트다. 슬롯(`renderLibrary`)에 그대로 넘기면 함수로 불려 훅이 부르는 쪽의
+  렌더에서 실행되므로, 보기는 그리는 함수로 감싸 넘기는 꼴로 적었다(`TwinSceneEditor` 와 같다)
+- 시험 2,811건, E2E 20건이 통과한다
 
 ### Phase 4. 행 타입에서 앱의 열을 던다
 

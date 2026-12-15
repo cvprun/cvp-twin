@@ -9,6 +9,13 @@ export {
   type TwinSceneEditorProps,
 } from '@/editor/TwinSceneEditor';
 
+// L3 의 기본 동작: 조각으로 직접 짠 화면이 `TwinSceneEditor` 와 같은 사이드바 폭 기억 · 화면 그림 창을 쓸 때 쓴다.
+export {
+  useEditorSidebarWidth,
+  type EditorSidebarWidthOptions,
+} from '@/editor/useEditorSidebarWidth';
+export {default as ManagedScreenImageLibrary} from '@/editor/ManagedScreenImageLibrary';
+
 // 편집 세션
 export {
   createTwinEditor,
