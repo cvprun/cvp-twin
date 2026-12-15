@@ -62,7 +62,9 @@ async function renderTwoEditors(right: {editor?: TwinEditor} = {}) {
   return {left, right: rightRegion, user: userEvent.setup()};
 }
 
-describe('한 페이지의 편집기 둘', () => {
+// 편집기 둘을 통째로 그린다. 첫 건은 편집기 모듈을 처음 읽는 시간까지 안는다. 혼자 실행하면 1초 남짓이지만 시험
+// 전체와 함께, CPU 를 다른 작업과 나눠 쓰며 실행하면 기본 한도(5초)를 넘는다.
+describe('한 페이지의 편집기 둘', {timeout: 20_000}, () => {
   it('한쪽에 놓은 장비는 다른 쪽 캔버스에 없고, 되돌리기도 제 것만 한다', async () => {
     const {left, right, user} = await renderTwoEditors();
 

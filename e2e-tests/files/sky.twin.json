@@ -1,0 +1,59 @@
+{
+  "format": "cvp-twin",
+  "version": 1,
+  "name": "E2E sky",
+  "document": {
+    "version": 2,
+    "units": "meter",
+    "nodes": [
+      {
+        "id": "sky-1",
+        "name": "Sky",
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "sky-dome",
+          "params": {}
+        }
+      },
+      {
+        "id": "ground-1",
+        "name": "Ground",
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "ground-plane",
+          "params": {}
+        }
+      },
+      {
+        "id": "belt-1",
+        "name": "Belt 1",
+        "position": [0, 0, 0],
+        "rotation": [0, 0, 0],
+        "scale": [1, 1, 1],
+        "color": "#9ca3af",
+        "visible": true,
+        "locked": false,
+        "source": {
+          "kind": "parametric",
+          "builderId": "conveyor-belt",
+          "params": {}
+        }
+      }
+    ]
+  },
+  "bindings": [],
+  "channels": {},
+  "scenarios": []
+}

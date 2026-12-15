@@ -3,6 +3,7 @@
  * 같은 파일이 나온다.
  *
  * - line.twin.json: 컨베이어 · 회전 테이블 · 디스플레이 패널과 값 채널 둘 · 각본 하나의 씬
+ * - sky.twin.json: 하늘 · 바닥 · 컨베이어 하나의 씬(해가 그림자를 드리운다)
  * - crate.glb: 텍스처(PNG)를 입힌 1 m 상자
  * - plan.dxf: 6 m × 4 m 방(두 줄 벽 넷 · 문 하나)
  * - board.png: 320 × 180 그림(화면 그림)
@@ -328,6 +329,32 @@ write(
           },
         },
       ],
+    },
+    null,
+    2
+  )}\n`
+);
+
+// 하늘 노드의 해가 그림자를 드리운다(`shadows` 의 기본값은 참). 그림자 맵을 그리는 경로를 지난다.
+write(
+  'sky.twin.json',
+  `${JSON.stringify(
+    {
+      format: 'cvp-twin',
+      version: 1,
+      name: 'E2E sky',
+      document: {
+        version: 2,
+        units: 'meter',
+        nodes: [
+          node('sky-1', 'Sky', 'sky-dome', [0, 0, 0]),
+          node('ground-1', 'Ground', 'ground-plane', [0, 0, 0]),
+          node('belt-1', 'Belt 1', 'conveyor-belt', [0, 0, 0]),
+        ],
+      },
+      bindings: [],
+      channels: {},
+      scenarios: [],
     },
     null,
     2

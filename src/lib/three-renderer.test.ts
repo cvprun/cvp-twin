@@ -10,7 +10,7 @@ import {
 // 값 세 개를 얹는 일이라 스텁으로 확인한다.
 describe('configureRenderer', () => {
   const THREE = {
-    PCFSoftShadowMap: 2,
+    PCFShadowMap: 1,
     ACESFilmicToneMapping: 4,
     SRGBColorSpace: 'srgb',
   } as unknown as Parameters<typeof configureRenderer>[0];
@@ -32,11 +32,11 @@ describe('configureRenderer', () => {
     expect(r.outputColorSpace).toBe('srgb');
   });
 
-  it('그림자를 켜면 소프트 섀도 맵이 선다', () => {
+  it('그림자를 켜면 PCF 섀도 맵이 선다', () => {
     const r = renderer();
     configureRenderer(THREE, r, {shadows: true});
     expect(r.shadowMap.enabled).toBe(true);
-    expect(r.shadowMap.type).toBe(2);
+    expect(r.shadowMap.type).toBe(1);
   });
 
   it('aces 는 필름 톤 커브와 노출 1 을 건다', () => {

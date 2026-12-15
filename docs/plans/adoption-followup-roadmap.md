@@ -502,26 +502,40 @@ rolldownOptions: {
 
 ### Phase 1. 그림자 알림
 
-- [ ] 견본을 더한다. `e2e-tests/files/make.mjs` 에 `sky.twin.json`(하늘 노드 · 바닥 노드 · 설비 하나, 하늘의
+- [x] 견본을 더한다. `e2e-tests/files/make.mjs` 에 `sky.twin.json`(하늘 노드 · 바닥 노드 · 설비 하나, 하늘의
       `shadows` 는 기본값인 참)을 만드는 절을 더하고 머리 주석의 목록을 고친다.
       `./node e2e-tests/files/make.mjs` 로 만든 파일을 커밋한다. 이미 있는 파일은 바이트가 달라지지 않아야 한다
       (`git status` 로 본다). 견본은 `e2e-tests/files.ts` 의 `fixture()` · `dropFiles()` 로 연다
-- [ ] `e2e-tests/twin.spec.ts` 에 건을 더한다: 견본을 끌어 놓아 열고 캔버스가 그려질 때까지 기다린다
+- [x] `e2e-tests/twin.spec.ts` 에 건을 더한다: 견본을 끌어 놓아 열고 캔버스가 그려질 때까지 기다린다
       (`canvasColors` 가 20 을 넘는다). 고치기 전에 `./build && ./e2e -g "<건 이름>"` 으로 이 건이 콘솔
       경고 때문에 실패하는 것을 먼저 본다. 실패하지 않으면 시험이 그림자 경로를 지나지 않는 것이다(해가 그림자를
       드리우는지, 그림자를 받는 물체가 있는지를 맞춘다)
-- [ ] `src/lib/three-renderer.ts` 를 §4.1 대로 고친다. 머리 주석에 "three 0.183 은 소프트 맵을 받으면 경고를 남기고
+- [x] `src/lib/three-renderer.ts` 를 §4.1 대로 고친다. 머리 주석에 "three 0.183 은 소프트 맵을 받으면 경고를 남기고
       같은 맵으로 바꿔 그린다" 를 한 줄로 적는다
-- [ ] `src/lib/three-renderer.test.ts` 의 스텁을 `PCFShadowMap: 1` 로, 건 이름과 기댓값(`type` 이 1)을 고친다
-- [ ] 그림이 같음을 확인한다. `node_modules/three/src/renderers/webgl/WebGLShadowMap.js` 에서 소프트 맵을 받았을 때
+- [x] `src/lib/three-renderer.test.ts` 의 스텁을 `PCFShadowMap: 1` 로, 건 이름과 기댓값(`type` 이 1)을 고친다
+- [x] 그림이 같음을 확인한다. `node_modules/three/src/renderers/webgl/WebGLShadowMap.js` 에서 소프트 맵을 받았을 때
       바꿔 넣는 값이 `PCFShadowMap` 임을 읽고 그 줄 번호를 아래에 적는다. three 를 올려 그 대체가 사라졌으면 멈추고
       사용자에게 알린다
-- [ ] `e2e-tests/fixtures.ts` 에 거르는 줄을 더하지 않았음을 확인한다(`git diff --stat` 에 이 파일이 없다)
-- [ ] `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 그림자 맵을 한 줄로 더한다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `e2e-tests/fixtures.ts` 에 거르는 줄을 더하지 않았음을 확인한다(`git diff --stat` 에 이 파일이 없다)
+- [x] `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 그림자 맵을 한 줄로 더한다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `fix(canvas): Use the PCF shadow map`)
 
 구현 중 드러난 것:
+
+- 새 건은 `18 draws a scene with a sky and a shadow-casting sun` 이다. 고치기 전에 실행하니 `fixtures.ts` 의 끝 검사가
+  `console warning: THREE.WebGLShadowMap: PCFSoftShadowMap has been deprecated. Using PCFShadowMap instead.` 한 줄로
+  실패했다. 고친 뒤 통과한다
+- three 0.183.2 의 `node_modules/three/src/renderers/webgl/WebGLShadowMap.js` 99 ~ 102줄이 소프트 맵을 받으면 경고를
+  남기고 `this.type = PCFShadowMap` 을 넣는다(상수는 `PCFShadowMap = 1` · `PCFSoftShadowMap = 2`). 그리는 맵은 고치기
+  앞뒤가 같다
+- `make.mjs` 가 쓴 JSON 은 `JSON.stringify` 의 꼴이라 커밋된 견본과 줄바꿈이 다르다. 커밋된 견본은 Prettier 를 거친
+  것이다. 만든 뒤 `./run format` 을 실행하면 `line.twin.json` 은 바이트가 그대로다
+- 까닭을 적은 주석은 머리 주석이 아니라 값을 넣는 줄 위에 두었다(원본의 주석이 거기에 있다)
+- `e2e-tests/fixtures.ts` 는 고치지 않았다
+- Phase 0 에서 본 시간 초과가 전체 점검에서 다시 났다(부하 평균 18, 그 건 5.3초). 이 컴퓨터의 다른 작업이 끝나지
+  않는 동안 되풀이될 일이라 `src/editor/TwinSceneEditor.multi.test.tsx` 의 `describe` 에 한도 20초를 주고 까닭을
+  주석으로 적었다. 단언은 건드리지 않았다
 
 ### Phase 2. 목록 읽기를 미룬다
 

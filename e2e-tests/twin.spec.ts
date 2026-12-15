@@ -374,6 +374,16 @@ test('17 closes only the open list when Escape is pressed in a dialog', async ({
   await expect.poll(() => objectCount(page)).toBe(1);
 });
 
+test('18 draws a scene with a sky and a shadow-casting sun', async ({page}) => {
+  // 하늘 노드의 해가 그림자를 드리운다. 그림자 맵을 그리는 경로는 이 건만 지난다(다른 견본에는 하늘이 없다).
+  // 콘솔 경고는 `fixtures.ts` 가 실패로 본다.
+  await page.goto('/');
+  await dropFiles(page, [fixture('sky.twin.json')]);
+  await expect(page.getByText('씬을 열었습니다: E2E sky')).toBeVisible();
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect.poll(() => canvasColors(page), {timeout: 15_000}).toBeGreaterThan(20);
+});
+
 test.describe('catalog thumbnails', () => {
   // 썸네일은 GPU 가 있는 브라우저에서만 굽는다. 이 시험만 그런 브라우저로 둔다(fixtures 의 `fastWebGL`).
   test.use({fastWebGL: true});

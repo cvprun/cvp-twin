@@ -24,15 +24,16 @@ export interface RendererQuality {
 export function configureRenderer(
   THREE: Pick<
     typeof import('three'),
-    'PCFSoftShadowMap' | 'ACESFilmicToneMapping' | 'SRGBColorSpace'
+    'PCFShadowMap' | 'ACESFilmicToneMapping' | 'SRGBColorSpace'
   >,
   renderer: ConfigurableRenderer,
   options: RendererQuality
 ): void {
   if (options.shadows) {
     renderer.shadowMap.enabled = true;
-    // PCF 소프트. 산업 설비의 직선 그림자를 하드 섀도로 두면 계단이 그대로 보인다.
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // PCF. 산업 설비의 직선 그림자를 하드 섀도로 두면 계단이 그대로 보인다. three 0.183 은 소프트 맵
+    // (`PCFSoftShadowMap`)을 받으면 경고를 남기고 이 맵으로 바꿔 그린다. 그림은 같다.
+    renderer.shadowMap.type = THREE.PCFShadowMap;
   }
   if (options.toneMapping === 'aces') {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
