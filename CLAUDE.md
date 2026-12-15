@@ -10,6 +10,9 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
   `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit` 을 반복한다
 - **앱 적용 준비**(빠진 내보내기를 더하고, `core` 에서 앱의 REST 계약 · 시드 SQL 을 덜어 내고, 범위가 있는 host 를
   계약으로 받는다. `0.4.0`) → [앱 적용 준비 로드맵](docs/plans/adoption-prep-roadmap.md). 진행 방식은 위와 같다
+- **앱 적용 후속**(받아 쓰는 쪽이 `0.4.0` 에서 우회한 것을 고친다: 그림자 알림 · 목록 읽기를 미루기 · 조립 도우미
+  내보내기 · 행 타입에서 앱의 열 덜기 · 모듈 보존 빌드 · 변경 기록. `0.5.0`) →
+  [앱 적용 후속 로드맵](docs/plans/adoption-followup-roadmap.md). 진행 방식은 위와 같다
 
 ## 명령어
 
