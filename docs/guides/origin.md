@@ -175,6 +175,12 @@
   넘기고, 올리는 중에 편집기가 사라지면 중단하고 결과를 버린다. 편집기 안의 동작은 같다
 - **툴바의 툴팁**: 변형 · 선택 도구 막대가 각자 `TooltipProvider` 를 든다(앱은 화면 하나가 둘을 감쌌다). 지연 시간은
   같고, 한 막대에서 다른 막대로 옮길 때의 "지연 건너뛰기" 만 막대마다 따로다
+- **목록을 읽는 때**: 앱의 뷰어는 모델 목록을 읽지 않았고, 편집기는 노드의 데이터 연결을 펼칠 때 화면 그림 목록을
+  읽었다. 여기서는 `useModelContentUrl` 이 모델 목록과 함께 주소 함수를 내므로(주소가 올린 뒤에야 생기는 host 를
+  위해서다) 뷰어도 모델 목록을 받고, `TwinSceneEditor` 는 맨 위에서 화면 그림 훅을 부른다. 앱과 같은 때에 읽게 하는
+  길을 포트에 두었다. host 가 주소가 목록과 무관하다고 알리면(`models.stableContentUrl`) 목록을 읽지 않고, 화면 그림
+  목록은 `TwinSceneEditor` 가 노드를 처음 펼칠 때까지 미룬다(`useScreenImages({enabled})`). host 가 둘을 따르지
+  않으면 화면을 열 때 읽는다
 - **그림자 맵**: `lib/three-renderer.ts` 의 `configureRenderer` 는 `PCFSoftShadowMap` 대신 `PCFShadowMap` 을 넣는다.
   three 0.183 은 소프트 맵을 받으면 콘솔에 경고를 남기고 `PCFShadowMap` 으로 바꿔 그리므로 그림은 같고 경고만
   없다. 하늘 노드의 해가 그림자를 드리우는 씬에서 남던 경고다

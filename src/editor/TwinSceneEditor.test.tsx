@@ -445,6 +445,40 @@ describe('TwinSceneEditor', () => {
     });
   });
 
+  describe('화면 그림 목록을 읽는 때', () => {
+    /** 화면 그림 목록 읽기가 받은 인자를 차례로 남기는 host 조각. */
+    function countedScreenImages() {
+      const base = createFakeHost();
+      const useList = vi.fn(base.screenImages!.useScreenImages);
+      const enabledCalls = () =>
+        useList.mock.calls.map(([options]) => options?.enabled);
+      return {
+        enabledCalls,
+        screenImages: {...base.screenImages!, useScreenImages: useList},
+      };
+    }
+
+    it('열었을 때는 읽지 않고, 노드를 처음 펼칠 때 읽기 시작해 다시 접어도 끄지 않는다', async () => {
+      const {enabledCalls, screenImages} = countedScreenImages();
+      const {user} = await renderEditor({}, {screenImages});
+
+      expect(enabledCalls().length).toBeGreaterThan(0);
+      expect(new Set(enabledCalls())).toEqual(new Set([false]));
+
+      pick('belt-1');
+      expect(screen.getAllByRole('button', {name: '속성 접기'})).toHaveLength(1);
+      expect(enabledCalls().at(-1)).toBe(true);
+      const opened = enabledCalls().length;
+
+      await user.click(screen.getByRole('button', {name: '속성 접기'}));
+      expect(screen.queryByRole('button', {name: '속성 접기'})).not.toBeInTheDocument();
+      pick(null);
+
+      expect(enabledCalls().length).toBeGreaterThan(opened);
+      expect(new Set(enabledCalls().slice(opened))).toEqual(new Set([true]));
+    });
+  });
+
   describe('선택 묶음이 없을 때', () => {
     it('모델 묶음이 없으면 올린 모델 탭이 없다', async () => {
       await renderEditor({}, {models: undefined});

@@ -281,6 +281,37 @@ describe('createFakeHost — 선택 묶음', () => {
     expect(result.current.images.data).toHaveLength(0);
   });
 
+  it('화면 그림: 읽기를 꺼 두면 목록이 없고 받는 중도 아니다', () => {
+    const host = createFakeHost({
+      screenImages: [
+        {
+          id: 'image-1',
+          project_id: 'project-1',
+          name: 'Panel',
+          content_type: 'image/png',
+          byte_size: 4,
+          width: 640,
+          height: 360,
+          created_by: null,
+          created_at: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    });
+
+    const off = hook(host, () => useScreenImages({enabled: false}));
+    expect(off.result.current).toEqual({data: undefined, isLoading: false});
+
+    const on = hook(host, () => useScreenImages({enabled: true}));
+    expect(on.result.current.data).toHaveLength(1);
+  });
+
+  it('모델: 씨앗이 정한 때에만 주소가 목록과 무관하다고 알린다', () => {
+    expect(createFakeHost().models).not.toHaveProperty('stableContentUrl');
+    expect(createFakeHost({stableContentUrl: true}).models?.stableContentUrl).toBe(
+      true
+    );
+  });
+
   it('시나리오: 씬마다 만들기 · 고치기 · 지우기', async () => {
     const host = createFakeHost();
     const {result} = hook(host, () => ({

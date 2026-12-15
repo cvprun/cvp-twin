@@ -37,21 +37,21 @@ export interface HostMutation<V, R = unknown> {
 
 ## 필수 항목
 
-| 항목                              | 뜻                                                                                                                                                                    |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다               |
-| `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                         |
-| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                              |
-| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                             |
-| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다         |
-| `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                |
-| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"            |
-| `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다 |
-| `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                               |
-| `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                             |
-| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version, node_count, updated_at}` 이다. 읽은 버전이 낡았으면 던진다                               |
-| `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                                    |
-| `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로)           |
+| 항목                              | 뜻                                                                                                                                                                                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene(sceneId)`               | 씬 행 · 문서 · 바인딩(`TwinSceneDetail`). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다                                                                                                               |
+| `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                                                                                                                         |
+| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                                                                                                                              |
+| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                                                                                                                             |
+| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다                                                                                                         |
+| `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                                                                                                                |
+| `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"                                                                                                            |
+| `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다. 주소가 `modelId` · `key` 만으로 정해지면 `models.stableContentUrl` 로 알린다(아래 "선택 묶음") |
+| `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                                                                                                                               |
+| `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                                                                                                                             |
+| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version, node_count, updated_at}` 이다. 읽은 버전이 낡았으면 던진다                                                                                                                               |
+| `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                                                                                                                                    |
+| `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로)                                                                                                           |
 
 - host 객체는 마운트되어 있는 동안 같은 객체다. 모듈 상수로 두거나 범위마다 만든다(아래 "host 의 수명과 범위")
 - 질의가 같은 값이면 같은 객체를 돌려준다. 렌더마다 새 배열 · 객체를 돌려주면 그 값에 걸린 effect 가 되풀이된다
@@ -90,14 +90,24 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 넘기지 않는다(조각은 그 UI 를 그리지 않는다). 직접 짠 화면은 `useHostFeatures()` 로 읽는다. 없는 묶음의 포트 훅은 빈
 목록 · 거절하는 변경을 돌려준다.
 
-| 묶음            | 항목                                                                                                                                            | 없을 때                                |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `thumbnail?`    | `save(sceneId, dataUrl)`: 편집기가 저장할 때 찍은 캔버스(data URL). 문서 저장 뒤에 부르고, 실패해도 저장을 막지 않는다                          | 찍지 않는다                            |
-| `models?`       | `useModels()` · `useImportModel()` · `useUpdateModel()`(`{modelId, name}`) · `useDeleteModel()`(`{modelId, force?}`) · `modelInUse(error)`      | 편집기에 모델 탭 · GLB 가져오기가 없다 |
-| `screenImages?` | `useScreenImages()`(`TwinListQuery`) · `useUploadScreenImage()`(`{file, name, width, height}`) · `useDeleteScreenImage()` · `imageUrl(imageId)` | 화면 바인딩 · 그림 서랍이 없다         |
-| `scenarios?`    | `useScenarios(sceneId)` · `useCreateScenario(sceneId)` · `useUpdateScenario(sceneId)`(`{scenarioId, input}`) · `useDeleteScenario(sceneId)`     | 뷰어에 시나리오 UI 가 없다             |
-| `recordings?`   | `useRecordings(sceneId)` · `useCreateRecording(sceneId)`(이름) · `useDeleteRecording(sceneId)` · `putSegment` · `getSegment` · `finalize`       | 뷰어에 녹화 · 다시 보기 UI 가 없다     |
+| 묶음            | 항목                                                                                                                                                             | 없을 때                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `thumbnail?`    | `save(sceneId, dataUrl)`: 편집기가 저장할 때 찍은 캔버스(data URL). 문서 저장 뒤에 부르고, 실패해도 저장을 막지 않는다                                           | 찍지 않는다                            |
+| `models?`       | `useModels()` · `stableContentUrl?` · `useImportModel()` · `useUpdateModel()`(`{modelId, name}`) · `useDeleteModel()`(`{modelId, force?}`) · `modelInUse(error)` | 편집기에 모델 탭 · GLB 가져오기가 없다 |
+| `screenImages?` | `useScreenImages(options?)`(`TwinListQuery`) · `useUploadScreenImage()`(`{file, name, width, height}`) · `useDeleteScreenImage()` · `imageUrl(imageId)`          | 화면 바인딩 · 그림 서랍이 없다         |
+| `scenarios?`    | `useScenarios(sceneId)` · `useCreateScenario(sceneId)` · `useUpdateScenario(sceneId)`(`{scenarioId, input}`) · `useDeleteScenario(sceneId)`                      | 뷰어에 시나리오 UI 가 없다             |
+| `recordings?`   | `useRecordings(sceneId)` · `useCreateRecording(sceneId)`(이름) · `useDeleteRecording(sceneId)` · `putSegment` · `getSegment` · `finalize`                        | 뷰어에 녹화 · 다시 보기 UI 가 없다     |
 
+- **모델 주소와 목록**(`models.stableContentUrl`): 올린 모델의 주소가 목록과 상관없이 `modelId` · `key` 만으로
+  정해지는 host(서버의 내려받기 경로 등)는 참으로 둔다. 그러면 `useTwinModelUrls` 가 `useModels()` 를 부르지 않고 host
+  가 같은 동안 같은 주소 함수를 낸다. 목록을 그리지 않는 화면(뷰어)이 쓰지 않을 목록을 받지 않는다. 없거나 거짓이면
+  `0.4.0` 과 같이 목록이 바뀔 때마다 주소 함수가 바뀌고 캔버스가 주소를 다시 묻는다. 주소가 올린 뒤에야 생기는
+  host(파일을 메모리에 두는 host 등)는 알리지 않는다. 알리면 자리 표시였던 노드가 파일을 받아도 채워지지 않는다
+- **화면 그림 목록을 읽는 때**(`useScreenImages(options?)`): `options` 는 `TwinListOptions`(`{enabled?: boolean}`)다.
+  `TwinSceneEditor` 는 노드의 데이터 연결을 처음 펼칠 때까지 `{enabled: false}` 로 부르고, 그 뒤로는 `{enabled: true}`
+  로 부른다. `enabled` 가 거짓이면 읽지 않고 `data` 는 `undefined`, `isLoading` 은 거짓으로 돌려준다(React Query 라면
+  `enabled` 를 그대로 넘긴다). 인자를 무시하는 host 도 타입이 맞고 동작은 `0.4.0` 과 같다(화면을 열 때 읽는다). 다른
+  목록(`useModels` · `useScenarios` · `useRecordings`)에는 이 인자가 없다
 - **모델 가져오기**: GLB 검사(`inspectGlb`)와 발자국 · 삼각형 수 계산은 라이브러리가 한다. host 는
   `{file, name, triangleCount, bbox, onProgress?, signal?}` 를 받아 올리고 모델 행을 돌려준다. 모델의 `key` 는 host
   가 정하는 글자다(라이브러리는 뜻을 모른다). 올리는 중에 편집기가 사라지면 `signal` 을 중단한다(`useModelImport`).
@@ -123,14 +133,14 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 | `useValues`                                                                                   | `useTwinLiveData`(`useTwinValueControls` 가 쓴다)                                                                                                                                                                                |
 | `useWriteValues`                                                                              | `useTwinValueControls`                                                                                                                                                                                                           |
 | `useAssets` · `assetThumbnailUrl`                                                             | `useTwinAssetCatalog`                                                                                                                                                                                                            |
-| `assetModelUrl` · `modelContentUrl`                                                           | `useTwinModelUrls`(`modelContentUrl` 은 `models.useModels` 의 목록과 함께 읽는다)                                                                                                                                                |
+| `assetModelUrl` · `modelContentUrl`                                                           | `useTwinModelUrls`(`modelContentUrl` 은 `models.useModels` 의 목록과 함께 읽는다. `models.stableContentUrl` 이 참이면 목록을 읽지 않는다)                                                                                        |
 | `useFormatDateTime`                                                                           | `useTwinViewerScene` · `useFormatDateTime`                                                                                                                                                                                       |
 | `errorText`                                                                                   | 실패 문구를 내는 훅 모두(`useTwinSceneEditing` · `useModelImport` · `useTwinModelLibrary` · `useScreenImageLibrary` · `useTwinValueControls` · `useTwinRecordingSet` · `useEntryDeletion` · `useTwinRecorder` · `useTwinReplay`) |
 | `useSaveDocument` · `useReplaceBindings` · `saveConflict`                                     | `useTwinSceneEditing`                                                                                                                                                                                                            |
 | `thumbnail.save`                                                                              | `useTwinSceneEditing`(캔버스 핸들의 `capture()`)                                                                                                                                                                                 |
-| `models.useModels` · `useUpdateModel` · `useDeleteModel` · `modelInUse`                       | `useTwinModelLibrary` · `useTwinModelUrls`(`useModels` 만)                                                                                                                                                                       |
+| `models.useModels` · `useUpdateModel` · `useDeleteModel` · `modelInUse`                       | `useTwinModelLibrary` · `useTwinModelUrls`(`useModels` 만. `stableContentUrl` 이 참이면 부르지 않는다)                                                                                                                           |
 | `models.useImportModel`                                                                       | `useModelImport`(`useEditorImports` 가 쓴다)                                                                                                                                                                                     |
-| `screenImages.useScreenImages` · `useUploadScreenImage` · `useDeleteScreenImage` · `imageUrl` | `useScreenImageLibrary`(`useBindingScreenImages` 가 쓴다) · `useTwinScreenMedia`(`imageUrl` 만)                                                                                                                                  |
+| `screenImages.useScreenImages` · `useUploadScreenImage` · `useDeleteScreenImage` · `imageUrl` | `useScreenImageLibrary`(`useBindingScreenImages` 가 쓴다. 둘 다 `{enabled?}` 를 받아 `useScreenImages` 에 넘긴다) · `useTwinScreenMedia`(`imageUrl` 만)                                                                          |
 | `scenarios.*`                                                                                 | `useTwinScenarioSet`                                                                                                                                                                                                             |
 | `recordings.useRecordings` · `useCreateRecording` · `useDeleteRecording`                      | `useTwinRecordingSet`                                                                                                                                                                                                            |
 | `recordings.putSegment` · `finalize`                                                          | `useTwinRecorder`(`useTwinRecordingSet` 이 쓴다)                                                                                                                                                                                 |
@@ -172,21 +182,21 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 
-| 포트                                                | twin.cvp.run                                                                                           |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                     |
-| `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                   |
-| `useValues` · `useWriteValues`                      | `useTwinValues` · `useWriteTwinValues`(`offsetMs` 를 포함한 꼴이 같다)                                 |
-| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                   |
-| `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로                                                                          |
-| `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                       |
-| `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                         |
-| `thumbnail.save`                                    | `uploadSceneThumbnail(projectId, sceneId, dataUrl)`                                                    |
-| `models`                                            | `useTwinModels` · `useUpdateTwinModel` · `useDeleteTwinModel` · 모델 멀티파트 올리기                   |
-| `screenImages`                                      | `useTwinScreenImages` · `useUploadTwinScreenImage` · `useDeleteTwinScreenImage` · `twinScreenImageUrl` |
-| `scenarios`                                         | `useTwinScenarios` · `useCreateTwinScenario` · `useUpdateTwinScenario` · `useDeleteTwinScenario`       |
-| `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`     |
-| `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                   |
+| 포트                                                | twin.cvp.run                                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                                                                      |
+| `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                                                                    |
+| `useValues` · `useWriteValues`                      | `useTwinValues` · `useWriteTwinValues`(`offsetMs` 를 포함한 꼴이 같다)                                                                                  |
+| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                                                                    |
+| `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로. 경로가 `modelId` · `key` 만으로 정해지므로 `models.stableContentUrl` 은 참이다                                           |
+| `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                                                                        |
+| `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                                                                          |
+| `thumbnail.save`                                    | `uploadSceneThumbnail(projectId, sceneId, dataUrl)`                                                                                                     |
+| `models`                                            | `useTwinModels` · `useUpdateTwinModel` · `useDeleteTwinModel` · 모델 멀티파트 올리기                                                                    |
+| `screenImages`                                      | `useTwinScreenImages`(`options.enabled` 를 질의의 `enabled` 로 넘긴다) · `useUploadTwinScreenImage` · `useDeleteTwinScreenImage` · `twinScreenImageUrl` |
+| `scenarios`                                         | `useTwinScenarios` · `useCreateTwinScenario` · `useUpdateTwinScenario` · `useDeleteTwinScenario`                                                        |
+| `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`                                                      |
+| `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                                                                    |
 
 프로젝트 id 는 프로젝트마다 만든 host 가 클로저로 든다(위 "host 의 수명과 범위").
 

@@ -44,6 +44,7 @@ export type {
   TwinDateTimeFormat,
   TwinHost,
   TwinImportModelInput,
+  TwinListOptions,
   TwinListQuery,
   TwinModelsFeature,
   TwinRecordingsFeature,

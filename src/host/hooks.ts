@@ -6,7 +6,12 @@
 import {useMemo} from 'react';
 
 import {useTwinHost} from '@/host/context';
-import type {HostMutation, HostQuery, TwinDateTimeFormat} from '@/host/host';
+import type {
+  HostMutation,
+  HostQuery,
+  TwinDateTimeFormat,
+  TwinListOptions,
+} from '@/host/host';
 
 /** 선택 묶음이 없을 때 돌려주는 아무것도 하지 않는 변경. 모듈 상수라 렌더마다 같은 값이다. */
 const NOOP_MUTATION: HostMutation<never, never> = {
@@ -110,10 +115,16 @@ export function useModels() {
  * 캔버스에 넘길 올린 GLB 주소 함수. 모델 목록이 바뀌면 새 함수다 — 캔버스는 주소 함수가 바뀔 때 모델 노드의 주소를
  * 다시 묻는다. 주소가 모델을 올린 뒤에야 생기는 host(파일을 메모리에 두는 데모 등)에서 자리 표시였던 노드가
  * 채워진다.
+ *
+ * host 가 주소가 목록과 무관하다고 알리면(`models.stableContentUrl`) 목록을 읽지 않는다. 그때는 host 가 같은 동안
+ * 같은 함수다. 목록을 그리지 않는 화면(뷰어)이 쓰지 않을 목록을 받지 않게 된다.
  */
 export function useModelContentUrl() {
   const host = useTwinHost();
-  const models = useModels().data;
+  // 위 주석과 같은 근거로 묶음과 표시에 따라 갈라 부른다(host 는 화면이 떠 있는 동안 바뀌지 않는다).
+  const feature = host.models;
+  const models =
+    feature && feature.stableContentUrl !== true ? feature.useModels().data : undefined;
   return useMemo(() => {
     void models;
     return (model: {modelId: string; key: string}) => host.modelContentUrl(model);
@@ -135,9 +146,9 @@ export function useDeleteModel() {
   return feature ? feature.useDeleteModel() : NOOP_MUTATION;
 }
 
-export function useScreenImages() {
+export function useScreenImages(options?: TwinListOptions) {
   const feature = useTwinHost().screenImages;
-  return feature ? feature.useScreenImages() : EMPTY_QUERY;
+  return feature ? feature.useScreenImages(options) : EMPTY_QUERY;
 }
 
 export function useUploadScreenImage() {

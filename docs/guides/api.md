@@ -103,8 +103,8 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 | `useModelImport({open, file?, onImported?})`                                            | `ModelImportDialog` 에 펼칠 값(`TwinModelImportState`: 검사 · 이름 · 단위 · 진행률 · 오류 · `onFileChange` · `onSubmit`). 닫히면 비운다                                                                            |
 | `useFloorplanImport({open, file?, onImport?})`                                          | `FloorplanImportDialog` 에 펼칠 값(`TwinFloorplanImportState`: 도면 · 레이어 역할 · 단위 · 변환 선택 · 해석 결과). host 를 부르지 않는다                                                                           |
 | `useEditorImports({importFile?, canAuthor, modelsEnabled, …})`                          | `{model, floorplan}`. 위 두 훅에 `open` · `onOpenChange` 를 더한 대화상자 props 다. 받은 파일(`importFile`)을 확장자로 갈라 연다                                                                                   |
-| `useScreenImageLibrary()`                                                               | `ScreenImageLibrary` 에 펼칠 값(목록 · 올리기 · 지우기 확인). 묶음이 없으면 `undefined`                                                                                                                            |
-| `useBindingScreenImages(renderLibrary)`                                                 | `BindingPanel` 의 `screenImages`(`{images, phase, renderLibrary}`). 묶음이 없으면 `undefined`                                                                                                                      |
+| `useScreenImageLibrary(options?)`                                                       | `ScreenImageLibrary` 에 펼칠 값(목록 · 올리기 · 지우기 확인). 묶음이 없으면 `undefined`. `{enabled: false}` 면 목록을 읽지 않고 `images` 는 `undefined`, `phase` 는 `loading` 이다(기본은 읽는다)                  |
+| `useBindingScreenImages(renderLibrary, options?)`                                       | `BindingPanel` 의 `screenImages`(`{images, phase, renderLibrary}`). 묶음이 없으면 `undefined`. `options` 는 위와 같다. 읽기를 꺼 둔 동안에도 값을 돌려준다                                                         |
 | `useWallDrawingTool(editor)`                                                            | `{drawing, start, stop, onDrawingChange, escape, height, onHeightChange, thickness, onThicknessChange, cursor, preview, pick}`. 캔버스의 `drawMode` · `onDrawPick` 과 `WallDrawingBar` 에 잇는다                   |
 | `useFloorplanUnderlay()`                                                                | `{underlay, pickFile(file), setWidth, clear}`. 캔버스의 `underlay` 로 넘긴다. 걷거나 바꾸거나 사라질 때 그림 주소를 푼다                                                                                           |
 | `useEditorCamera(editor, {canvasRef, canAuthor, hotkeys?})`                             | `{activeCameraId, setActiveCameraId, preset, fit(selection), alignCameraToView, canAlignCamera}`. 보기 단축키를 건다. `TwinViewMenu` 에 잇는다                                                                     |
@@ -195,7 +195,7 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 
 host 없이 세션 · 훅 · 조각으로 짠 작은 편집기다. 저장 · 가져오기는 없고 놓기 · 고르기 · 끌어 옮기기 · 속성 ·
 되돌리기가 있다. 저장하려면 `useTwinSceneEditing` 을, 데이터 연결의 화면 그림을 쓰려면 `useBindingScreenImages` 를
-더한다(`TwinHostProvider` 안에서).
+더한다(`TwinHostProvider` 안에서). 화면 그림 목록은 노드를 펼쳐야 쓰이므로 그때까지 읽기를 미룰 수 있다(보기 아래).
 
 ```tsx
 import {builtinTwinAssets} from '@cvprun/twin/core';
@@ -272,6 +272,17 @@ function MyEditor() {
     </div>
   );
 }
+```
+
+화면 그림 목록을 노드를 처음 펼칠 때 읽기 시작하고, 다시 접어도 받은 목록을 두는 꼴이다(`TwinSceneEditor` 가 이렇게
+한다). `renderLibrary` 는 모듈 상수로 둔다.
+
+```tsx
+const [imagesWanted, setImagesWanted] = useState(false);
+if (!imagesWanted && tree.unfoldedIds.length > 0) {
+  setImagesWanted(true);
+}
+const screenImages = useBindingScreenImages(renderLibrary, {enabled: imagesWanted});
 ```
 
 뷰어 쪽은 host 위에서 값 패널과 상태 덮개만 짠 예다.

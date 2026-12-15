@@ -137,6 +137,13 @@ async function renderViewer(
   return {...view, host};
 }
 
+/** 모델 묶음의 목록 읽기를 세는 host 조각. `stable` 은 `models.stableContentUrl` 이다. */
+function countedModels(stable: boolean | undefined) {
+  const base = createFakeHost(stable === undefined ? {} : {stableContentUrl: stable});
+  const useModels = vi.fn(base.models!.useModels);
+  return {useModels, models: {...base.models!, useModels}};
+}
+
 /** 읽기 상태만 다른 host(캔버스가 그려지지 않는 상태의 시험). */
 function renderWith(useScene: TwinHost['useScene']) {
   render(
@@ -816,5 +823,24 @@ describe('TwinViewer', () => {
       await userEvent.click(screen.getByRole('button', {name: 'replay.pause'}));
       expect(screen.getByRole('button', {name: 'replay.play'})).toBeInTheDocument();
     });
+  });
+});
+
+describe('TwinViewer — 모델 목록', () => {
+  it('주소가 목록과 무관하다고 알린 host 에서는 모델 목록을 한 번도 읽지 않는다', async () => {
+    const {useModels, models} = countedModels(true);
+
+    await renderViewer({scene: scene([])}, {models});
+
+    expect(useModels).not.toHaveBeenCalled();
+    expect(canvas.props?.modelContentUrl).toBeTypeOf('function');
+  });
+
+  it('알리지 않은 host 에서는 모델 목록을 읽는다(목록이 바뀌면 주소를 다시 묻는다)', async () => {
+    const {useModels, models} = countedModels(undefined);
+
+    await renderViewer({scene: scene([])}, {models});
+
+    expect(useModels).toHaveBeenCalled();
   });
 });

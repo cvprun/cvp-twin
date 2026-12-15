@@ -76,6 +76,7 @@ export {
 // L2: 화면 그림 · 데이터 연결
 export {
   useScreenImageLibrary,
+  type ScreenImageLibraryOptions,
   type TwinScreenImageLibrary,
 } from '@/editor/hooks/useScreenImageLibrary';
 export {

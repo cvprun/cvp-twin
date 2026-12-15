@@ -539,17 +539,17 @@ rolldownOptions: {
 
 ### Phase 2. 목록 읽기를 미룬다
 
-- [ ] 포트: `src/host/host.ts` 에 `TwinListOptions` · `models.stableContentUrl` · `useScreenImages(options?)` 를
+- [x] 포트: `src/host/host.ts` 에 `TwinListOptions` · `models.stableContentUrl` · `useScreenImages(options?)` 를
       §4.2 대로 더한다. `TwinListOptions` 를 루트 진입점에서 타입으로 낸다(포트의 다른 타입이 나가는 자리와 같다)
-- [ ] `src/host/hooks.ts`: `useModelContentUrl()` 이 표시가 참이면 `models.useModels` 를 부르지 않는다. 갈림은
+- [x] `src/host/hooks.ts`: `useModelContentUrl()` 이 표시가 참이면 `models.useModels` 를 부르지 않는다. 갈림은
       `feature.useModels()` 꼴로 쓰고 근거 주석("host 는 화면이 떠 있는 동안 바뀌지 않는다")을 그 자리에 둔다(함정 5).
       `useScreenImages(options?)` 는 인자를 그대로 넘기고, 묶음이 없을 때의 빈 질의는 그대로다
-- [ ] `src/editor/hooks/useScreenImageLibrary.ts` · `useBindingScreenImages.ts` 가 `{enabled?: boolean}` 을 받는다.
+- [x] `src/editor/hooks/useScreenImageLibrary.ts` · `useBindingScreenImages.ts` 가 `{enabled?: boolean}` 을 받는다.
       꺼져 있고 묶음이 있을 때 값을 돌려준다(함정 4). `useScreenImageLibrary.ts` 의 "포트의 목록은 켜고 끌 수 없다"
       주석을 고친다. 지역 변수 `enabled`(묶음의 있고 없음)와 이름이 겹치지 않게 한다
-- [ ] `src/editor/TwinSceneEditor.tsx`: D4 의 켜짐을 넣는다. 한 번 켜지면 꺼지지 않는다. 다른 조립은 건드리지 않는다
-- [ ] 가짜 host · 데모 host 를 §4.2 대로 고친다. 씨앗의 새 칸 이름은 이미 있는 칸의 표기를 따른다
-- [ ] 시험을 더한다(견본과 렌더 도우미는 이미 있는 것을 쓴다)
+- [x] `src/editor/TwinSceneEditor.tsx`: D4 의 켜짐을 넣는다. 한 번 켜지면 꺼지지 않는다. 다른 조립은 건드리지 않는다
+- [x] 가짜 host · 데모 host 를 §4.2 대로 고친다. 씨앗의 새 칸 이름은 이미 있는 칸의 표기를 따른다
+- [x] 시험을 더한다(견본과 렌더 도우미는 이미 있는 것을 쓴다)
   - `useModelContentUrl`: 표시가 없으면 목록이 바뀔 때 새 함수이고, 참이면 `models.useModels` 가 불리지 않고 함수가
     같다
   - `TwinViewer`: 표시가 참인 host 에서 `models.useModels` 가 한 번도 불리지 않는다. 표시가 없으면 불린다
@@ -560,16 +560,31 @@ rolldownOptions: {
   - 가짜 host · 데모 host: `enabled: false` 면 `data` 가 `undefined` 다
   - 데모(`demo/App.test.tsx`): 뷰어 상태에서 GLB 를 놓으면 자리 표시였던 모델의 주소가 캔버스에 닿는다. 이 건이
     이미 있으면 더하지 않는다. D2 의 까닭을 지키는 시험이다
-- [ ] E2E 가 그대로 통과한다. 특히 화면 그림을 거는 건과 13(GLB 를 끌어 놓아 자리 표시를 채운다)을 본다. 13 이
+- [x] E2E 가 그대로 통과한다. 특히 화면 그림을 거는 건과 13(GLB 를 끌어 놓아 자리 표시를 채운다)을 본다. 13 이
       실패하면 데모 host 에 표시를 켠 것이다(끈다)
-- [ ] `docs/guides/host-port.md`: "선택 묶음" 표의 `models?` · `screenImages?` 행, "포트 항목을 부르는 L2 훅" 표의
+- [x] `docs/guides/host-port.md`: "선택 묶음" 표의 `models?` · `screenImages?` 행, "포트 항목을 부르는 L2 훅" 표의
       두 행, "twin.cvp.run 의 훅과의 대응" 을 고치고, 표시와 인자를 무시했을 때의 동작(`0.4.0` 과 같다)을 적는다
-- [ ] `docs/guides/api.md`: "편집기 훅" 표의 두 훅과 "직접 조립" 의 보기를 고친다. `docs/guides/origin.md` 의
+- [x] `docs/guides/api.md`: "편집기 훅" 표의 두 훅과 "직접 조립" 의 보기를 고친다. `docs/guides/origin.md` 의
       "옮기며 바꾼 것" 에 한 줄을 더한다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `feat(host): Defer model and image list reads`)
 
 구현 중 드러난 것:
+
+- 가짜 host 의 씨앗 칸은 `stableContentUrl?: boolean` 이다. 주지 않으면 `models` 에 그 칸이 없다(알리지 않은 host 와
+  같다)
+- `useScreenImageLibrary` 의 인자 타입을 `ScreenImageLibraryOptions` 로 이름 붙여 `/editor` 에서 낸다
+  (`useBindingScreenImages` 도 같은 타입을 받는다). 포트의 `TwinListOptions` 와 꼴은 같지만 층이 다르다(L2 훅의
+  인자와 포트의 인자)
+- 읽기를 꺼 둔 동안 인자를 무시하는 host 가 목록을 주어도 `phase` 는 `loading` 이다. 판정을 `!reading || isLoading`
+  으로 두었다. `images` 는 host 가 준 그대로 넘긴다
+- 데모의 시험은 `demo/App.test.tsx` 가 아니라 `demo/host/host.test.tsx` 에 두었다. 앱 시험은 작업 화면을 대역으로
+  바꿔 캔버스에 닿는 주소를 볼 수 없다. host 시험이 `useTwinModelUrls()` 를 데모 host 로 감싸, 모델을 더하면 주소
+  함수가 새것이 되고 자리 표시였던 id 의 주소가 나오는지 본다
+- 편집기 시험이 켜짐을 지키는지 확인했다: 켜짐을 "지금 펼친 노드가 있다" 로 바꾸면 그 건이 실패한다
+- `host-port.md` 의 "twin.cvp.run 의 훅과의 대응" 에 받아 쓰는 쪽이 표시를 참으로 두는 까닭과 `enabled` 를 질의로
+  넘기는 것을 적었다
+- 시험 2,810건(17건 더함), E2E 20건이 통과한다. E2E 13 과 화면 그림을 거는 건은 그대로다
 
 ### Phase 3. 조립 도우미를 낸다
 

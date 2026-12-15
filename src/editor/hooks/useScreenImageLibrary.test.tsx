@@ -44,7 +44,7 @@ function stubbedHost(): TwinHost {
     {},
     {
       screenImages: {
-        useScreenImages: () => h.list(),
+        useScreenImages: options => h.list(options),
         useUploadScreenImage: () => ({mutate: () => {}, ...h.upload}),
         useDeleteScreenImage: () => ({mutate: () => {}, ...h.remove}),
         imageUrl: imageId => `/images/${imageId}`,
@@ -53,8 +53,8 @@ function stubbedHost(): TwinHost {
   );
 }
 
-function libraryOf(host: TwinHost) {
-  return renderHook(() => useScreenImageLibrary(), {
+function libraryOf(host: TwinHost, options?: {enabled?: boolean}) {
+  return renderHook(() => useScreenImageLibrary(options), {
     wrapper: ({children}: {children: ReactNode}) => (
       <TwinHostProvider host={host}>{children}</TwinHostProvider>
     ),
@@ -108,6 +108,31 @@ describe('useScreenImageLibrary — 목록', () => {
     expect(library.images).toBe(IMAGES);
     expect(library.phase).toBe('ready');
     expect(library.imageUrl('i1')).toBe('/images/i1');
+    expect(h.list).toHaveBeenLastCalledWith({enabled: true});
+  });
+
+  it('읽기를 꺼 두면 host 를 enabled 거짓으로 부르고, 목록 없이 loading 이다', () => {
+    // 읽기를 따르는 host 는 꺼져 있는 동안 받아 둔 것도 받는 중도 아닌 빈 답을 준다.
+    seed(undefined);
+    const library = present(libraryOf(stubbedHost(), {enabled: false}));
+
+    expect(h.list).toHaveBeenLastCalledWith({enabled: false});
+    expect(library.images).toBeUndefined();
+    expect(library.phase).toBe('loading');
+  });
+
+  it('읽기 인자를 무시하는 host 가 목록을 주어도, 꺼 둔 동안은 loading 이다', () => {
+    const library = present(libraryOf(stubbedHost(), {enabled: false}));
+
+    expect(library.images).toBe(IMAGES);
+    expect(library.phase).toBe('loading');
+  });
+
+  it('묶음이 없으면 읽기를 켜든 끄든 undefined 다', () => {
+    const host = createFakeHost({}, {screenImages: undefined});
+
+    expect(libraryOf(host, {enabled: false}).current).toBeUndefined();
+    expect(libraryOf(host, {enabled: true}).current).toBeUndefined();
   });
 
   it('받는 중이면 loading 이다', () => {

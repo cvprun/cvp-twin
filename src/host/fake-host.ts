@@ -40,6 +40,8 @@ export interface FakeTwinHostSeed {
   screenImages?: readonly TwinScreenImage[];
   scenarios?: readonly TwinScenario[];
   recordings?: readonly TwinRecording[];
+  /** 참이면 모델의 주소가 목록과 무관하다고 알린다(`models.stableContentUrl`). 기본은 알리지 않는다. */
+  stableContentUrl?: boolean;
 }
 
 export interface FakeTwinHostState {
@@ -264,6 +266,9 @@ export function createFakeHost(
 
     models: {
       useModels: () => ({data: useSlice(current => current.models), isLoading: false}),
+      ...(seed.stableContentUrl !== undefined && {
+        stableContentUrl: seed.stableContentUrl,
+      }),
       useImportModel: () =>
         useMemo(
           () =>
@@ -326,10 +331,10 @@ export function createFakeHost(
     },
 
     screenImages: {
-      useScreenImages: () => ({
-        data: useSlice(current => current.screenImages),
-        isLoading: false,
-      }),
+      useScreenImages(options) {
+        const data = useSlice(current => current.screenImages);
+        return {data: options?.enabled === false ? undefined : data, isLoading: false};
+      },
       useUploadScreenImage: () =>
         useMemo(
           () =>

@@ -43,16 +43,29 @@ export interface TwinScreenImageLibrary {
   deleteError: string | null;
 }
 
+/** 화면 그림 목록을 읽는 때. */
+export interface ScreenImageLibraryOptions {
+  /**
+   * 거짓이면 목록을 읽지 않는다(`images` 는 `undefined`, `phase` 는 `loading`). 기본은 참이다. 목록을 쓸 화면이 아직
+   * 없을 때 끈다. 이 인자를 따르는 것은 host 의 일이다(docs/guides/host-port.md 의 "선택 묶음").
+   */
+  enabled?: boolean;
+}
+
 /**
  * host 의 화면 그림 묶음(`screenImages`)을 라이브러리 창이 받는 값으로 묶는다. 묶음이 없는 host 에서는 `undefined`
- * 다(D7). 그 화면에는 화면 이미지 바인딩도 라이브러리도 없다.
+ * 다(D7). 그 화면에는 화면 이미지 바인딩도 라이브러리도 없다. 읽기를 꺼 둔 것(`enabled: false`)은 묶음이 없는 것과
+ * 다르다. 그때도 값을 돌려준다.
  *
- * 목록은 창이 닫혀 있어도 읽는다(포트의 목록은 켜고 끌 수 없다). 캐시는 host 의 일이다.
+ * 창이 닫혀 있어도 목록을 읽는다. 읽는 때를 미루려면 `enabled` 로 끈다. 캐시는 host 의 일이다.
  */
-export function useScreenImageLibrary(): TwinScreenImageLibrary | undefined {
+export function useScreenImageLibrary(
+  options: ScreenImageLibraryOptions = {}
+): TwinScreenImageLibrary | undefined {
   const {t} = useTranslation(twinNs);
+  const reading = options.enabled ?? true;
   const enabled = useHostFeatures().screenImages;
-  const query = useScreenImages();
+  const query = useScreenImages({enabled: reading});
   const upload = useUploadScreenImage();
   const remove = useDeleteScreenImage();
   const {errorText, screenImageUrl} = useHostFunctions();
@@ -105,8 +118,13 @@ export function useScreenImageLibrary(): TwinScreenImageLibrary | undefined {
 
   return {
     images,
-    // 받는 중이면 골격, 받아 둔 것 없이 실패했으면 다시 시도, 그 밖은 목록(빈 목록 포함)이다.
-    phase: query.isLoading ? 'loading' : query.isError && !images ? 'failed' : 'ready',
+    // 받는 중이거나 아직 읽지 않았으면 골격, 받아 둔 것 없이 실패했으면 다시 시도, 그 밖은 목록(빈 목록 포함)이다.
+    phase:
+      !reading || query.isLoading
+        ? 'loading'
+        : query.isError && !images
+          ? 'failed'
+          : 'ready',
     onRetry: () => {
       // 묶음이 없는 host 의 빈 목록에는 다시 받기가 없다.
       if ('refetch' in query) {

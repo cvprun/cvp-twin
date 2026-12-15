@@ -173,10 +173,10 @@ export function createDemoHost(store: Store<DemoState>): TwinHost {
     },
 
     screenImages: {
-      useScreenImages: () => ({
-        data: useDemo(state => state.screenImages),
-        isLoading: false,
-      }),
+      useScreenImages(options) {
+        const data = useDemo(state => state.screenImages);
+        return {data: options?.enabled === false ? undefined : data, isLoading: false};
+      },
       useUploadScreenImage() {
         const upload = useCallback(
           (input: {file: Blob; name: string; width: number; height: number}) =>

@@ -52,6 +52,15 @@ export interface TwinListQuery<T> extends HostQuery<readonly T[]> {
 }
 
 /**
+ * 목록 읽기의 선택 인자. 목록을 쓸 화면이 아직 없을 때 화면이 읽기를 미룬다. 이 인자를 무시하는 host 는 화면을 열
+ * 때 읽는다(동작은 같고 요청이 하나 이르다).
+ */
+export interface TwinListOptions {
+  /** 거짓이면 읽지 않는다(`data` 는 `undefined`, `isLoading` 은 거짓). 기본은 참이다. */
+  enabled?: boolean;
+}
+
+/**
  * 씬 읽기. `data` 는 받기 전이면 `undefined`, 없는 씬이면 `null` 이다(읽기 실패와 갈린다). 실패와 다시 읽기(저장
  * 충돌 뒤 "다시 불러오기")가 있다.
  */
@@ -121,6 +130,12 @@ export interface TwinImportModelInput extends TwinModelImport {
 /** 선택 묶음: 올린 GLB. 빼면 편집기에 모델 탭 · 가져오기가 없다. */
 export interface TwinModelsFeature {
   useModels(): HostQuery<readonly TwinModel[]>;
+  /**
+   * 올린 모델의 주소(`modelContentUrl`)가 목록과 상관없이 `modelId` · `key` 만으로 정해지면 참으로 둔다. 참이면
+   * 주소 함수는 목록을 따라 바뀌지 않고, 목록을 그리지 않는 화면(뷰어)은 `useModels` 를 부르지 않는다. 없거나
+   * 거짓이면 목록이 바뀔 때마다 캔버스가 주소를 다시 묻는다(주소가 올린 뒤에야 생기는 host 에 맞다).
+   */
+  stableContentUrl?: boolean;
   useImportModel(): HostMutation<TwinImportModelInput, TwinModel>;
   useUpdateModel(): HostMutation<{modelId: string; name: string}, TwinModel>;
   /** 씬에 놓인 모델이면 거절한다(`modelInUse` 가 읽는다). 화면이 확인을 받고 `force` 로 다시 부른다. */
@@ -139,7 +154,8 @@ export interface TwinUploadScreenImageInput {
 
 /** 선택 묶음: 화면(스크린) 노드에 넣는 그림. 빼면 화면 바인딩 · 그림 서랍이 없다. */
 export interface TwinScreenImagesFeature {
-  useScreenImages(): TwinListQuery<TwinScreenImage>;
+  /** 편집기는 노드의 데이터 연결을 처음 펼칠 때까지 `enabled: false` 로 부른다. */
+  useScreenImages(options?: TwinListOptions): TwinListQuery<TwinScreenImage>;
   useUploadScreenImage(): HostMutation<TwinUploadScreenImageInput, TwinScreenImage>;
   /** 결과는 그 그림을 걸었던 씬 수다. */
   useDeleteScreenImage(): HostMutation<string, TwinScreenImageDeleted>;

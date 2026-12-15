@@ -1,9 +1,10 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {TwinHostProvider, useTwinModelUrls} from '@cvprun/twin';
 import {createTwinNode, serializeTwinDocument} from '@cvprun/twin/core';
 
-import {newScene, openTwinFile, placedModelIds} from '~/host/actions';
+import {addModel, newScene, openTwinFile, placedModelIds} from '~/host/actions';
 import {createDemoHost} from '~/host/host';
 import {createStore, EMPTY_STATE, SCENE_ID, type DemoState} from '~/host/store';
 import {modelIdOf} from '~/intake/model-id';
@@ -147,6 +148,35 @@ describe('데모 host', () => {
     expect(host.modelContentUrl({modelId: 'missing', key: 'x.glb'})).toBeNull();
   });
 
+  it('자리 표시였던 모델의 파일을 더하면 캔버스에 넘길 주소 함수가 바뀌고 그 주소를 낸다', () => {
+    // 내보낸 씬을 다시 열면 모델 노드는 파일 없이 자리 표시로 남는다. 뷰어든 편집기든 그 GLB 를 놓으면 채워져야
+    // 한다. 그러려면 목록이 바뀔 때 주소 함수가 새것이어야 하므로 이 host 는 `stableContentUrl` 을 알리지 않는다.
+    const {store, host} = setup();
+    const {result} = renderHook(() => useTwinModelUrls(), {
+      wrapper: ({children}) => (
+        <TwinHostProvider host={host}>{children}</TwinHostProvider>
+      ),
+    });
+    const before = result.current.modelContentUrl;
+    expect(before({modelId: 'press-id', key: 'press.glb'})).toBeNull();
+
+    act(() => {
+      addModel(store, {
+        id: 'press-id',
+        file: new File(['glb bytes'], 'press.glb'),
+        name: 'press',
+        triangleCount: 12,
+        bbox: {w: 1, h: 2, d: 3},
+      });
+    });
+
+    expect(host.models?.stableContentUrl).toBeUndefined();
+    expect(result.current.modelContentUrl).not.toBe(before);
+    expect(
+      result.current.modelContentUrl({modelId: 'press-id', key: 'press.glb'})
+    ).toBe('blob:demo/1');
+  });
+
   it('씬에 놓인 모델은 force 없이 지우지 못하고, 지우면 주소를 놓는다', async () => {
     const {store, host} = setup();
     const {result} = renderHook(() => ({
@@ -212,6 +242,26 @@ describe('데모 host', () => {
     });
     expect(store.getState().screenImages).toEqual([]);
     expect(host.screenImages!.imageUrl(image.id)).toBeNull();
+  });
+
+  it('화면 그림 목록은 읽기를 꺼 두면 내지 않는다', async () => {
+    const {host} = setup();
+    const {result} = renderHook(() => ({
+      upload: host.screenImages!.useUploadScreenImage(),
+      off: host.screenImages!.useScreenImages({enabled: false}),
+      on: host.screenImages!.useScreenImages(),
+    }));
+    await act(async () => {
+      await result.current.upload.mutateAsync({
+        file: new Blob(['png'], {type: 'image/png'}),
+        name: 'board',
+        width: 640,
+        height: 360,
+      });
+    });
+
+    expect(result.current.off).toEqual({data: undefined, isLoading: false});
+    expect(result.current.on.data).toHaveLength(1);
   });
 
   it('시나리오를 만들고 고치고 지운다', async () => {

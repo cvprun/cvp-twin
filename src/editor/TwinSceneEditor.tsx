@@ -1,4 +1,4 @@
-import {useCallback, useRef, type ReactNode} from 'react';
+import {useCallback, useRef, useState, type ReactNode} from 'react';
 
 import TwinCanvas, {type TwinCanvasHandle} from '@/canvas/TwinCanvas';
 import TwinViewMenu from '@/canvas/TwinViewMenu';
@@ -162,7 +162,15 @@ export default function TwinSceneEditor({
   // 고른 영상을 그 자리에서 화면에 표시한다 — 어느 패널에 무엇을 걸었는지 보여야 한다.
   const screenMedia = useTwinScreenMedia(bindings);
   const modelUrls = useTwinModelUrls();
-  const screenImages = useBindingScreenImages(renderScreenImageLibrary);
+  // 화면 그림 목록은 노드의 데이터 연결을 펼쳐야 쓰인다. 펼친 노드가 처음 생길 때 읽기 시작하고, 다시 접어도 받은
+  // 목록을 버리지 않는다.
+  const [imagesWanted, setImagesWanted] = useState(false);
+  if (!imagesWanted && tree.unfoldedIds.length > 0) {
+    setImagesWanted(true);
+  }
+  const screenImages = useBindingScreenImages(renderScreenImageLibrary, {
+    enabled: imagesWanted,
+  });
   // Esc 는 그리는 중일 때만 소비한다 — 아니면 다이얼로그가 함께 닫혀 한 번의 Esc 로 둘을 잃는다.
   useTwinEditorHotkeys(editor, canAuthor && hotkeys, {onEscape: wall.escape});
 
