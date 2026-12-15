@@ -447,25 +447,58 @@ rolldownOptions: {
 
 ### Phase 0. 기준선과 플랜 등록
 
-- [ ] 작업 트리를 본다(`git status --short`). `package.json` · `package-lock.json` 의 자기 의존(§2.1)이 남아 있으면
+- [x] 작업 트리를 본다(`git status --short`). `package.json` · `package-lock.json` 의 자기 의존(§2.1)이 남아 있으면
       되돌리지 않고 멈춰 사용자에게 묻는다(§7 의 M0). 다른 사람의 변경일 수 있다
-- [ ] `CLAUDE.md` 의 "진행 중인 플랜" 에 이 로드맵의 줄이 있는지 확인한다(플랜을 쓸 때 더했다)
-- [ ] `env -u DISPLAY ./check-all.sh` 를 실행해 모든 단계가 통과함을 확인하고, 단계별 시간과 시험 수(파일 · 건 · E2E)를
+- [x] `CLAUDE.md` 의 "진행 중인 플랜" 에 이 로드맵의 줄이 있는지 확인한다(플랜을 쓸 때 더했다)
+- [x] `env -u DISPLAY ./check-all.sh` 를 실행해 모든 단계가 통과함을 확인하고, 단계별 시간과 시험 수(파일 · 건 · E2E)를
       아래에 적는다
-- [ ] `scripts/entry-weight.mjs` 를 더한다(§4.5 의 "측정"). 계약: `measureEntryWeights(packageDir)` 가
+- [x] `scripts/entry-weight.mjs` 를 더한다(§4.5 의 "측정"). 계약: `measureEntryWeights(packageDir)` 가
       `{name, bytes}[]` 를 돌려주고, 명령으로 실행하면 `./run build:lib` 의 결과(`dist-lib`)를 재서 표를 출력한다.
       vite 와 `scripts/package-info.mjs` 만 쓴다(새 의존성을 더하지 않는다). 임시 진입 파일은 `node_modules/.tmp/`
       아래에 두고 끝나면 지운다
-- [ ] 기준을 적는다: 위 스크립트의 열 줄, `dist-lib` 의 파일 수와 바이트, `./npm pack --dry-run` 의 파일 수 · 묶은
+- [x] 기준을 적는다: 위 스크립트의 열 줄, `dist-lib` 의 파일 수와 바이트, `./npm pack --dry-run` 의 파일 수 · 묶은
       크기 · 푼 크기
-- [ ] §2 의 조사를 다시 본다. `git grep -n PCFSoftShadowMap -- src` 가 두 파일뿐이고, `src/viewer.ts` ·
+- [x] §2 의 조사를 다시 본다. `git grep -n PCFSoftShadowMap -- src` 가 두 파일뿐이고, `src/viewer.ts` ·
       `src/editor.ts` 에 도우미 셋의 이름이 없고, `git grep -n "sky-dome" -- e2e-tests demo` 가 0 줄이다. 다르면 §2 와
       §4 를 고치고 까닭을 적는다
-- [ ] `./npm view @cvprun/twin versions` 로 게시된 버전을 적는다(변경 기록에 적을 버전)
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./npm view @cvprun/twin versions` 로 게시된 버전을 적는다(변경 기록에 적을 버전)
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
       (예: `docs(plans): Add the adoption follow-up roadmap`)
 
 구현 중 드러난 것:
+
+- 작업 트리는 깨끗했다(자기 의존은 사용자가 되돌렸다). 잠금 파일에 없는 설치본(`node_modules/@cvprun/twin`)이 남아
+  있어 `./npm prune` 으로 걷어냈다
+- 기준선(`9f3023f`): format 6s · lint 9s · build 9s · pack 11s · storybook 7s · test 37s · e2e 21s, 전체 1m40s. 시험
+  200 파일 · 2,793건, E2E 19건
+- `scripts/entry-weight.mjs` 는 결과에 `externals`(묶은 코드가 가져오는 바깥 패키지의 경로)를 더해 돌려준다. 계약의
+  `{name, bytes}` 보다 넓다. 번역 자원만 가져올 때 react-i18next 가 따라오는지를 이 값으로 본다. `--verbose` 를 주면
+  경로를 모두 적는다. 경우와 한도는 같은 파일의 `ENTRY_WEIGHT_CASES` 에 둔다
+- 기준 무게(vite 의 줄임, 바이트). 플랜을 쓸 때 임시 스크립트(rolldown 의 줄임)로 잰 §2.6 과 몇십 ~ 몇천 바이트
+  다르다
+
+  | 가져오는 것                        | 기준    | 바깥 패키지 |
+  | ---------------------------------- | ------- | ----------- |
+  | `/core` 의 스키마 여섯과 상수      | 345,632 | 1(zod)      |
+  | `/core` 의 상수만                  | 345,613 | 1           |
+  | `/core` 의 문서 · 기록 · 값 함수   | 349,255 | 1           |
+  | `/core` 의 `defaultTwinNodes`      | 347,470 | 1           |
+  | `/core` 의 `builtinTwinAssets`     | 346,599 | 1           |
+  | 루트의 `twinI18n` 만               | 391,743 | 15          |
+  | 루트의 `createThumbnailSession` 만 | 359,293 | 15          |
+  | `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 351,416 | 15          |
+  | `/viewer` 의 `TwinViewer`          | 471,244 | 16          |
+  | `/editor` 의 `TwinSceneEditor`     | 527,743 | 23          |
+
+- `dist-lib` 는 347 파일 · 4,974,867 B(JS 13개 · 1,408,417 B)다. `./npm pack --dry-run` 은 351 파일, 묶은 크기 1.4 MB,
+  푼 크기 5.0 MB 다
+- §2 의 조사는 그대로다. `PCFSoftShadowMap` 은 `src/lib/three-renderer.ts` 와 그 시험에만 있고, 도우미 셋의 이름은
+  두 진입점 파일에 없고, `e2e-tests` · `demo` 에 `sky-dome` 이 없다
+- 점검을 다시 실행했을 때 `src/editor/TwinSceneEditor.multi.test.tsx` 의 한 건이 5초 한도를 넘겨 실패했다. 이
+  컴퓨터에서 다른 작업(부하 평균 14)이 함께 실행 중이었고, 그 건은 혼자 실행하면 1초, 기준선에서는 2.1초가 걸린다.
+  `./check-all.sh --from test` 로 다시 실행해 통과했다(200 파일 · 2,793건, E2E 19건). 시험은 고치지 않았다
+- 게시된 버전은 `0.0.0-stage` · `0.1.0` · `0.2.0` · `0.2.1` · `0.3.1` · `0.4.0` 이다. `0.1.0` 은 태그 없이 게시되었다.
+  변경 기록에 어디부터 적을지는 Phase 6 에서 커밋 기록을 보고 정한다
 
 ### Phase 1. 그림자 알림
 
