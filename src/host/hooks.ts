@@ -12,6 +12,7 @@ import type {
   TwinDateTimeFormat,
   TwinListOptions,
 } from '@/host/host';
+import {resolveTwinLimits, type TwinLimits} from '@/lib/twin/limits';
 
 /** 선택 묶음이 없을 때 돌려주는 아무것도 하지 않는 변경. 모듈 상수라 렌더마다 같은 값이다. */
 const NOOP_MUTATION: HostMutation<never, never> = {
@@ -71,6 +72,14 @@ export function useAssets() {
  */
 export function useFormatDateTime(): TwinDateTimeFormat {
   return useTwinHost().useFormatDateTime();
+}
+
+/**
+ * host 가 준 올리기 한도. 빠진 항목은 기본값이다. host 의 `limits` 가 같은 객체인 동안 같은 객체를 돌려준다.
+ */
+export function useHostLimits(): TwinLimits {
+  const {limits} = useTwinHost();
+  return useMemo(() => resolveTwinLimits(limits), [limits]);
 }
 
 export function useSaveDocument() {

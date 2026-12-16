@@ -25,6 +25,7 @@ import {
 } from '@/ui/select';
 import {TWIN_MODEL_NAME_MAX} from '@/constants/twin';
 import {submitOnEnter} from '@/lib/submit-on-enter';
+import {TWIN_DEFAULT_LIMITS, byteLimitText} from '@/lib/twin/limits';
 import {UNIT_SCALES, type GlbInspection, type UnitScale} from '@/lib/twin/model-import';
 import {twinNs} from '@/i18n/useTwinI18n';
 
@@ -44,6 +45,8 @@ export interface ModelImportDialogProps {
   /** 올리는 중의 진행률(0 ~ 100). 올리는 중이 아니면 `null` 이다. 올리는 중에는 입력 · 닫기가 잠긴다. */
   percent?: number | null;
   error?: string | null;
+  /** 파일 크기의 상한. 크기 거절 문구가 이 값을 적는다. 없으면 기본값(200 MiB)이다. */
+  maxBytes?: number;
   /** 파일 칸에서 고른 파일. */
   onFileChange?: (file: File | undefined) => void;
   /** 가져오기 단추 · 이름 칸의 Enter. */
@@ -87,6 +90,7 @@ export default function ModelImportDialog({
   onScaleChange,
   percent = null,
   error = null,
+  maxBytes = TWIN_DEFAULT_LIMITS.modelMaxBytes,
   onFileChange,
   onSubmit,
 }: ModelImportDialogProps) {
@@ -190,7 +194,9 @@ export default function ModelImportDialog({
             <div className="space-y-1 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
               <p className="font-medium">{t('model.reject.title')}</p>
               {inspection.reasons.map(reason => (
-                <p key={reason}>{t(`model.reject.${reason}` as never)}</p>
+                <p key={reason}>
+                  {t(`model.reject.${reason}`, {size: byteLimitText(maxBytes)})}
+                </p>
               ))}
             </div>
           )}

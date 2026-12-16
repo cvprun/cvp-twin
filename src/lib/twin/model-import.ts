@@ -10,11 +10,14 @@
  * 그래서 "받아 보니 안 그려지는 파일" 을 서버에 남기지 않으려면 여기가 유일한
  * 자리다.
  */
+import {resolveTwinLimits, type TwinLimits} from '@/lib/twin/limits';
 import type {TwinModelBBox} from '@/types/twin';
 
-/** 파일 하나에 걸리는 상한. DB CHECK(`byte_size <= 209715200`)와 같은 값이다. */
+/**
+ * 삼각형 수의 상한. 브라우저가 그릴 수 있는가의 판정이라 라이브러리가 든다. 파일 크기의 상한은 받는 쪽이 정하므로
+ * 여기에 없다(`TwinLimits.modelMaxBytes`).
+ */
 export const MODEL_LIMITS = {
-  maxBytes: 200 * 1024 * 1024,
   /** 넘으면 경고만 — 씬에 한 장만 놓는다면 감당할 수 있다. */
   warnTriangles: 500_000,
   /** 넘으면 거부 — 이 정도면 씬 하나가 이 파일 때문에 열리지 않는다. */
@@ -27,7 +30,7 @@ export type GlbRejectReason =
   | 'notGlb'
   /** 매직이 `glTF` 가 아니거나 버전이 2 가 아니다. */
   | 'notBinaryGltf'
-  /** 200 MiB 초과. */
+  /** 파일이 한도(`modelMaxBytes`, 기본 200 MiB)를 넘는다. */
   | 'tooLarge'
   /** Draco 압축 — 디코더 WASM 을 배포하지 않으므로 뷰어가 못 읽는다. */
   | 'draco'
@@ -110,18 +113,24 @@ function rejected(
  * 있으면 폴백 버퍼가 함께 실려 있어 로더가 읽지만, `extensionsRequired` 에 있으면
  * 디코더 없이는 아무것도 나오지 않는다 — 올려 두면 "가져왔는데 안 보이는 모델" 이
  * 된다.
+ *
+ * `limits` 는 파일 크기의 상한이다. host 가 포트의 `limits` 로 준 값을 넘긴다. 없으면 기본값(200 MiB)이다.
  */
-export async function inspectGlb(file: File): Promise<GlbInspection> {
+export async function inspectGlb(
+  file: File,
+  limits?: Pick<Partial<TwinLimits>, 'modelMaxBytes'>
+): Promise<GlbInspection> {
+  const {modelMaxBytes} = resolveTwinLimits(limits);
   const reasons: GlbRejectReason[] = [];
   const warnings: GlbWarning[] = [];
 
   if (!/\.glb$/i.test(file.name)) {
     reasons.push('notGlb');
   }
-  if (file.size > MODEL_LIMITS.maxBytes) {
+  if (file.size > modelMaxBytes) {
     reasons.push('tooLarge');
   }
-  // 여기서 끊는다 — 200 MiB 를 넘는 파일을 통째로 메모리에 올려 볼 이유가 없다.
+  // 여기서 끊는다 — 한도를 넘는 파일을 통째로 메모리에 올려 볼 이유가 없다.
   if (reasons.length > 0) {
     return rejected(reasons, warnings, file.size);
   }

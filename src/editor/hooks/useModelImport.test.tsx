@@ -6,7 +6,8 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {useModelImport, type ModelImportOptions} from '@/editor/hooks/useModelImport';
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost} from '@/host/fake-host';
-import type {TwinImportModelInput} from '@/host/host';
+import type {TwinHost, TwinImportModelInput} from '@/host/host';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 
 const h = vi.hoisted(() => ({
   inspectGlb: vi.fn(),
@@ -22,11 +23,12 @@ vi.mock('@/lib/twin/model-import', async importOriginal => {
 });
 
 /** 올리기는 host 의 `models.useImportModel` 이다. 그 변경의 `mutateAsync` 를 대역으로 둔다. */
-function renderImport(initial: ModelImportOptions) {
+function renderImport(initial: ModelImportOptions, overrides: Partial<TwinHost> = {}) {
   const base = createFakeHost();
   const host = createFakeHost(
     {},
     {
+      ...overrides,
       models: {
         ...base.models!,
         useImportModel: () => ({
@@ -79,8 +81,34 @@ describe('useModelImport — 검사', () => {
     const {result} = renderImport({open: true, file});
 
     await waitFor(() => expect(result.current.inspection).not.toBeNull());
-    expect(h.inspectGlb).toHaveBeenCalledWith(file);
+    expect(h.inspectGlb).toHaveBeenCalledWith(file, TWIN_DEFAULT_LIMITS);
     expect(result.current.name).toBe('line');
+  });
+
+  it('host 가 한도를 주지 않으면 기본 한도로 검사하고 그 값을 낸다', async () => {
+    const {result} = renderImport({open: true});
+    const file = glb();
+
+    await act(() => result.current.onFileChange(file));
+
+    expect(h.inspectGlb).toHaveBeenCalledWith(file, TWIN_DEFAULT_LIMITS);
+    expect(result.current.maxBytes).toBe(200 * 1024 * 1024);
+  });
+
+  it('host 가 한도를 주면 그 한도로 검사하고 그 값을 낸다', async () => {
+    const {result} = renderImport(
+      {open: true},
+      {limits: {modelMaxBytes: 50 * 1024 * 1024}}
+    );
+    const file = glb();
+
+    await act(() => result.current.onFileChange(file));
+
+    expect(h.inspectGlb).toHaveBeenCalledWith(file, {
+      ...TWIN_DEFAULT_LIMITS,
+      modelMaxBytes: 50 * 1024 * 1024,
+    });
+    expect(result.current.maxBytes).toBe(50 * 1024 * 1024);
   });
 
   it('닫혀 있으면 받은 파일을 검사하지 않는다', () => {

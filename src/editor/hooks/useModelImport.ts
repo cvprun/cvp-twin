@@ -1,6 +1,6 @@
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 
-import {useHostFunctions, useImportModel} from '@/host/hooks';
+import {useHostFunctions, useHostLimits, useImportModel} from '@/host/hooks';
 import {
   defaultModelName,
   inspectGlb,
@@ -38,6 +38,8 @@ export interface TwinModelImportState {
   percent: number | null;
   /** 검사 · 올리기의 오류 문구(host 의 `errorText`). */
   error: string | null;
+  /** 파일 크기의 상한(host 의 `limits.modelMaxBytes`, 없으면 기본값). 크기 거절 문구가 이 값을 적는다. */
+  maxBytes: number;
   /** 파일을 고른다. 이름을 파일 이름으로 채우고 검사한다. */
   onFileChange: (file: File | null | undefined) => Promise<void>;
   /** 검사에 통과한 파일을 올린다. */
@@ -45,8 +47,8 @@ export interface TwinModelImportState {
 }
 
 /**
- * GLB 한 장을 검사하고 host 의 `models.useImportModel` 로 올린다. 검사는 브라우저(`inspectGlb`)가, 올리기와 진행률은
- * host 가 한다. 올리는 중에 이 훅을 쓰는 화면이 사라지면(편집기를 떠났다) 올리기를 중단한다(`AbortSignal`). 그 뒤의
+ * GLB 한 장을 검사하고 host 의 `models.useImportModel` 로 올린다. 검사는 브라우저(`inspectGlb`)가 host 의 한도
+ * (`limits`)로 하고, 올리기와 진행률은 host 가 한다. 올리는 중에 이 훅을 쓰는 화면이 사라지면(편집기를 떠났다) 올리기를 중단한다(`AbortSignal`). 그 뒤의
  * 결과는 버린다.
  */
 export function useModelImport({
@@ -56,6 +58,7 @@ export function useModelImport({
 }: ModelImportOptions): TwinModelImportState {
   const importModel = useImportModel();
   const {errorText} = useHostFunctions();
+  const limits = useHostLimits();
 
   const [file, setFile] = useState<File | null>(null);
   const [inspection, setInspection] = useState<GlbInspection | null>(null);
@@ -89,7 +92,7 @@ export function useModelImport({
     setName(defaultModelName(chosen.name));
     setInspecting(true);
     try {
-      const result = await inspectGlb(chosen);
+      const result = await inspectGlb(chosen, limits);
       setInspection(result);
       // 치수가 수백 m 를 넘으면 mm 로 저장된 파일일 가능성이 높다. 값을 바꿔 두지는 않는다 — 추측으로 배율을 걸면
       // 정말 큰 모델이 조용히 작아진다.
@@ -165,6 +168,7 @@ export function useModelImport({
     onScaleChange: setScale,
     percent,
     error,
+    maxBytes: limits.modelMaxBytes,
     onFileChange: choose,
     onSubmit,
   };

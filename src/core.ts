@@ -9,6 +9,14 @@
 export * from '@/types/twin';
 export * from '@/schemas/twin';
 
+// 올리기 한도(host 가 포트의 `limits` 로 준다. 주지 않은 항목의 기본값과 문구에 넣을 글자).
+export {
+  TWIN_DEFAULT_LIMITS,
+  byteLimitText,
+  resolveTwinLimits,
+  type TwinLimits,
+} from '@/lib/twin/limits';
+
 // 씬 문서 v2
 export {
   EMPTY_TWIN_DOCUMENT,

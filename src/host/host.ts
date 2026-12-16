@@ -1,4 +1,5 @@
 import type {TwinDocument} from '@/lib/twin/document';
+import type {TwinLimits} from '@/lib/twin/limits';
 import type {TwinModelImport, TwinModelUploadProgress} from '@/lib/twin/model-import';
 import type {TwinSample} from '@/lib/twin/recording';
 import type {
@@ -112,6 +113,11 @@ export interface TwinSaveDocumentInput {
   expectedVersion: number;
   document: TwinDocument;
 }
+
+/**
+ * 받는 쪽(host 의 저장소)이 정한 올리기 한도. 준 항목만 기본값을 바꾼다(`TWIN_DEFAULT_LIMITS`).
+ */
+export type TwinHostLimits = Partial<TwinLimits>;
 
 /**
  * 선택 묶음: 씬 썸네일. 편집기가 저장할 때 캔버스를 찍어 올린다(문서 저장 뒤, 실패는 저장을 막지 않는다). 빼면
@@ -235,6 +241,11 @@ export interface TwinHost {
   >;
   /** 저장 실패가 "그사이 남이 저장했다" 이면 서버의 지금 버전. 아니면 null. */
   saveConflict(error: unknown): {version: number} | null;
+  /**
+   * 받는 쪽이 정한 올리기 한도. 주면 올리기 전 검사가 그 값으로 거르고 거절 문구가 그 값을 적는다. 빼거나 일부만
+   * 주면 나머지는 기본값이다(모델 200 MiB · 화면 그림 10 MiB · 16384 px).
+   */
+  limits?: TwinHostLimits;
   /** 선택 묶음. 없으면 그 기능을 끈다(docs/guides/host-port.md "선택 묶음"). */
   thumbnail?: TwinThumbnailFeature;
   models?: TwinModelsFeature;

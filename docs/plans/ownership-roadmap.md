@@ -210,11 +210,10 @@ export function byteLimitText(bytes: number): string;
 - `inspectGlb(file, limits?: Pick<Partial<TwinLimits>, 'modelMaxBytes'>)` ·
   `inspectScreenImage(file, limits?: Pick<Partial<TwinLimits>, 'screenImageMaxBytes' | 'screenImageMaxSide'>)`. 둘째
   인자가 없으면 기본값이다(데모의 `ingest.ts` 는 고치지 않는다)
-- L2: `useModelImport` · `useScreenImageLibrary` 가 `useHostLimits()` 를 읽어 검사에 넘긴다. `useModelImport` 의 결과에
-  `maxBytes` 를, `useScreenImageLibrary` 의 결과에 `limits`(`{maxBytes, maxSide}`)를 더한다. `useScreenImageLibrary` 가
-  만드는 거절 문구는 그 값으로 보간한다
-- L1: `ModelImportDialog` 에 선택 prop `maxBytes?: number`, `ScreenImageLibrary` 에 선택 prop
-  `limits?: {maxBytes: number; maxSide: number}` 를 더한다. 없으면 기본값이다. 조각은 host 를 읽지 않는다
+- L2: `useModelImport` · `useScreenImageLibrary` 가 `useHostLimits()` 를 읽어 검사에 넘긴다. 두 훅의 결과에 `maxBytes` 를
+  더한다. `useScreenImageLibrary` 가 만드는 거절 문구는 그 값으로 보간한다
+- L1: `ModelImportDialog` · `ScreenImageLibrary` 에 선택 prop `maxBytes?: number` 를 더한다. 없으면 기본값이다. 조각은
+  host 를 읽지 않는다
 - 문구(ko · en): `model.reject.tooLarge` · `screenImage.limits` · `screenImage.rejected.tooLarge` 는 `{{size}}` 를,
   `screenImage.rejected.tooWide` 는 `{{side}}` 를 받는다. 기본값으로 그리면 `0.6.0` 과 같은 글자다
 - 뺀다: `core` 의 `TWIN_SCREEN_IMAGE_MAX_BYTES` · `TWIN_SCREEN_IMAGE_MAX_SIDE`, `MODEL_LIMITS.maxBytes`
@@ -455,13 +454,23 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 2 — 올리기 한도를 host 가 준다 (S1)
 
-- [ ] `src/lib/twin/limits.ts` 와 그 시험을 쓴다(§4.1)
-- [ ] 두 검사가 한도를 인자로 받는다. `MODEL_LIMITS.maxBytes` 와 `core` 의 상수 둘을 지운다
-- [ ] 포트에 `limits` 를, `host/hooks.ts` 에 `useHostLimits` 를 더한다. L2 훅 둘이 읽어 넘긴다
-- [ ] L1 조각 둘에 선택 prop 을 더하고 문구 넷을 보간으로 바꾼다(ko · en)
-- [ ] `src/core.ts` · `src/index.ts` 의 내보내기를 맞춘다. `git grep -n "TWIN_SCREEN_IMAGE_MAX" -- src demo` 가 0건이다
-- [ ] §4.1 의 시험이 통과한다. 한도를 주지 않은 화면의 문구가 `0.6.0` 과 같은 글자인 것을 시험이 본다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/lib/twin/limits.ts` 와 그 시험을 쓴다(§4.1)
+- [x] 두 검사가 한도를 인자로 받는다. `MODEL_LIMITS.maxBytes` 와 `core` 의 상수 둘을 지운다
+- [x] 포트에 `limits` 를, `host/hooks.ts` 에 `useHostLimits` 를 더한다. L2 훅 둘이 읽어 넘긴다
+- [x] L1 조각 둘에 선택 prop 을 더하고 문구 넷을 보간으로 바꾼다(ko · en)
+- [x] `src/core.ts` · `src/index.ts` 의 내보내기를 맞춘다. `git grep -n "TWIN_SCREEN_IMAGE_MAX" -- src demo` 가 0건이다
+- [x] §4.1 의 시험이 통과한다. 한도를 주지 않은 화면의 문구가 `0.6.0` 과 같은 글자인 것을 시험이 본다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 화면 그림 조각의 prop 을 `limits`(`{maxBytes, maxSide}`)가 아니라 `maxBytes` 하나로 냈다. 조각이 그리는 것은 크기 안내
+  한 줄뿐이라 변의 한도를 받을 까닭이 없고, 모델 대화상자의 prop 과 이름이 같아진다(§4.1 을 고쳤다)
+- 기본 한도 객체는 얼려 둔다(`Readonly<TwinLimits>`). `resolveTwinLimits` 는 늘 새 객체를 돌려준다
+- `useHostLimits` 는 진입점으로 내지 않았다. 직접 짠 화면은 두 훅이 돌려주는 `maxBytes` 를 쓴다
+- 문구가 한도를 글자로 적던 때와 같은지는 `src/i18n/limit-messages.test.ts`(두 언어)와 조각의 `*.limits.test.tsx` 둘이
+  실제 문구 묶음으로 본다. 앞의 조각 시험은 문구를 키로 바꿔 그리므로 보간을 보지 못한다
+- 시험: 210 파일 · 2,907건(+4 파일 · +38건)
 
 ### Phase 3 — `TwinAsset` 을 좁힌다 (S2)
 

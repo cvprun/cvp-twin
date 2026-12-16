@@ -1,13 +1,9 @@
 /**
- * 화면 이미지를 올리기 전에 브라우저가 거르는 것. Worker 도 같은 것을 다시 본다(형식은 바이트로) — 여기서 먼저
- * 거르는 이유는 10 MiB 를 다 보낸 뒤에야 거절당하지 않게 하려는 것이다. 가로 · 세로는 Worker 가 읽지 않으므로
- * 여기서 읽어 함께 보낸다.
+ * 화면 이미지를 올리기 전에 브라우저가 거르는 것. 받는 쪽(host 의 저장소)도 같은 것을 다시 본다 — 여기서 먼저
+ * 거르는 이유는 파일을 다 보낸 뒤에야 거절당하지 않게 하려는 것이다. 가로 · 세로는 여기서 읽어 함께 보낸다.
  */
-import {
-  TWIN_SCREEN_IMAGE_MAX_BYTES,
-  TWIN_SCREEN_IMAGE_MAX_SIDE,
-  TWIN_SCREEN_IMAGE_TYPES,
-} from '@/types/twin';
+import {resolveTwinLimits, type TwinLimits} from '@/lib/twin/limits';
+import {TWIN_SCREEN_IMAGE_TYPES} from '@/types/twin';
 
 export type ScreenImageRejection = 'type' | 'tooLarge' | 'unreadable' | 'tooWide';
 
@@ -47,22 +43,26 @@ async function readSize(file: Blob): Promise<{width: number; height: number} | n
   }
 }
 
-/** 형식 → 크기 → 디코드 → 가로 · 세로 순으로 본다. 앞에서 걸리면 파일을 읽지 않는다. */
-export async function inspectScreenImage(file: File): Promise<ScreenImageInspection> {
+/**
+ * 형식 → 크기 → 디코드 → 가로 · 세로 순으로 본다. 앞에서 걸리면 파일을 읽지 않는다. `limits` 는 크기와 변의
+ * 상한이다. host 가 포트의 `limits` 로 준 값을 넘긴다. 없으면 기본값(10 MiB · 16384 px)이다.
+ */
+export async function inspectScreenImage(
+  file: File,
+  limits?: Pick<Partial<TwinLimits>, 'screenImageMaxBytes' | 'screenImageMaxSide'>
+): Promise<ScreenImageInspection> {
+  const {screenImageMaxBytes, screenImageMaxSide} = resolveTwinLimits(limits);
   if (!(TWIN_SCREEN_IMAGE_TYPES as readonly string[]).includes(file.type)) {
     return {ok: false, reason: 'type'};
   }
-  if (file.size > TWIN_SCREEN_IMAGE_MAX_BYTES) {
+  if (file.size > screenImageMaxBytes) {
     return {ok: false, reason: 'tooLarge'};
   }
   const size = await readSize(file);
   if (!size || size.width <= 0 || size.height <= 0) {
     return {ok: false, reason: 'unreadable'};
   }
-  if (
-    size.width > TWIN_SCREEN_IMAGE_MAX_SIDE ||
-    size.height > TWIN_SCREEN_IMAGE_MAX_SIDE
-  ) {
+  if (size.width > screenImageMaxSide || size.height > screenImageMaxSide) {
     return {ok: false, reason: 'tooWide'};
   }
   return {ok: true, name: screenImageName(file.name), ...size};

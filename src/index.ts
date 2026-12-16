@@ -44,6 +44,7 @@ export type {
   HostQuery,
   TwinDateTimeFormat,
   TwinHost,
+  TwinHostLimits,
   TwinImportModelInput,
   TwinListOptions,
   TwinListQuery,

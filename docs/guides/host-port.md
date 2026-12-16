@@ -63,6 +63,39 @@ export interface HostMutation<V, R = unknown> {
 - 주소 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등). 제목 줄의 앞 · 끝(`headerStart` ·
   `headerEnd`)에 host 의 빵부스러기 · 단추를 둔다. 불러오는 중 · 읽기 실패 · 없는 씬은 화면이 그린다
 
+## 올리기 한도
+
+올리는 파일의 한도는 받는 쪽(host 의 저장소)이 정한다. host 는 그 값을 선택 항목 `limits` 로 준다. 주면 올리기 전
+검사(`inspectGlb` · `inspectScreenImage`)가 그 값으로 거르고, 거절 문구와 그림 서랍의 안내가 그 값을 적는다. 그래서
+서버의 한도를 바꿔도 라이브러리를 새로 내지 않는다.
+
+| 항목                  | 뜻                               | 주지 않으면 |
+| --------------------- | -------------------------------- | ----------- |
+| `modelMaxBytes`       | 모델(GLB) 한 장의 바이트 상한    | 200 MiB     |
+| `screenImageMaxBytes` | 화면 그림 한 장의 바이트 상한    | 10 MiB      |
+| `screenImageMaxSide`  | 화면 그림의 가로 · 세로 상한(px) | 16384       |
+
+- `limits` 는 `Partial<TwinLimits>`(`TwinHostLimits`)다. 일부만 줘도 되고, 유한한 양수가 아닌 값은 기본값으로 바뀐다
+  (`resolveTwinLimits`). 기본값은 `core` 의 `TWIN_DEFAULT_LIMITS` 다
+- `limits` 는 host 객체와 수명이 같다. 렌더마다 새 객체를 주지 않는다
+- 서버가 있는 host 는 서버가 쓰는 상수를 그대로 준다. 화면의 검사는 파일을 다 보낸 뒤에 거절당하지 않게 하려는
+  것이므로, 받는 쪽도 같은 한도를 다시 본다
+- 삼각형 수의 한도(경고 50만 · 거절 300만)는 브라우저가 그릴 수 있는가의 판정이라 라이브러리가 든다
+- 문구 넷(`model.reject.tooLarge` · `screenImage.limits` · `screenImage.rejected.tooLarge` ·
+  `screenImage.rejected.tooWide`)은 한도를 보간(`{{size}}` · `{{side}}`)으로 받는다. 문구를 자기 번역으로 덮어쓴 host 는
+  이 넷에 같은 토큰을 넣는다
+
+```ts
+export const twinHost: TwinHost = {
+  // …필수 항목
+  limits: {
+    modelMaxBytes: MODEL_MAX_BYTES,
+    screenImageMaxBytes: SCREEN_IMAGE_MAX_BYTES,
+    screenImageMaxSide: SCREEN_IMAGE_MAX_SIDE,
+  },
+};
+```
+
 ## host 의 수명과 범위
 
 | 규칙                     | 내용                                                                                                                                                                                                                                               |
@@ -222,6 +255,7 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 | `useSaveDocument` · `useReplaceBindings` · `saveConflict`                                     | `useTwinSceneEditing`                                                                                                                                                                                                            |
 | `thumbnail.save`                                                                              | `useTwinSceneEditing`(캔버스 핸들의 `capture()`)                                                                                                                                                                                 |
 | `models.useModels` · `useUpdateModel` · `useDeleteModel` · `modelInUse`                       | `useTwinModelLibrary` · `useTwinModelUrls`(`useModels` 만. `stableContentUrl` 이 참이면 부르지 않는다)                                                                                                                           |
+| `limits`                                                                                      | `useModelImport` · `useScreenImageLibrary`(검사에 넘기고 `maxBytes` 로 돌려준다)                                                                                                                                                 |
 | `models.useImportModel`                                                                       | `useModelImport`(`useEditorImports` 가 쓴다)                                                                                                                                                                                     |
 | `screenImages.useScreenImages` · `useUploadScreenImage` · `useDeleteScreenImage` · `imageUrl` | `useScreenImageLibrary`(`useBindingScreenImages` 가 쓴다. 둘 다 `{enabled?}` 를 받아 `useScreenImages` 에 넘긴다) · `useTwinScreenMedia`(`imageUrl` 만)                                                                          |
 | `scenarios.*`                                                                                 | `useTwinScenarioSet`                                                                                                                                                                                                             |

@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import {
   defaultModelName,
   inspectGlb,
@@ -105,13 +106,41 @@ describe('inspectGlb — 거부', () => {
   });
 
   it('200 MiB 를 넘으면 파일을 읽지도 않고 거부한다', async () => {
-    const file = glbFile({}, {size: MODEL_LIMITS.maxBytes + 1});
+    expect(TWIN_DEFAULT_LIMITS.modelMaxBytes).toBe(200 * 1024 * 1024);
+    const file = glbFile({}, {size: TWIN_DEFAULT_LIMITS.modelMaxBytes + 1});
     const result = await inspectGlb(file);
 
     expect(result.ok).toBe(false);
     expect(result.reasons).toContain('tooLarge');
     // 통째로 메모리에 올려 볼 이유가 없다.
     expect(h.parseAsync).not.toHaveBeenCalled();
+  });
+
+  it('한도를 주면 그 크기에서 거부하고, 한도까지는 받는다', async () => {
+    const limits = {modelMaxBytes: 4096};
+
+    const over = await inspectGlb(glbFile({}, {size: 4097}), limits);
+    expect(over.reasons).toEqual(['tooLarge']);
+    expect(h.parseAsync).not.toHaveBeenCalled();
+
+    const within = await inspectGlb(glbFile({}, {size: 4096}), limits);
+    expect(within.reasons).not.toContain('tooLarge');
+  });
+
+  it('한도를 올려 주면 200 MiB 를 넘는 파일도 크기로는 거부하지 않는다', async () => {
+    const file = glbFile({}, {size: TWIN_DEFAULT_LIMITS.modelMaxBytes + 1});
+
+    const result = await inspectGlb(file, {modelMaxBytes: 512 * 1024 * 1024});
+
+    expect(result.reasons).not.toContain('tooLarge');
+  });
+
+  it('삼각형 수의 판정은 파일 크기의 한도와 무관하다', async () => {
+    h.parseAsync.mockResolvedValue({scene: sceneWith(MODEL_LIMITS.maxTriangles + 1)});
+
+    const result = await inspectGlb(glbFile({}), {modelMaxBytes: 1024 * 1024 * 1024});
+
+    expect(result.reasons).toEqual(['tooManyTriangles']);
   });
 
   it('glTF 2 바이너리가 아니면 거부한다', async () => {

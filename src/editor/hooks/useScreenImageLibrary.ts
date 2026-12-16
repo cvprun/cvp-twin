@@ -6,11 +6,16 @@ import {
   useDeleteScreenImage,
   useHostFeatures,
   useHostFunctions,
+  useHostLimits,
   useScreenImages,
   useUploadScreenImage,
 } from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
-import {inspectScreenImage} from '@/lib/twin/screen-image-file';
+import {byteLimitText} from '@/lib/twin/limits';
+import {
+  inspectScreenImage,
+  type ScreenImageRejection,
+} from '@/lib/twin/screen-image-file';
 import type {QueryViewPhase} from '@/lib/view-phase';
 import type {TwinScreenImage} from '@/types/twin';
 
@@ -26,8 +31,10 @@ export interface TwinScreenImageLibrary {
   onRetry: () => void;
   /** 그림의 주소. `null` 이면 그 그림은 읽을 수 없다. */
   imageUrl: (imageId: string) => string | null;
-  /** 파일을 검사(형식 · 10 MiB · 가로세로)하고 올린다. 거절 · 실패는 `message` 로 알린다. */
+  /** 파일을 검사(형식 · 크기 · 가로세로)하고 올린다. 거절 · 실패는 `message` 로 알린다. */
   onUpload: (file: File) => Promise<void>;
+  /** 파일 크기의 상한(host 의 `limits.screenImageMaxBytes`, 없으면 기본값). 안내 문구가 이 값을 적는다. */
+  maxBytes: number;
   uploading: boolean;
   /** 올리기 거절 · 실패, 지운 그림을 걸었던 씬 수. 없으면 `null`. */
   message: string | null;
@@ -69,6 +76,7 @@ export function useScreenImageLibrary(
   const upload = useUploadScreenImage();
   const remove = useDeleteScreenImage();
   const {errorText, screenImageUrl} = useHostFunctions();
+  const limits = useHostLimits();
   const [message, setMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<TwinScreenImage | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -79,11 +87,25 @@ export function useScreenImageLibrary(
 
   const images = query.data;
 
+  /** 거절 문구. 크기 · 변의 문구는 걸린 한도를 적는다. */
+  const rejectionText = (reason: ScreenImageRejection) => {
+    switch (reason) {
+      case 'tooLarge':
+        return t('screenImage.rejected.tooLarge', {
+          size: byteLimitText(limits.screenImageMaxBytes),
+        });
+      case 'tooWide':
+        return t('screenImage.rejected.tooWide', {side: limits.screenImageMaxSide});
+      default:
+        return t(`screenImage.rejected.${reason}`);
+    }
+  };
+
   const onUpload = async (file: File) => {
     setMessage(null);
-    const inspection = await inspectScreenImage(file);
+    const inspection = await inspectScreenImage(file, limits);
     if (!inspection.ok) {
-      setMessage(t(`screenImage.rejected.${inspection.reason}` as never));
+      setMessage(rejectionText(inspection.reason));
       return;
     }
     try {
@@ -133,6 +155,7 @@ export function useScreenImageLibrary(
     },
     imageUrl: imageId => screenImageUrl?.(imageId) ?? null,
     onUpload,
+    maxBytes: limits.screenImageMaxBytes,
     uploading: upload.isPending,
     message,
     pendingDelete,

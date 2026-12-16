@@ -239,7 +239,7 @@
       "title": "This file cannot be imported",
       "notGlb": "The extension must be .glb. A .gltf file ships its .bin and textures separately, so re-export as .glb.",
       "notBinaryGltf": "This is not a glTF 2.0 binary.",
-      "tooLarge": "Larger than 200 MiB. Shrink it in your 3D tool or with gltf-transform first.",
+      "tooLarge": "Larger than {{size}}. Shrink it in your 3D tool or with gltf-transform first.",
       "draco": "Draco compression is not supported. Export uncompressed, or compress with meshopt.",
       "ktx2": "KTX2/Basis textures are not supported. Export with ordinary image textures.",
       "tooManyTriangles": "Too many triangles (over 3 million). Simplify it in your 3D tool first.",
@@ -319,15 +319,15 @@
     "deleting": "Deleting…",
     "description": "Pictures for display panels, video walls, kiosks and HMI screens. Pick one to put it on this screen.",
     "empty": "No screen images uploaded yet.",
-    "limits": "PNG, JPEG or WebP up to 10 MiB",
+    "limits": "PNG, JPEG or WebP up to {{size}}",
     "manage": "Image library",
     "title": "Screen images",
     "upload": "Upload image",
     "rejected": {
       "type": "Only PNG, JPEG and WebP images can be uploaded.",
-      "tooLarge": "The image is larger than 10 MiB.",
+      "tooLarge": "The image is larger than {{size}}.",
       "unreadable": "Could not read the image. Check whether the file is broken.",
-      "tooWide": "Width or height exceeds 16384 pixels."
+      "tooWide": "Width or height exceeds {{side}} pixels."
     }
   },
   "simulation": {

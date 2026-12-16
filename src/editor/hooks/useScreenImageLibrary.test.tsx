@@ -34,10 +34,11 @@ function image(id: string, name: string): TwinScreenImage {
 const IMAGES = [image('i1', 'Line A 안내판'), image('i2', '안전 수칙')];
 
 /** 화면 그림 묶음을 대역으로 둔 host. 주소는 `/images/<id>` 다. */
-function stubbedHost(): TwinHost {
+function stubbedHost(overrides: Partial<TwinHost> = {}): TwinHost {
   return createFakeHost(
     {},
     {
+      ...overrides,
       screenImages: {
         useScreenImages: options => h.list(options),
         useUploadScreenImage: () => ({mutate: () => {}, ...h.upload}),
@@ -71,8 +72,12 @@ function seed(
   h.list.mockReturnValue({data, isLoading: false, isError: false, ...extra});
 }
 
-function file(name: string, type: string) {
-  return new File([new Uint8Array(4)], name, {type});
+function file(name: string, type: string, size?: number) {
+  const made = new File([new Uint8Array(4)], name, {type});
+  if (size !== undefined) {
+    Object.defineProperty(made, 'size', {value: size});
+  }
+  return made;
 }
 
 beforeEach(() => {
@@ -161,6 +166,51 @@ describe('useScreenImageLibrary — 올리기', () => {
     await act(() => present(result).onUpload(file('clip.gif', 'image/gif')));
 
     expect(present(result).message).toBe('screenImage.rejected.type');
+    expect(h.upload.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('한도를 주지 않은 host 에서는 10 MiB · 16384 px 로 거르고 그 값을 문구에 적는다', async () => {
+    const result = libraryOf(stubbedHost());
+    expect(present(result).maxBytes).toBe(10 * 1024 * 1024);
+
+    await act(() =>
+      present(result).onUpload(file('big.png', 'image/png', 10 * 1024 * 1024 + 1))
+    );
+    expect(present(result).message).toBe(
+      'screenImage.rejected.tooLarge:{"size":"10 MiB"}'
+    );
+
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({width: 16385, height: 10, close: () => {}}))
+    );
+    await act(() => present(result).onUpload(file('wide.png', 'image/png')));
+    expect(present(result).message).toBe('screenImage.rejected.tooWide:{"side":16384}');
+    expect(h.upload.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('host 가 한도를 주면 그 값으로 거르고 그 값을 문구에 적는다', async () => {
+    const result = libraryOf(
+      stubbedHost({
+        limits: {screenImageMaxBytes: 2 * 1024 * 1024, screenImageMaxSide: 4096},
+      })
+    );
+    expect(present(result).maxBytes).toBe(2 * 1024 * 1024);
+
+    await act(() =>
+      present(result).onUpload(file('big.png', 'image/png', 2 * 1024 * 1024 + 1))
+    );
+    expect(present(result).message).toBe(
+      'screenImage.rejected.tooLarge:{"size":"2 MiB"}'
+    );
+
+    // 기본 한도(16384)로는 통과할 크기다.
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({width: 4097, height: 10, close: () => {}}))
+    );
+    await act(() => present(result).onUpload(file('wide.png', 'image/png')));
+    expect(present(result).message).toBe('screenImage.rejected.tooWide:{"side":4096}');
     expect(h.upload.mutateAsync).not.toHaveBeenCalled();
   });
 

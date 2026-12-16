@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/ui/dialog';
+import {TWIN_DEFAULT_LIMITS, byteLimitText} from '@/lib/twin/limits';
 import type {QueryViewPhase} from '@/lib/view-phase';
 import {twinNs} from '@/i18n/useTwinI18n';
 import {TWIN_SCREEN_IMAGE_TYPES, type TwinScreenImage} from '@/types/twin';
@@ -35,8 +36,10 @@ export interface ScreenImageLibraryProps {
   onRetry?: () => void;
   /** 카드의 그림 주소. 없거나 `null` 이면 대체 칸을 그린다. */
   imageUrl?: (imageId: string) => string | null;
-  /** 고른 파일을 올린다. 검사(형식 · 10 MiB · 가로세로)는 받는 쪽이 한다. */
+  /** 고른 파일을 올린다. 검사(형식 · 크기 · 가로세로)는 받는 쪽이 한다. */
   onUpload?: (file: File) => void;
+  /** 파일 크기의 상한. 올리기 단추 옆의 안내가 이 값을 적는다. 없으면 기본값(10 MiB)이다. */
+  maxBytes?: number;
   uploading?: boolean;
   /** 올리기 거절 · 실패, 지운 그림을 걸었던 씬 수 같은 한 줄 알림. */
   message?: string | null;
@@ -54,7 +57,7 @@ export interface ScreenImageLibraryProps {
 
 /**
  * 화면 이미지 라이브러리. host 의 화면 그림을 카드로 보이고, 고르면 바인딩의 이미지가 된다. 올리기 전에 브라우저가
- * 형식 · 10 MiB · 가로세로를 거른다(`useScreenImageLibrary`). 지우면 그 이미지를 건 화면은 꺼진 채가 된다(바인딩은
+ * 형식 · 크기 · 가로세로를 거른다(`useScreenImageLibrary`). 지우면 그 이미지를 건 화면은 꺼진 채가 된다(바인딩은
  * 남는다).
  */
 export default function ScreenImageLibrary({
@@ -68,6 +71,7 @@ export default function ScreenImageLibrary({
   onRetry,
   imageUrl,
   onUpload,
+  maxBytes = TWIN_DEFAULT_LIMITS.screenImageMaxBytes,
   uploading = false,
   message = null,
   pendingDelete = null,
@@ -121,7 +125,7 @@ export default function ScreenImageLibrary({
                 {t('screenImage.upload')}
               </Button>
               <span className="text-xs text-muted-foreground">
-                {t('screenImage.limits')}
+                {t('screenImage.limits', {size: byteLimitText(maxBytes)})}
               </span>
             </div>
           )}

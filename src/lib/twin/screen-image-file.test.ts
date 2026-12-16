@@ -56,6 +56,31 @@ describe('inspectScreenImage', () => {
     ).toEqual({ok: false, reason: 'tooLarge'});
   });
 
+  it('한도를 주면 그 크기에서 거절하고, 한도까지는 받는다', async () => {
+    decodes(10, 10);
+    const limits = {screenImageMaxBytes: 2048};
+
+    expect(await inspectScreenImage(image('a.png', 'image/png', 2049), limits)).toEqual(
+      {
+        ok: false,
+        reason: 'tooLarge',
+      }
+    );
+    expect(
+      await inspectScreenImage(image('a.png', 'image/png', 2048), limits)
+    ).toMatchObject({ok: true});
+  });
+
+  it('한도를 올려 주면 10 MiB 를 넘는 그림도 받는다', async () => {
+    decodes(10, 10);
+
+    expect(
+      await inspectScreenImage(image('a.png', 'image/png', 10 * 1024 * 1024 + 1), {
+        screenImageMaxBytes: 32 * 1024 * 1024,
+      })
+    ).toMatchObject({ok: true});
+  });
+
   it('디코드하지 못하면 거절한다', async () => {
     vi.stubGlobal(
       'createImageBitmap',
@@ -76,6 +101,41 @@ describe('inspectScreenImage', () => {
     expect(await inspectScreenImage(image('a.jpg', 'image/jpeg'))).toEqual({
       ok: false,
       reason: 'tooWide',
+    });
+  });
+});
+
+describe('inspectScreenImage — 변의 한도', () => {
+  it('한도를 주면 그 변에서 거절하고, 한도까지는 받는다', async () => {
+    const limits = {screenImageMaxSide: 4096};
+
+    decodes(4097, 100);
+    expect(await inspectScreenImage(image('a.png', 'image/png'), limits)).toEqual({
+      ok: false,
+      reason: 'tooWide',
+    });
+
+    decodes(100, 4097);
+    expect(await inspectScreenImage(image('a.png', 'image/png'), limits)).toEqual({
+      ok: false,
+      reason: 'tooWide',
+    });
+
+    decodes(4096, 4096);
+    expect(await inspectScreenImage(image('a.png', 'image/png'), limits)).toMatchObject(
+      {
+        ok: true,
+        width: 4096,
+        height: 4096,
+      }
+    );
+  });
+
+  it('한도를 주지 않으면 16384 까지 받는다', async () => {
+    decodes(16384, 16384);
+
+    expect(await inspectScreenImage(image('a.png', 'image/png'))).toMatchObject({
+      ok: true,
     });
   });
 });

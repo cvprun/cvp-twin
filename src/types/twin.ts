@@ -173,9 +173,6 @@ export const TWIN_SCREEN_IMAGE_TYPES = [
   'image/webp',
 ] as const;
 export type TwinScreenImageType = (typeof TWIN_SCREEN_IMAGE_TYPES)[number];
-export const TWIN_SCREEN_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-/** 가로 · 세로 픽셀 상한. */
-export const TWIN_SCREEN_IMAGE_MAX_SIDE = 16384;
 
 /** `DELETE …/screen-images/:id` 의 응답. 지운 이미지를 가리키던 씬 수다(그 화면은 꺼진 채가 된다). */
 export interface TwinScreenImageDeleted {
