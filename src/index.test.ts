@@ -46,9 +46,11 @@ describe('진입점', () => {
   });
 
   it('화면 훅과 본문을 낸다(틀만 자기 것으로 그리는 화면이 조립을 베끼지 않는다)', async () => {
-    const {viewer} = await entries();
+    const {editor, viewer} = await entries();
     expect(viewer.useTwinViewerScreen).toBeTypeOf('function');
     expect(viewer.TwinViewerBody).toBeTypeOf('function');
+    expect(editor.useTwinSceneEditorScreen).toBeTypeOf('function');
+    expect(editor.TwinSceneEditorBody).toBeTypeOf('function');
   });
 
   it('조립 도우미를 낸다(직접 짠 화면이 다 짠 화면과 같은 기본 동작을 쓴다)', async () => {

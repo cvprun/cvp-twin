@@ -495,15 +495,29 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 4. 편집기를 화면 훅과 본문으로 가른다 (S1)
 
-- [ ] `src/editor/components/TwinSceneEditorBody.tsx`(§4.5). 시험은 Phase 3 의 본문 시험과 같은 세 가지다
-- [ ] `src/editor/hooks/useTwinSceneEditorScreen.ts`(§4.5)
-- [ ] `src/editor/TwinSceneEditor.tsx` 를 다시 쓴다. `TwinSceneEditorProps` 는 화면 훅의 옵션을 넓힌다
-- [ ] `src/editor.ts` 에 `useTwinSceneEditorScreen` · `TwinSceneEditorScreen` · `TwinSceneEditorScreenOptions` ·
+- [x] `src/editor/components/TwinSceneEditorBody.tsx`(§4.5). 시험은 Phase 3 의 본문 시험과 같은 세 가지다
+- [x] `src/editor/useTwinSceneEditorScreen.ts`(§4.5. 자리는 아래 기록)
+- [x] `src/editor/TwinSceneEditor.tsx` 를 다시 쓴다. `TwinSceneEditorProps` 는 화면 훅의 옵션을 넓힌다
+- [x] `src/editor.ts` 에 `useTwinSceneEditorScreen` · `TwinSceneEditorScreen` · `TwinSceneEditorScreenOptions` ·
       `TwinSceneEditorBody` · `TwinSceneEditorBodyProps` 와 본문이 쓰는 조각의 props 타입 가운데 빠진 것을 더한다
-- [ ] `src/editor/composition.test.tsx` 에 "자기 틀 + 본문" 조립 한 건을 더한다
-- [ ] 회귀 게이트: `TwinSceneEditor.test.tsx` · `TwinSceneEditor.multi.test.tsx` 를 고치지 않고 통과한다
-- [ ] `docs/guides/api.md`: 편집기 절을 고친다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] `src/editor/composition.test.tsx` 에 "자기 틀 + 본문" 조립 한 건을 더한다
+- [x] 회귀 게이트: `TwinSceneEditor.test.tsx` · `TwinSceneEditor.multi.test.tsx` 를 고치지 않고 통과한다
+- [x] `docs/guides/api.md`: 편집기 절을 고친다
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- 화면 훅은 Phase 3 과 같은 까닭으로 `src/editor/useTwinSceneEditorScreen.ts` 에 뒀다(`useEditorSidebarWidth` ·
+  `ManagedScreenImageLibrary` 가 기기 저장소를 쓰는 L3 의 기본 동작이다). 훅 파일은 `.ts` 라 화면 그림 창의 슬롯은
+  `createElement` 로 짓는다
+- `nodeDetails` 는 노드를 받아 `SceneNodeDetailsProps` 를 돌려주는 함수다(화면 훅이 `useCallback` 으로 든다). 본문이 그
+  함수를 `SceneTree` 의 `renderDetails` 로 감싼다. 요소가 아니라 값을 넘기므로 본문이 L1 로 남고 시험이 값을 견줄 수 있다
+- 캔버스의 십자 커서(`cursor-crosshair`)는 본문이 `canvas.drawMode` 를 보고 준다. 화면 훅은 `className` 을 짓지 않는다
+- 떠나기 확인(`leaveConfirm`)은 본문이 늘 그린다. `onExit` · `onOpenViewer` 를 주지 않은 화면에서는 열릴 일이 없다
+- 화면 훅은 `editor`(쓰는 세션)와 `skeleton`(`EditorSkeleton` 의 props)을 함께 돌려준다. 자기 틀이 받는 동안에도
+  기억한 사이드바 폭으로 골격을 그리게 하려는 것이다
+- `TwinSceneEditor.test.tsx` · `TwinSceneEditor.multi.test.tsx` 는 고치지 않고 통과했다(회귀 게이트). 시험 2,852건 →
+  2,864건(본문 7 · 조립 5). `editor: TwinSceneEditor` 527,850 B → 528,730 B
 
 ### Phase 5. 내장 카탈로그를 정적 자료로 낸다 (S4)
 

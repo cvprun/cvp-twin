@@ -1,6 +1,6 @@
 /**
- * `@cvprun/twin/editor`: 씬 편집기. 다 짠 화면(`TwinSceneEditor`, L3) · 편집 세션 · 데이터 훅(L2) · 화면 조각(L1)을
- * 낸다. 캔버스 · host 포트 · 편집기와 뷰어가 함께 쓰는 틀은 루트(`@cvprun/twin`)에 있다(docs/guides/api.md).
+ * `@cvprun/twin/editor`: 씬 편집기. 다 짠 화면(`TwinSceneEditor`, L3) · 그 화면 훅과 본문 · 편집 세션 · 데이터 훅(L2) ·
+ * 화면 조각(L1)을 낸다. 캔버스 · host 포트 · 편집기와 뷰어가 함께 쓰는 틀은 루트(`@cvprun/twin`)에 있다(docs/guides/api.md).
  */
 
 // L3: 다 짠 화면
@@ -8,6 +8,17 @@ export {
   default as TwinSceneEditor,
   type TwinSceneEditorProps,
 } from '@/editor/TwinSceneEditor';
+
+// 화면 훅과 본문: `TwinSceneEditor` 의 조립과 제목 줄 아래. 제목 줄 · 받기 전의 틀만 자기 것으로 그리는 화면이 쓴다.
+export {
+  useTwinSceneEditorScreen,
+  type TwinSceneEditorScreen,
+  type TwinSceneEditorScreenOptions,
+} from '@/editor/useTwinSceneEditorScreen';
+export {
+  default as TwinSceneEditorBody,
+  type TwinSceneEditorBodyProps,
+} from '@/editor/components/TwinSceneEditorBody';
 
 // L3 의 기본 동작: 조각으로 직접 짠 화면이 `TwinSceneEditor` 와 같은 사이드바 폭 기억 · 화면 그림 창을 쓸 때 쓴다.
 export {
