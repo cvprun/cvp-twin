@@ -9,6 +9,7 @@ export * from '@/viewer';
 // 캔버스(문서의 노드를 그린다, L1)와 그 데이터 훅(L2).
 export {
   default as TwinCanvas,
+  type TwinCanvasComponent,
   type TwinCanvasHandle,
   type TwinCanvasProps,
   type TwinImmersiveApi,

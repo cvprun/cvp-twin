@@ -5,13 +5,14 @@
 
 ## 층
 
-| 층            | 하는 일                                                                                                           | 예                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| L3 다 짠 화면 | L2 훅과 L1 조각을 조립한 화면. host 를 직접 부르지 않는다                                                         | `TwinSceneEditor` · `TwinViewer`                                                   |
-| L2 데이터 훅  | host 포트와 편집 세션을 잇고, 조각에 넘길 값과 처리기를 돌려준다. 그리지 않는다                                   | `useTwinSceneEditing` · `useTwinAssetCatalog` · `useTwinValueControls`             |
-| L1 화면 조각  | props 를 받아 그리고 콜백으로 알린다. host · 세션 · 저장소(`localStorage`)를 모른다                               | `SceneTree` · `NodeInspector` · `ValuesPanel` · `TwinCanvas`                       |
-| 편집 세션     | 편집기의 상태(노드 · 선택 · 되돌리기 기록 · 데이터 연결). React · host 없이 동작하고, L2 훅 · L3 가 인자로 받는다 | `createTwinEditor` · `useTwinEditor`                                               |
-| host 포트     | 데이터를 읽고 쓰는 쪽. 소비자가 구현해 `TwinHostProvider` 로 준다. L2 훅만 부른다                                 | `TwinHost`([host 포트](host-port.md), 포트 항목을 부르는 훅은 그 문서의 표에 있다) |
+| 층             | 하는 일                                                                                                                                                                                                     | 예                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| L3 다 짠 화면  | L2 훅과 L1 조각을 조립한 화면. host 를 직접 부르지 않는다                                                                                                                                                   | `TwinSceneEditor` · `TwinViewer`                                                   |
+| 화면 훅 · 본문 | L3 의 조립을 둘로 가른 것. 화면 훅이 L2 훅을 잇고 조각마다 넘길 값을 계산하며, 본문(L1)이 그 값으로 제목 줄 아래를 그린다. 제목 줄과 씬을 받기 전의 틀만 자기 것으로 그리는 화면이 쓴다(아래 "틀만 바꾸기") | `useTwinViewerScreen` · `TwinViewerBody`                                           |
+| L2 데이터 훅   | host 포트와 편집 세션을 잇고, 조각에 넘길 값과 처리기를 돌려준다. 그리지 않는다                                                                                                                             | `useTwinSceneEditing` · `useTwinAssetCatalog` · `useTwinValueControls`             |
+| L1 화면 조각   | props 를 받아 그리고 콜백으로 알린다. host · 세션 · 저장소(`localStorage`)를 모른다                                                                                                                         | `SceneTree` · `NodeInspector` · `ValuesPanel` · `TwinCanvas`                       |
+| 편집 세션      | 편집기의 상태(노드 · 선택 · 되돌리기 기록 · 데이터 연결). React · host 없이 동작하고, L2 훅 · L3 가 인자로 받는다                                                                                           | `createTwinEditor` · `useTwinEditor`                                               |
+| host 포트      | 데이터를 읽고 쓰는 쪽. 소비자가 구현해 `TwinHostProvider` 로 준다. L2 훅만 부른다                                                                                                                           | `TwinHost`([host 포트](host-port.md), 포트 항목을 부르는 훅은 그 문서의 표에 있다) |
 
 L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터 계층(자기 서버의 훅)과 바로 잇는다. L2 훅은
 `TwinHostProvider` 안에서 부른다. 세션만 쓰는 훅(`usePlacement` · `useSceneTree` · `useWallDrawingTool` 등)과
@@ -23,8 +24,8 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 도메인 타입 · zod 스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행. 행의 열은 [host 포트](host-port.md)의 "행의 꼴") · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그 · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
 | `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                                                                                                                                 |
-| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                                                                                                                                  |
-| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                                                                                                                                           |
+| `@cvprun/twin/viewer` | `TwinViewer` · 화면 훅과 본문(`useTwinViewerScreen` · `TwinViewerBody`) · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                                                                       |
+| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinCanvasComponent` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                                                                                                                   |
 
 `editor` · `viewer` 는 서로 이름이 겹치지 않고 `core` 와도 겹치지 않는다(`src/index.test.ts`). 캔버스 · host 포트 ·
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
@@ -142,35 +143,37 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 
 ## 뷰어 훅(L2, `@cvprun/twin/viewer`)
 
-| 훅                                                                            | 돌려주는 것 · 하는 일                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useTwinViewerScene(sceneId)`                                                 | `{phase, scene, retry, reload, nodes, bindings, canAuthor, formatTime, toISOString}`                                                                                                                                                                                                                                                           |
-| `useTwinValueControls(sceneId, {nodes, bindings})`                            | `{live, panel}`. `live` 는 실시간 제공자(`useTwinLiveData` 에 답을 기다리는 쓰기를 얹은 것), `panel` 은 `ValuesPanel` 에 펼칠 `{entries, channels, staleKeys, onChange, onReset, pending, error}` 다. 쓰기는 150 ms 로 묶어 host 의 `writeValues` 로 넘기고 답을 기다리는 동안 쓴 값을 먼저 그린다([host 포트](host-port.md)의 "채널 값의 꼴") |
-| `useTwinScenarioSet(sceneId, {bindings, canAuthor})`                          | `{enabled, scenarios, selectedId, select, simulation, blocked, enter(), edit(), dialog, bar, deletion}`. `dialog` · `bar` · `deletion` 은 `ScenarioDialog` · `ReplayBar` · `EntryDeleteDialog` 의 props 다                                                                                                                                     |
-| `useTwinRecordingSet(sceneId, {values, canAuthor})`                           | `{enabled, recordings, selectedId, select, enter(), replay, recorder, toggle(), notice, bar, deletion}`. `notice` 는 `ViewerNoticeBar` 의 props 다                                                                                                                                                                                             |
-| `useTwinTimeline({live, recordings, scenarios})`                              | 지금 그리는 값의 출처(`'live' \| 'replay' \| 'simulation'`)와 `snapshot` · `staleKeys`(실시간만) · `updatedAt` · `hud` · `bar`                                                                                                                                                                                                                 |
-| `useTwinReadings(nodes, bindings, {values, staleKeys?})`                      | `{readings, statusEmissive, animation}`. 상태 덮개 · 캔버스로 넘긴다. host 를 부르지 않는다                                                                                                                                                                                                                                                    |
-| `useTwinViewerCamera(nodes, canvasRef)`                                       | `{activeCameraId, setActiveCameraId, preset, fit, hotkeys}`. 단축키는 부르는 쪽이 `useTwinViewHotkeys` 로 건다                                                                                                                                                                                                                                 |
-| `useTwinSite({nodes, bindings, canvasRef, onEnter?, vrSettings?, …})`         | 현장 몰입. `{immersive, enter(mode), leave(), menu, overlay, canvas}`. `menu` · `overlay` · `canvas` 는 `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props 다. VR 은 메뉴 처리기 안에서 곧바로 세션을 청한다                                                                                                            |
-| `useViewerVrSettings({vrSettings?, onVrSettingsChange?})`                     | `useTwinSite` 에 펼칠 `{vrSettings, defaultVrSettings, onVrSettingsChange}`. `vrSettings` 를 받지 않으면 기기에 남긴 설정으로 시작하고 바뀔 때마다 남긴다(`localStorage` 의 `cvp.twin.vr`, 기본값과 다른 키만). 받으면 저장소를 읽거나 쓰지 않는다. `TwinViewer` 가 쓰는 것과 같다                                                             |
-| `useEntryDeletion(remove, onDeleted)`                                         | 지우기 확인 흐름 `{deletion, request(entry)}`. 실패하면 이유를 남기고 연 채로 둔다                                                                                                                                                                                                                                                             |
-| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation` | 제공자(실시간 값 · 되감기 · 기록 · 각본 재생). 위 묶음 훅이 안에서 쓴다                                                                                                                                                                                                                                                                        |
+| 훅                                                                                | 돌려주는 것 · 하는 일                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useTwinViewerScene(sceneId)`                                                     | `{phase, scene, retry, reload, nodes, bindings, canAuthor, formatTime, toISOString}`                                                                                                                                                                                                                                                           |
+| `useTwinViewerScreen(sceneId, {onOpenEditor?, vrSettings?, onVrSettingsChange?})` | 화면 훅. `{phase, scene, retry, canAuthor, header, body}`. 이 표의 훅을 `TwinViewer` 와 같은 차례로 잇고 `header`(`ViewerHeaderActions` 의 props) · `body`(`TwinViewerBody` 의 props)를 계산한다. 값 패널의 열림 · 고른 노드도 든다. 헤드셋 설정을 받지 않으면 기기에 기억한다                                                                 |
+| `useTwinValueControls(sceneId, {nodes, bindings})`                                | `{live, panel}`. `live` 는 실시간 제공자(`useTwinLiveData` 에 답을 기다리는 쓰기를 얹은 것), `panel` 은 `ValuesPanel` 에 펼칠 `{entries, channels, staleKeys, onChange, onReset, pending, error}` 다. 쓰기는 150 ms 로 묶어 host 의 `writeValues` 로 넘기고 답을 기다리는 동안 쓴 값을 먼저 그린다([host 포트](host-port.md)의 "채널 값의 꼴") |
+| `useTwinScenarioSet(sceneId, {bindings, canAuthor})`                              | `{enabled, scenarios, selectedId, select, simulation, blocked, enter(), edit(), dialog, bar, deletion}`. `dialog` · `bar` · `deletion` 은 `ScenarioDialog` · `ReplayBar` · `EntryDeleteDialog` 의 props 다                                                                                                                                     |
+| `useTwinRecordingSet(sceneId, {values, canAuthor})`                               | `{enabled, recordings, selectedId, select, enter(), replay, recorder, toggle(), notice, bar, deletion}`. `notice` 는 `ViewerNoticeBar` 의 props 다                                                                                                                                                                                             |
+| `useTwinTimeline({live, recordings, scenarios})`                                  | 지금 그리는 값의 출처(`'live' \| 'replay' \| 'simulation'`)와 `snapshot` · `staleKeys`(실시간만) · `updatedAt` · `hud` · `bar`                                                                                                                                                                                                                 |
+| `useTwinReadings(nodes, bindings, {values, staleKeys?})`                          | `{readings, statusEmissive, animation}`. 상태 덮개 · 캔버스로 넘긴다. host 를 부르지 않는다                                                                                                                                                                                                                                                    |
+| `useTwinViewerCamera(nodes, canvasRef)`                                           | `{activeCameraId, setActiveCameraId, preset, fit, hotkeys}`. 단축키는 부르는 쪽이 `useTwinViewHotkeys` 로 건다                                                                                                                                                                                                                                 |
+| `useTwinSite({nodes, bindings, canvasRef, onEnter?, vrSettings?, …})`             | 현장 몰입. `{immersive, enter(mode), leave(), menu, overlay, canvas}`. `menu` · `overlay` · `canvas` 는 `TwinEnterSiteMenu` · `TwinImmersiveOverlay` · `TwinCanvas` 의 몰입 props 다. VR 은 메뉴 처리기 안에서 곧바로 세션을 청한다                                                                                                            |
+| `useViewerVrSettings({vrSettings?, onVrSettingsChange?})`                         | `useTwinSite` 에 펼칠 `{vrSettings, defaultVrSettings, onVrSettingsChange}`. `vrSettings` 를 받지 않으면 기기에 남긴 설정으로 시작하고 바뀔 때마다 남긴다(`localStorage` 의 `cvp.twin.vr`, 기본값과 다른 키만). 받으면 저장소를 읽거나 쓰지 않는다. `TwinViewer` 가 쓰는 것과 같다                                                             |
+| `useEntryDeletion(remove, onDeleted)`                                             | 지우기 확인 흐름 `{deletion, request(entry)}`. 실패하면 이유를 남기고 연 채로 둔다                                                                                                                                                                                                                                                             |
+| `useTwinLiveData` · `useTwinReplay` · `useTwinRecorder` · `useTwinSimulation`     | 제공자(실시간 값 · 되감기 · 기록 · 각본 재생). 위 묶음 훅이 안에서 쓴다                                                                                                                                                                                                                                                                        |
 
 ## 뷰어 조각(L1, `@cvprun/twin/viewer`)
 
-| 조각                   | 주요 props                                                                                                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValuesPanel`          | 값 패널. `entries` · `channels` · `staleKeys` · `readOnly` · `onChange` · `onReset` · `pending` · `error` · `onFocusNode?` · `formatTime` · `toISOString?`                 |
-| `TwinStatusOverlay`    | 상태 덮개(주의 · 끊김 목록). `mode` · `status` · `readings` · `updatedAt` · `issues` · `onFocusNode?` · `formatTime` · `toISOString?`                                      |
-| `ValuesDrawer`         | 오른쪽 칸(값 패널 슬롯 + 고른 노드의 읽기). `values?` · `node?` · `readings?` · `onCloseNode?`. 둘 다 없으면 그리지 않는다                                                 |
-| `ReplayBar`            | 되감기 · What-if 막대. `useTwinRecordingSet().bar` · `useTwinScenarioSet().bar` 를 펼친다                                                                                  |
-| `ScenarioDialog`       | 각본 만들기 · 고치기. `useTwinScenarioSet().dialog` 를 펼친다                                                                                                              |
-| `EntryDeleteDialog`    | 기록 · 각본 지우기 확인. `kind` 와 `…deletion` 을 펼친다                                                                                                                   |
-| `ViewerHeaderActions`  | 제목 줄의 단추. `recording` · `sampleCount` · `onRecordToggle?` · `valuesOpen` · `onValuesOpenChange?` · `onReplay?` · `onSimulate?` · `onEditScenario?` · `onOpenEditor?` |
-| `ViewerNoticeBar`      | 알림 띠. `message` · `onDismiss?`                                                                                                                                          |
-| `ViewerSkeleton`       | 받는 동안의 골격                                                                                                                                                           |
-| `TwinEnterSiteMenu`    | 현장 들어가기 메뉴. `nodes` · `bindings` 와 `useTwinSite().menu` 를 펼친다                                                                                                 |
-| `TwinImmersiveOverlay` | 1인칭 시작 · 멈춤 덮개. `useTwinSite().overlay` 를 펼친다                                                                                                                  |
+| 조각                   | 주요 props                                                                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValuesPanel`          | 값 패널. `entries` · `channels` · `staleKeys` · `readOnly` · `onChange` · `onReset` · `pending` · `error` · `onFocusNode?` · `formatTime` · `toISOString?`                                   |
+| `TwinStatusOverlay`    | 상태 덮개(주의 · 끊김 목록). `mode` · `status` · `readings` · `updatedAt` · `issues` · `onFocusNode?` · `formatTime` · `toISOString?`                                                        |
+| `ValuesDrawer`         | 오른쪽 칸(값 패널 슬롯 + 고른 노드의 읽기). `values?` · `node?` · `readings?` · `onCloseNode?`. 둘 다 없으면 그리지 않는다                                                                   |
+| `ReplayBar`            | 되감기 · What-if 막대. `useTwinRecordingSet().bar` · `useTwinScenarioSet().bar` 를 펼친다                                                                                                    |
+| `ScenarioDialog`       | 각본 만들기 · 고치기. `useTwinScenarioSet().dialog` 를 펼친다                                                                                                                                |
+| `EntryDeleteDialog`    | 기록 · 각본 지우기 확인. `kind` 와 `…deletion` 을 펼친다                                                                                                                                     |
+| `ViewerHeaderActions`  | 제목 줄의 단추. `recording` · `sampleCount` · `onRecordToggle?` · `valuesOpen` · `onValuesOpenChange?` · `onReplay?` · `onSimulate?` · `onEditScenario?` · `onOpenEditor?`                   |
+| `ViewerNoticeBar`      | 알림 띠. `message` · `onDismiss?`                                                                                                                                                            |
+| `ViewerSkeleton`       | 받는 동안의 골격                                                                                                                                                                             |
+| `TwinViewerBody`       | 뷰어의 본문(알림 띠 · 캔버스와 덮개 · 오른쪽 칸 · 대화상자). `useTwinViewerScreen().body` 를 펼친다. `Canvas?` 로 캔버스 컴포넌트를 바꾼다. 형제 셋을 내므로 부모는 높이가 있는 세로 flex 다 |
+| `TwinEnterSiteMenu`    | 현장 들어가기 메뉴. `nodes` · `bindings` 와 `useTwinSite().menu` 를 펼친다                                                                                                                   |
+| `TwinImmersiveOverlay` | 1인칭 시작 · 멈춤 덮개. `useTwinSite().overlay` 를 펼친다                                                                                                                                    |
 
 ## 공용(`@cvprun/twin`)
 
@@ -196,6 +199,64 @@ function SceneEditing({sceneId}: {sceneId: string}) {
 | `assetModelUrl?` | GLB 에셋의 주소(`(slug) => string \| null`). 없거나 `null` 이면 그 에셋은 굽지 않는다(파라메트릭만 굽는다) |
 | `render(asset)`  | 에셋 하나를 256×256 WebP `Blob` 으로 굽는다. 그릴 것이 없으면 `null`, WebGL 컨텍스트를 잃었으면 던진다     |
 | `dispose()`      | 렌더러와 GPU 자원을 놓는다. 다 구운 뒤 한 번 부른다                                                        |
+
+## 틀만 바꾸기
+
+제목 줄을 자기 화면의 자리에 그리거나 씬을 받기 전의 화면이 자기 것이면 `TwinViewer` 를 그대로 쓸 수 없다. 그렇다고
+조립을 베끼면 라이브러리를 올릴 때마다 원본의 차이를 손으로 옮겨야 한다. 화면 훅과 본문은 그 사이의 자리다. 화면
+훅이 조립을 하고 본문이 제목 줄 아래를 그리므로, 받아 쓰는 화면에는 자기 틀만 남는다.
+
+```tsx
+import {
+  TwinViewerBody,
+  ViewerHeaderActions,
+  ViewerSkeleton,
+  useTwinViewerScreen,
+} from '@cvprun/twin/viewer';
+
+function MyViewerPage({sceneId}: {sceneId: string}) {
+  const viewer = useTwinViewerScreen(sceneId, {onOpenEditor: openEditor});
+  if (viewer.phase === 'loading') {
+    return <MyFrame header={<MyHeader pending />} body={<ViewerSkeleton />} />;
+  }
+  if (viewer.phase === 'failed') {
+    return (
+      <MyFrame header={<MyHeader />} body={<MyLoadError onRetry={viewer.retry} />} />
+    );
+  }
+  if (!viewer.scene) {
+    return <MyFrame header={<MyHeader />} body={<MyNotFound />} />;
+  }
+  return (
+    // 본문은 형제 셋을 낸다. 부모는 높이가 있는 세로 flex 다.
+    <div className="flex h-full min-h-0 flex-col">
+      <MyHeader
+        title={viewer.scene.name}
+        actions={<ViewerHeaderActions {...viewer.header} />}
+      />
+      <TwinViewerBody {...viewer.body} />
+    </div>
+  );
+}
+```
+
+- `phase` 는 `loading` · `failed` · `ready` 다. `ready` 인데 `scene` 이 `null` 이면 없는 씬이다(받기 실패와 갈린다)
+- 화면 훅은 `TwinHostProvider` 안에서 부른다. 씬을 받기 전에도 부른다(훅의 차례가 바뀌지 않는다)
+- `header` 를 `ViewerHeaderActions` 에 펼치지 않고 자기 단추를 그려도 된다. 값은 그 조각의 props 그대로다
+  (`onRecordToggle` 이 없으면 기록 단추를 그리지 않는 식이다)
+- **캔버스를 바꾼다.** 본문의 `Canvas` prop 에 `TwinCanvasComponent`(`TwinCanvas` 와 같은 props 를 받고 `ref` 로
+  `TwinCanvasHandle` 을 내는 컴포넌트)를 준다. jsdom 에는 WebGL 이 없으므로 화면 시험은 여기에 대역을 넣는다.
+  캔버스를 늦게 받을 때(`lazy`)도 여기에 넣는다
+
+```tsx
+const CanvasDouble: TwinCanvasComponent = props => (
+  <div data-testid="canvas">{props.nodes.length}</div>
+);
+
+render(<TwinViewerBody {...viewer.body} Canvas={CanvasDouble} />);
+```
+
+조각을 다르게 놓거나 일부만 쓰려면 아래 "직접 조립" 처럼 L2 훅과 L1 조각으로 짠다.
 
 ## 직접 조립
 
@@ -373,6 +434,9 @@ import {TwinViewer} from '@cvprun/twin/viewer';
 
 실시간 값 · 값 패널 · 상태 덮개 · 보기 메뉴 · 현장 들어가기(1인칭 · VR) · What-if(시나리오) · 녹화와 되감기가
 한 화면에 있다. 시나리오 · 녹화 묶음이 없는 host 는 그 단추가 없다.
+
+`TwinViewer` 는 `useTwinViewerScreen` 과 `TwinViewerBody` 에 제목 줄(`SceneHeader`)과 씬을 받기 전의 틀
+(`ScenePhaseFrame`)을 두른 것이다. 그 둘을 자기 것으로 그리려면 위 "틀만 바꾸기" 를 본다.
 
 헤드셋의 이동 방식 설정은 `vrSettings` 를 주지 않으면 뷰어가 브라우저에 기억한다(`localStorage` 의 `cvp.twin.vr`,
 기본값과 다른 키만). 주면 읽거나 쓰지 않고 바뀐 설정을 `onVrSettingsChange` 로 알리기만 한다. 처음 값은

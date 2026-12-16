@@ -1,15 +1,19 @@
 import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
+import type {TwinCanvasComponent, TwinCanvasProps} from '@/index';
 import {createFakeHost, fakeScene, renderWithHost} from '@/host/testing';
 import {
   TwinStatusOverlay,
+  TwinViewerBody,
   ValuesPanel,
+  ViewerHeaderActions,
   ViewerSkeleton,
   useTwinReadings,
   useTwinValueControls,
   useTwinViewerScene,
+  useTwinViewerScreen,
 } from '@/viewer';
 
 /**
@@ -53,6 +57,38 @@ function MiniViewer({sceneId}: {sceneId: string}) {
         />
       </section>
     </>
+  );
+}
+
+/** 캔버스의 대역. jsdom 에는 WebGL 이 없으므로 받은 노드 수만 적는다. 본문의 `Canvas` prop 으로 넣는다. */
+const canvasSeen = vi.fn<(props: TwinCanvasProps) => void>();
+const CanvasDouble: TwinCanvasComponent = props => {
+  canvasSeen(props);
+  return <div data-testid="canvas-double">{props.nodes.length}</div>;
+};
+
+/**
+ * 화면 훅과 본문으로 짠 뷰어. 제목 줄과 씬을 받기 전의 화면만 자기 것이고, 나머지는 `TwinViewer` 와 같다.
+ */
+function FramedViewer({
+  sceneId,
+  onOpenEditor,
+}: {
+  sceneId: string;
+  onOpenEditor(): void;
+}) {
+  const viewer = useTwinViewerScreen(sceneId, {onOpenEditor});
+  if (viewer.phase !== 'ready' || !viewer.scene) {
+    return <p role="status">{viewer.phase}</p>;
+  }
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header aria-label="내 제목 줄">
+        <h1>{viewer.scene.name}</h1>
+        <ViewerHeaderActions {...viewer.header} />
+      </header>
+      <TwinViewerBody {...viewer.body} Canvas={CanvasDouble} />
+    </div>
   );
 }
 
@@ -149,5 +185,67 @@ describe('공개 진입점으로 짠 뷰어', () => {
 
     const values = await screen.findByRole('region', {name: '값'});
     expect(within(values).getByRole('switch')).toBeDisabled();
+  });
+});
+
+describe('화면 훅과 본문으로 짠 뷰어', () => {
+  it('씬을 받기 전에는 자기 틀을 그리고 본문을 그리지 않는다', () => {
+    const host = createFakeHost(
+      {},
+      {
+        useScene: () => ({
+          data: undefined,
+          isLoading: true,
+          isError: false,
+          error: null,
+          refetch: async () => ({}),
+        }),
+      }
+    );
+    renderWithHost(<FramedViewer sceneId="scene-1" onOpenEditor={vi.fn()} />, host);
+
+    expect(screen.getByRole('status')).toHaveTextContent('loading');
+    expect(screen.queryByTestId('canvas-double')).not.toBeInTheDocument();
+  });
+
+  it('자기 제목 줄에 뷰어의 단추를 두고, 본문이 넣어 준 캔버스에 씬을 넘긴다', async () => {
+    const onOpenEditor = vi.fn();
+    const host = createFakeHost({scene: sceneWithOven(), writable: true});
+    renderWithHost(
+      <FramedViewer sceneId="scene-1" onOpenEditor={onOpenEditor} />,
+      host
+    );
+    const user = userEvent.setup();
+
+    const header = await screen.findByRole('banner', {name: '내 제목 줄'});
+    expect(within(header).getByRole('heading', {name: 'Line A'})).toBeInTheDocument();
+    expect(screen.getByTestId('canvas-double')).toHaveTextContent('1');
+    expect(canvasSeen.mock.lastCall?.[0]).toMatchObject({readOnly: true, xr: true});
+
+    await user.click(within(header).getByRole('button', {name: '배치 편집'}));
+    expect(onOpenEditor).toHaveBeenCalledTimes(1);
+  });
+
+  it('제목 줄의 값 단추가 본문의 값 패널을 열고, 바꾼 값이 host 에 닿는다', async () => {
+    const host = createFakeHost({scene: sceneWithOven(), writable: true});
+    renderWithHost(<FramedViewer sceneId="scene-1" onOpenEditor={vi.fn()} />, host);
+    const user = userEvent.setup();
+
+    const header = await screen.findByRole('banner', {name: '내 제목 줄'});
+    expect(screen.queryByRole('region', {name: '채널 값'})).not.toBeInTheDocument();
+    await user.click(within(header).getByRole('button', {name: '채널 값'}));
+
+    const values = screen.getByRole('region', {name: '채널 값'});
+    await user.click(within(values).getByRole('switch'));
+    expect(within(values).getByRole('switch')).toBeChecked();
+    await waitFor(() => expect(host.state.values['n1.door']?.value).toBe(true));
+  });
+
+  it('쓸 수 없는 씬이면 편집기로 가는 단추를 내지 않는다', async () => {
+    const host = createFakeHost({scene: sceneWithOven(), writable: false});
+    renderWithHost(<FramedViewer sceneId="scene-1" onOpenEditor={vi.fn()} />, host);
+
+    const header = await screen.findByRole('banner', {name: '내 제목 줄'});
+    expect(within(header).queryByRole('button', {name: '배치 편집'})).toBeNull();
   });
 });

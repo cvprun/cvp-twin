@@ -465,19 +465,33 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 3. 뷰어를 화면 훅과 본문으로 가른다 (S1)
 
-- [ ] `src/canvas/TwinCanvas.tsx` 에 `TwinCanvasComponent` 타입을 더하고 `src/index.ts` 가 낸다
-- [ ] `src/viewer/components/TwinViewerBody.tsx`(§4.4). 시험: 받은 props 를 조각에 넘긴다 · `null` 인 조각을 그리지
+- [x] `src/canvas/TwinCanvas.tsx` 에 `TwinCanvasComponent` 타입을 더하고 `src/index.ts` 가 낸다
+- [x] `src/viewer/components/TwinViewerBody.tsx`(§4.4). 시험: 받은 props 를 조각에 넘긴다 · `null` 인 조각을 그리지
       않는다 · `Canvas` 를 주면 그것을 그린다
-- [ ] `src/viewer/hooks/useTwinViewerScreen.ts`(§4.4). `TwinViewer` 의 훅 호출을 같은 순서로 옮기고 묶음을 원본의
+- [x] `src/viewer/useTwinViewerScreen.ts`(§4.4. 자리는 아래 기록). `TwinViewer` 의 훅 호출을 같은 순서로 옮기고 묶음을 원본의
       prop 순서대로 만든다(함정 4)
-- [ ] `src/viewer/TwinViewer.tsx` 를 화면 훅 · 틀 · 본문으로 다시 쓴다(D3)
-- [ ] `src/viewer.ts` 에 `useTwinViewerScreen` · `TwinViewerScreen` · `TwinViewerScreenOptions` · `TwinViewerBody` ·
+- [x] `src/viewer/TwinViewer.tsx` 를 화면 훅 · 틀 · 본문으로 다시 쓴다(D3)
+- [x] `src/viewer.ts` 에 `useTwinViewerScreen` · `TwinViewerScreen` · `TwinViewerScreenOptions` · `TwinViewerBody` ·
       `TwinViewerBodyProps` 를 더한다. `src/index.test.ts` 에 한 건을 더한다
-- [ ] `src/viewer/composition.test.tsx` 에 "자기 틀 + 본문" 조립 한 건을 더한다(공개 진입점만으로, 캔버스는 `Canvas`
+- [x] `src/viewer/composition.test.tsx` 에 "자기 틀 + 본문" 조립 한 건을 더한다(공개 진입점만으로, 캔버스는 `Canvas`
       prop 의 대역으로)
-- [ ] 회귀 게이트: `TwinViewer.test.tsx` 를 고치지 않고 통과한다
-- [ ] `docs/guides/api.md`: 층 표 · 진입점 표 · 뷰어 절에 화면 훅과 본문을 적고 "틀만 바꾸기" 보기를 더한다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] 회귀 게이트: `TwinViewer.test.tsx` 를 고치지 않고 통과한다
+- [x] `docs/guides/api.md`: 층 표 · 진입점 표 · 뷰어 절에 화면 훅과 본문을 적고 "틀만 바꾸기" 보기를 더한다
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- **화면 훅의 자리는 `hooks/` 가 아니라 `src/viewer/` 다.** 화면 훅은 `useViewerVrSettings`(기기에 설정을 남기는 L3 의
+  기본 동작)를 부른다. `localStorage` 는 L3 의 기본 동작에서만 쓴다는 규약을 지키려고 `TwinViewer.tsx` 옆에 뒀다.
+  §4.4 · §4.5 의 경로(`…/hooks/…Screen.ts`)는 `src/viewer/useTwinViewerScreen.ts` ·
+  `src/editor/useTwinSceneEditorScreen.ts` 로 읽는다. 본문은 계획대로 L1(`components/`)이다
+- `TwinCanvasComponent` 는 `(props: TwinCanvasProps) => ReactNode` 다. `ComponentType` 으로 두면 클래스 컴포넌트의
+  `ref` 타입과 어긋난다. 함수 컴포넌트와 `lazy()` 의 결과가 이 꼴에 맞는다
+- 본문의 조각 props 는 `className` 을 뺀 타입으로 받는다(자리는 본문이 잡는다). `TwinViewerProps` 는
+  `TwinViewerScreenOptions` 를 넓힌다
+- 시험의 캔버스 대역이 렌더 중에 바깥 변수를 고치면 lint(React Compiler 규칙)가 막는다. 대역이 스파이(`vi.fn`)를
+  부르게 했다
+- 시험 2,842건 → 2,852건(본문 5 · 조립 4 · 진입점 1). `viewer: TwinViewer` 470,224 B → 470,849 B
 
 ### Phase 4. 편집기를 화면 훅과 본문으로 가른다 (S1)
 

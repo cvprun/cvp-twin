@@ -1,11 +1,23 @@
 /**
- * `@cvprun/twin/viewer`: 뷰어. 다 짠 화면(`TwinViewer`, L3) · 데이터 훅(L2) · 화면 조각(L1)을 낸다. 캔버스 · host
- * 포트 · 편집기와 뷰어가 함께 쓰는 틀은 루트(`@cvprun/twin`)에 있다(docs/guides/api.md).
+ * `@cvprun/twin/viewer`: 뷰어. 다 짠 화면(`TwinViewer`, L3) · 그 조립을 가른 화면 훅과 본문 · 데이터 훅(L2) · 화면
+ * 조각(L1)을 낸다. 캔버스 · host 포트 · 편집기와 뷰어가 함께 쓰는 틀은 루트(`@cvprun/twin`)에 있다
+ * (docs/guides/api.md).
  */
 
 // L3: 다 짠 화면
 export {default as TwinViewer, type TwinViewerProps} from '@/viewer/TwinViewer';
 export {TWIN_VR_DEFAULTS, type TwinVrSettings} from '@/lib/twin/vr-settings';
+
+// L3 를 가른 것: 제목 줄과 씬을 받기 전의 틀만 자기 것으로 그리는 화면이 쓴다. 화면 훅이 조립하고 본문이 그린다.
+export {
+  useTwinViewerScreen,
+  type TwinViewerScreen,
+  type TwinViewerScreenOptions,
+} from '@/viewer/useTwinViewerScreen';
+export {
+  default as TwinViewerBody,
+  type TwinViewerBodyProps,
+} from '@/viewer/components/TwinViewerBody';
 
 // L3 의 기본 동작: 조각으로 직접 짠 화면이 `TwinViewer` 와 같이 기기에 설정을 남길 때 쓴다.
 export {

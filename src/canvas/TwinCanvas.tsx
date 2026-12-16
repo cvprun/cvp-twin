@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from 'react';
 
@@ -179,6 +180,13 @@ export interface TwinCanvasProps {
   /** 캔버스를 부르는 통로(`TwinCanvasHandle`). React 19 의 `ref` prop 이다. */
   ref?: Ref<TwinCanvasHandle>;
 }
+
+/**
+ * 캔버스 자리에 넣을 수 있는 컴포넌트. `TwinCanvas` 와 같은 props 를 받고 `ref` 로 `TwinCanvasHandle` 을 낸다.
+ * 화면 본문(`TwinViewerBody` · `TwinSceneEditorBody`)의 `Canvas` prop 이 받는다 — 시험의 대역, 늦게 받는 캔버스
+ * (`lazy`), 감싼 캔버스가 이 꼴이다.
+ */
+export type TwinCanvasComponent = (props: TwinCanvasProps) => ReactNode;
 
 /**
  * 페이지가 캔버스를 부르는 통로(`ref`). 렌더러가 서기 전에는 `view` · `immersive` 가 `null` 이고 `capture()` 가
