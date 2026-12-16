@@ -319,10 +319,16 @@ const stale = stored.look !== builtinAssetLook(slug);
 
 ## 가짜 host
 
-시험 · 스토리는 `src/host/fake-host.ts` 의 `createFakeHost(seed?, overrides?)` 를 쓴다. 씬 · 값 · 모델 · 화면 그림
-· 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다(쓰면 읽기에 곧바로 보인다). 선택 묶음은 모두 주고, 묶음을 빼려면
+시험 · 스토리는 `createFakeHost(seed?, overrides?)` 를 쓴다(`src/host/fake-host.ts`). 씬 · 값 · 모델 · 화면 그림 ·
+시나리오 · 녹화를 메모리에 두고 포트대로 동작한다(쓰면 읽기에 곧바로 보인다). 선택 묶음은 모두 주고, 묶음을 빼려면
 `overrides` 에 `{recordings: undefined}` 처럼 준다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내
-낸다. `renderWithHost(ui, host)`(`src/host/testing.tsx`)가 Provider 로 감싸 그리고, 스토리는 데코레이터
+낸다. 올리기 한도(`limits`)처럼 가짜 host 가 주지 않는 선택 항목도 `overrides` 로 준다.
+
+받아 쓰는 쪽은 진입점 `@cvprun/twin/testing` 에서 가져온다(`createFakeHost` · `fakeScene` · `FakeHostError`. 캔버스의
+대역 `createTwinCanvasDouble` 도 같은 진입점이 낸다. [공개 API](api.md) 의 "시험 도구"). 포트를 구현한 자기 host 를
+시험하는 것이 아니라, 뷰어 · 편집기를 그리는 화면의 시험에서 서버 없이 포트를 채울 때 쓴다.
+
+이 저장소 안에서는 `renderWithHost(ui, host)`(`src/host/testing.tsx`)가 Provider 로 감싸 그리고, 스토리는 데코레이터
 `withHost(host?)`(`src/host/story.tsx`)를 단다(`.storybook/` 은 공개 진입점만 가져오므로 기본 host 를 두지 않는다).
 
 ## twin.cvp.run 의 훅과의 대응

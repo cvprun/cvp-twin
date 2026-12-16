@@ -22,31 +22,31 @@ import type {TwinBinding, TwinModel, TwinSceneDetail} from '@/types/twin';
  * props 로 읽는다. `history` 는 마운트 뒤 대역이 받은 props 를 차례로 남긴다. `handle` 은 대역이 `ref` 로 주는 캔버스
  * 핸들이다(처음에는 렌더러가 서기 전과 같다).
  */
-type CanvasProbe = Partial<TwinCanvasProps>;
 type HandleProbe = {
   view: TwinViewApi | null;
   capture: () => string | null;
   immersive: null;
 };
-const {canvas} = vi.hoisted(() => ({
-  canvas: {
-    props: null as CanvasProbe | null,
-    history: [] as CanvasProbe[],
-    handle: {view: null, capture: () => null, immersive: null} as HandleProbe,
-  },
-}));
-
-vi.mock('@/canvas/TwinCanvas', async () => {
-  const {useImperativeHandle} = await import('react');
+const canvas = await vi.hoisted(async () => {
+  const {createTwinCanvasDouble} = await import('@/canvas/canvas-double');
+  const handle: HandleProbe = {view: null, capture: () => null, immersive: null};
+  const double = createTwinCanvasDouble({handle});
   return {
-    default: function TwinCanvasDouble(props: CanvasProbe) {
-      canvas.props = props;
-      canvas.history.push(props);
-      useImperativeHandle(props.ref, () => canvas.handle);
-      return null;
+    double,
+    handle,
+    history: [] as TwinCanvasProps[],
+    get props() {
+      return double.props;
     },
   };
 });
+
+vi.mock('@/canvas/TwinCanvas', () => ({
+  default: function RecordedCanvas(props: TwinCanvasProps) {
+    canvas.history.push(props);
+    return <canvas.double.Canvas {...props} />;
+  },
+}));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -113,9 +113,8 @@ async function renderEditor(
   overrides: Partial<TwinHost> = {},
   props: Partial<TwinSceneEditorProps> = {}
 ) {
-  canvas.props = null;
   canvas.history = [];
-  canvas.handle = {view: null, capture: () => null, immersive: null};
+  Object.assign(canvas.handle, {view: null, capture: () => null, immersive: null});
   const host = createFakeHost({scene: scene(), ...seed}, overrides);
   const count = seed.scene ? parseTwinDocument(seed.scene.document).length : 2;
   const view = render(

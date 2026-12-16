@@ -2,7 +2,10 @@ import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
-import type {TwinCanvasComponent, TwinCanvasProps} from '@/index';
+import {
+  TWIN_CANVAS_DOUBLE_TEST_ID,
+  createTwinCanvasDouble,
+} from '@/canvas/canvas-double';
 import {createFakeHost, fakeScene, renderWithHost} from '@/host/testing';
 import {
   TwinStatusOverlay,
@@ -61,11 +64,7 @@ function MiniViewer({sceneId}: {sceneId: string}) {
 }
 
 /** 캔버스의 대역. jsdom 에는 WebGL 이 없으므로 받은 노드 수만 적는다. 본문의 `Canvas` prop 으로 넣는다. */
-const canvasSeen = vi.fn<(props: TwinCanvasProps) => void>();
-const CanvasDouble: TwinCanvasComponent = props => {
-  canvasSeen(props);
-  return <div data-testid="canvas-double">{props.nodes.length}</div>;
-};
+const canvas = createTwinCanvasDouble();
 
 /**
  * 화면 훅과 본문으로 짠 뷰어. 제목 줄과 씬을 받기 전의 화면만 자기 것이고, 나머지는 `TwinViewer` 와 같다.
@@ -87,7 +86,7 @@ function FramedViewer({
         <h1>{viewer.scene.name}</h1>
         <ViewerHeaderActions {...viewer.header} />
       </header>
-      <TwinViewerBody {...viewer.body} Canvas={CanvasDouble} />
+      <TwinViewerBody {...viewer.body} Canvas={canvas.Canvas} />
     </div>
   );
 }
@@ -205,7 +204,7 @@ describe('화면 훅과 본문으로 짠 뷰어', () => {
     renderWithHost(<FramedViewer sceneId="scene-1" onOpenEditor={vi.fn()} />, host);
 
     expect(screen.getByRole('status')).toHaveTextContent('loading');
-    expect(screen.queryByTestId('canvas-double')).not.toBeInTheDocument();
+    expect(screen.queryByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).not.toBeInTheDocument();
   });
 
   it('자기 제목 줄에 뷰어의 단추를 두고, 본문이 넣어 준 캔버스에 씬을 넘긴다', async () => {
@@ -219,8 +218,11 @@ describe('화면 훅과 본문으로 짠 뷰어', () => {
 
     const header = await screen.findByRole('banner', {name: '내 제목 줄'});
     expect(within(header).getByRole('heading', {name: 'Line A'})).toBeInTheDocument();
-    expect(screen.getByTestId('canvas-double')).toHaveTextContent('1');
-    expect(canvasSeen.mock.lastCall?.[0]).toMatchObject({readOnly: true, xr: true});
+    expect(screen.getByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).toHaveAttribute(
+      'data-node-count',
+      '1'
+    );
+    expect(canvas.props).toMatchObject({readOnly: true, xr: true});
 
     await user.click(within(header).getByRole('button', {name: '배치 편집'}));
     expect(onOpenEditor).toHaveBeenCalledTimes(1);

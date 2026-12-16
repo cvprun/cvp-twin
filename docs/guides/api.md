@@ -20,12 +20,13 @@ L1 조각은 host 없이 그려지므로 시험 · 스토리 · 다른 데이터
 
 ## 진입점
 
-| 진입점                | 내보내는 것                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core`   | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 도메인 타입 · zod 스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행. 행의 열은 [host 포트](host-port.md)의 "행의 꼴") · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그(`builtinTwinAssets`, 빌더를 실행하지 않는 정적 자료)와 내장 에셋의 모습 표지(`builtinAssetLook(slug)`. 구워 둔 썸네일이 낡았는지 가린다. [host 포트](host-port.md)의 "구워 둔 그림이 낡았는가") · 올리기 한도의 기본값(`TWIN_DEFAULT_LIMITS` · `resolveTwinLimits` · `byteLimitText`) · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
-| `@cvprun/twin/editor` | `TwinSceneEditor` · 화면 훅과 본문(`useTwinSceneEditorScreen` · `TwinSceneEditorBody`) · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `@cvprun/twin/viewer` | `TwinViewer` · 화면 훅과 본문(`useTwinViewerScreen` · `TwinViewerBody`) · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `@cvprun/twin`        | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinCanvasComponent` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 진입점                 | 내보내는 것                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`    | 씬 문서(`TwinDocument` · 파싱 · 직렬화 · 새 씬의 첫 노드 `defaultTwinNodes`) · 도메인 타입 · zod 스키마(문서 · 바인딩 · 채널 값 · 시나리오 · host 포트가 주고받는 행. 행의 열은 [host 포트](host-port.md)의 "행의 꼴") · 바인딩 규칙 평가 · 값 · 표시 계산 · 편집 판정 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그(`builtinTwinAssets`, 빌더를 실행하지 않는 정적 자료)와 내장 에셋의 모습 표지(`builtinAssetLook(slug)`. 구워 둔 썸네일이 낡았는지 가린다. [host 포트](host-port.md)의 "구워 둔 그림이 낡았는가") · 올리기 한도의 기본값(`TWIN_DEFAULT_LIMITS` · `resolveTwinLimits` · `byteLimitText`) · `VERSION`. React · three · DOM 을 쓰지 않아 Worker · CLI · Node 에서도 가져온다 |
+| `@cvprun/twin/editor`  | `TwinSceneEditor` · 화면 훅과 본문(`useTwinSceneEditorScreen` · `TwinSceneEditorBody`) · 편집 세션 · 편집기의 L2 훅(아래 표) · L1 조각(아래 표)과 그 props · 값 타입 · `TWIN_SNAP_STEPS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `@cvprun/twin/viewer`  | `TwinViewer` · 화면 훅과 본문(`useTwinViewerScreen` · `TwinViewerBody`) · 뷰어의 L2 훅 · L1 조각과 그 props · 값 타입 · `TwinVrSettings` · `TWIN_VR_DEFAULTS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `@cvprun/twin`         | 위 셋을 모두 다시 내고, 둘이 함께 쓰는 것을 더한다: 캔버스(`TwinCanvas` · `TwinCanvasHandle` · `TwinCanvasComponent` · `TwinViewMenu` · 캔버스 훅) · 틀(`SceneHeader` · `ScenePhaseFrame` · `useScenePhase`) · host 포트 · 파일 검사 · 카탈로그 썸네일 세션 · `useControllableState` · `twinI18n`                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `@cvprun/twin/testing` | 받아 쓰는 쪽의 시험 · 스토리가 쓰는 대역: host 포트의 가짜 구현(`createFakeHost`)과 캔버스의 대역(`createTwinCanvasDouble`). 루트는 이것을 다시 내지 않는다. 아래 "시험 도구"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 `editor` · `viewer` 는 서로 이름이 겹치지 않고 `core` 와도 겹치지 않는다(`src/index.test.ts`). 캔버스 · host 포트 ·
 문구 묶음은 루트에서 가져온다. 루트는 셋을 다시 내기만 하므로 어느 진입점에서 가져와도 같은 값이다. 번들러는 쓰지
@@ -641,6 +642,71 @@ function Plan({nodes}: {nodes: TwinNode[]}) {
 L2 훅(`useTwinSceneEditing` 의 `canvasRef` · `useEditorCamera` · `useTwinViewerCamera` · `useTwinSite`)은 같은 ref 를
 받는다. 캔버스에 `ref` 는 하나만 달리므로 화면이 `useRef<TwinCanvasHandle | null>(null)` 하나를 만들어 캔버스와 훅에
 함께 넘긴다. 훅은 쓰는 칸만 구조 타입으로 받아 `RefObject<TwinCanvasHandle | null>` 이 그대로 맞는다.
+
+## 시험 도구(`@cvprun/twin/testing`)
+
+받아 쓰는 쪽의 시험 · 스토리가 쓰는 대역이다. 뷰어 · 편집기를 그리는 시험에는 둘이 필요하다. host 포트를 채울 것과,
+WebGL 이 없는 곳(jsdom)에서 캔버스의 자리를 채울 것이다. 받아 쓰는 쪽이 이것을 손으로 짜면 포트나 캔버스의 통로가 바뀔
+때마다 따로 고쳐야 하므로 라이브러리가 낸다.
+
+- 시험 틀(vitest · Testing Library · Storybook)을 가져오지 않는다. 시험 틀이 무엇이든 쓴다. `react` 만 있으면 된다
+- three 에 닿지 않는다. 캔버스를 대역으로 바꾼 시험은 three 를 읽지 않는다
+- 제품 코드에서는 가져오지 않는다. 다른 진입점은 이 모듈들에 닿지 않고 루트도 다시 내지 않는다(`src/boundary.test.ts`)
+
+| 이름                                | 뜻                                                                                                                                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createFakeHost(seed?, overrides?)` | host 포트의 가짜 구현(`FakeTwinHost`). 씬 · 값 · 모델 · 화면 그림 · 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내 낸다([host 포트](host-port.md) 의 "가짜 host") |
+| `fakeScene(overrides?)`             | 기본 씬(`scene-1`, 빈 문서). `{...fakeScene(), document}` 처럼 고쳐 쓴다                                                                                                                                                            |
+| `FakeHostError`                     | 가짜 host 가 던지는 오류(`code` · `body`). 저장 충돌은 `scene_conflict`(`body.version`), 놓인 모델의 삭제는 `model_in_use`(`body.scenes`)다                                                                                         |
+| `createTwinCanvasDouble(options?)`  | 캔버스의 대역(`TwinCanvasDouble`: `{Canvas, props}`). 아래                                                                                                                                                                          |
+| `TWIN_CANVAS_DOUBLE_TEST_ID`        | 대역이 그리는 상자의 기본 `data-testid`(`twin-canvas-double`)                                                                                                                                                                       |
+
+**캔버스의 대역.** `createTwinCanvasDouble({handle?, testId?})` 는 `TwinCanvas` 의 자리에 넣을 컴포넌트와, 그 컴포넌트가
+받은 props 를 읽는 창을 준다.
+
+| 항목      | 뜻                                                                                                                                                                                                              |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Canvas`  | 본문의 `Canvas` prop 이나 캔버스 모듈의 자리에 넣는다. 빈 상자 하나를 그린다. 상자에 받은 `className` 과 노드 수(`data-node-count`)가 실린다. WebGL 을 만들지 않는다                                            |
+| `props`   | 붙어 있는 캔버스가 마지막으로 받은 props(`TwinCanvasProps`). 붙지 않았으면 `null` 이다. 캔버스의 알림은 `props.onSelect?.(id, false)` 처럼 직접 부른다(React 시험이면 `act` 안에서)                             |
+| `handle?` | `ref` 로 내는 통로(`Partial<TwinCanvasHandle>`). 주지 않은 항목은 렌더러가 서기 전과 같다(`view: null` · `capture: () => null` · `immersive: null`). 부를 때마다 이 객체에서 읽으므로 시험이 도중에 바꿔도 된다 |
+| `testId?` | 상자의 `data-testid`. 기본은 `twin-canvas-double` 이다                                                                                                                                                          |
+
+대역 하나는 캔버스 하나의 자리다. 넣는 길은 둘이다.
+
+```tsx
+import {createFakeHost, createTwinCanvasDouble, fakeScene} from '@cvprun/twin/testing';
+import {TwinHostProvider} from '@cvprun/twin';
+import {TwinViewerBody, useTwinViewerScreen} from '@cvprun/twin/viewer';
+
+// 1. 본문의 `Canvas` prop 으로 넣는다(화면 훅과 본문으로 짠 화면).
+const canvas = createTwinCanvasDouble({
+  handle: {capture: () => 'data:image/webp;base64,AA=='},
+});
+
+function Screen() {
+  const viewer = useTwinViewerScreen('scene-1');
+  return viewer.scene ? (
+    <TwinViewerBody {...viewer.body} Canvas={canvas.Canvas} />
+  ) : null;
+}
+
+render(
+  <TwinHostProvider host={createFakeHost({scene: fakeScene({name: 'Line A'})})}>
+    <Screen />
+  </TwinHostProvider>
+);
+await waitFor(() => expect(canvas.props).not.toBeNull());
+act(() => canvas.props?.onSelect?.('node-1', false));
+```
+
+```tsx
+// 2. 캔버스를 내는 자기 모듈을 바꾼다(`TwinViewer` · `TwinSceneEditor` 를 그대로 쓰는 화면). vitest 의 예다.
+const canvas = await vi.hoisted(async () => {
+  const {createTwinCanvasDouble} = await import('@cvprun/twin/testing');
+  return createTwinCanvasDouble();
+});
+vi.mock('~/twin-canvas', () => ({default: canvas.Canvas}));
+```
 
 ## host 가 갖출 것
 

@@ -33,13 +33,21 @@ const LIBRARY_PATTERNS = [
 ];
 
 /** 진입점 파일. 진입점 모듈은 이 파일끼리만 가져온다. */
-const ENTRY_FILES = ['src/index.ts', 'src/core.ts', 'src/editor.ts', 'src/viewer.ts'];
+const ENTRY_FILES = [
+  'src/index.ts',
+  'src/core.ts',
+  'src/editor.ts',
+  'src/viewer.ts',
+  'src/testing.ts',
+];
 
 /** 진입점 모듈(정확히 이 이름만. `@/editor/…` 는 폴더 안의 모듈이라 해당하지 않는다). */
-const ENTRY_PATHS = ['@/core', '@/index', '@/editor', '@/viewer'].map(name => ({
-  name,
-  message: `진입점은 진입점 파일(${ENTRY_FILES.join(' · ')})만 가져온다. 모듈을 직접 가져온다. ${LAYERS}`,
-}));
+const ENTRY_PATHS = ['@/core', '@/index', '@/editor', '@/viewer', '@/testing'].map(
+  name => ({
+    name,
+    message: `진입점은 진입점 파일(${ENTRY_FILES.join(' · ')})만 가져온다. 모듈을 직접 가져온다. ${LAYERS}`,
+  })
+);
 
 /** 시험 · 스토리는 층 규칙 밖이다(host 로 그리거나 진입점으로 조립해 본다). */
 const TESTS_AND_STORIES = ['**/*.test.{ts,tsx}', '**/*.stories.{ts,tsx}'];

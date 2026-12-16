@@ -1,23 +1,22 @@
 import {screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
-import type {TwinCanvasComponent, TwinCanvasProps} from '@/canvas/TwinCanvas';
+import {
+  TWIN_CANVAS_DOUBLE_TEST_ID,
+  createTwinCanvasDouble,
+} from '@/canvas/canvas-double';
 import {createFakeHost, fakeScene, renderWithHost} from '@/host/testing';
 import TwinViewerBody, {
   type TwinViewerBodyProps,
 } from '@/viewer/components/TwinViewerBody';
 import {useTwinViewerScreen} from '@/viewer/useTwinViewerScreen';
 
-/** 캔버스의 대역. 받은 props 를 알린다. */
-const canvasSeen = vi.fn<(props: TwinCanvasProps) => void>();
-const CanvasDouble: TwinCanvasComponent = props => {
-  canvasSeen(props);
-  return <div data-testid="canvas-double" />;
-};
+/** 캔버스의 대역. 받은 props 를 `canvas.props` 로 읽는다. */
+const canvas = createTwinCanvasDouble();
 
 /** 화면 훅이 낸 본문 값. 시험이 조각에 닿은 값과 견준다. */
 const bodySeen = vi.fn<(body: TwinViewerBodyProps) => void>();
-const lastCanvas = () => canvasSeen.mock.lastCall?.[0];
+const lastCanvas = () => canvas.props;
 const lastBody = () => bodySeen.mock.lastCall?.[0];
 
 /**
@@ -31,13 +30,12 @@ function Harness({change}: {change?: Partial<TwinViewerBodyProps>}) {
   bodySeen(viewer.body);
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <TwinViewerBody {...viewer.body} Canvas={CanvasDouble} {...change} />
+      <TwinViewerBody {...viewer.body} Canvas={canvas.Canvas} {...change} />
     </div>
   );
 }
 
 function renderBody(change?: Partial<TwinViewerBodyProps>) {
-  canvasSeen.mockClear();
   bodySeen.mockClear();
   const host = createFakeHost({
     scene: fakeScene({
@@ -73,7 +71,7 @@ describe('TwinViewerBody', () => {
   it('받은 캔버스 값과 핸들을 넣어 준 캔버스에 넘기고 자리를 채우게 한다', () => {
     renderBody();
 
-    expect(screen.getByTestId('canvas-double')).toBeInTheDocument();
+    expect(screen.getByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).toBeInTheDocument();
     expect(lastCanvas()).toMatchObject({
       ...lastBody()?.canvas,
       className: 'h-full w-full',

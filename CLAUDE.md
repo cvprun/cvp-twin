@@ -39,10 +39,11 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
 | 데모 앱    | `npm run build`     | `dist/`     | Cloudflare Pages(`React (Vite)` 프리셋)                                      |
 | 라이브러리 | `npm run build:lib` | `dist-lib/` | npm(버전 태그 `0.1.0` → `.github/workflows/publish.yml`, Trusted Publishing) |
 
-진입점은 넷이다(`package.json` 의 `exports` → `src/<이름>.ts`): `@cvprun/twin/core`(문서 · 값 · 시뮬레이션 · 빌더,
+진입점은 다섯이다(`package.json` 의 `exports` → `src/<이름>.ts`): `@cvprun/twin/core`(문서 · 값 · 시뮬레이션 · 빌더,
 React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · 훅 · 조각) · `@cvprun/twin/viewer`(뷰어 화면 · 훅 ·
-조각) · `@cvprun/twin`(셋 전부와 캔버스 · 공용 틀 · host 포트 · 파일 검사 · 문구). 무엇을 내는지는
-[공개 API](docs/guides/api.md) 에 있다.
+조각) · `@cvprun/twin`(셋 전부와 캔버스 · 공용 틀 · host 포트 · 파일 검사 · 문구) · `@cvprun/twin/testing`(받아 쓰는
+쪽의 시험이 쓰는 가짜 host 와 캔버스 대역. 루트가 다시 내지 않는다). 무엇을 내는지는 [공개 API](docs/guides/api.md) 에
+있다.
 
 ## 경계
 
@@ -52,8 +53,10 @@ React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · �
   훅 · `localStorage` 를 쓰지 않고 props 로 받는다. L2 데이터 훅(`*/hooks/` · `scene/use*.ts` · `canvas/use*.ts`)만
   host 포트를 부른다. 세션 스토어(`editor/state/`)는 React · host 를 쓰지 않는다. `lib/` 는 화면 · host 쪽 폴더를
   가져오지 않는다. L3(`TwinSceneEditor` · `TwinViewer`)는 L2 · L1 을 조립한다
-- 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index`)은 진입점 파일끼리만 가져온다(시험 · 스토리는 예외).
-  층 규칙의 예외 목록(`scripts/boundary-exceptions.mjs`)은 비워 둔다
+- 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index` · `@/testing`)은 진입점 파일끼리만 가져온다(시험 · 스토리는
+  예외). 층 규칙의 예외 목록(`scripts/boundary-exceptions.mjs`)은 비워 둔다
+- `src/testing.ts` 에서 닿는 모듈은 시험 틀(vitest · Testing Library · Storybook)과 three 를 가져오지 않는다. 제품
+  진입점(`index` · `core` · `editor` · `viewer`)에서 닿는 모듈에는 가짜 host · 캔버스 대역이 없다
 - `demo/`(데모 앱)는 `~/…`(자기 `demo/`) · 자기 패키지 이름(공개 진입점) · npm 패키지만 가져온다
 - ESLint 와 `src/boundary.test.ts` 가 지킨다. 자세한 것은 [데모 앱 안내서](docs/guides/demo-app.md) 의 "경계"
 - host 포트를 바꾸면 [host 포트 안내서](docs/guides/host-port.md) · `src/host/fake-host.ts` · `demo/host/` 를 함께 고친다

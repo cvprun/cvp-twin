@@ -2,7 +2,10 @@ import {screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
-import type {TwinCanvasComponent, TwinCanvasProps} from '@/canvas/TwinCanvas';
+import {
+  TWIN_CANVAS_DOUBLE_TEST_ID,
+  createTwinCanvasDouble,
+} from '@/canvas/canvas-double';
 import TwinSceneEditorBody, {
   type TwinSceneEditorBodyProps,
 } from '@/editor/components/TwinSceneEditorBody';
@@ -10,16 +13,12 @@ import {useTwinSceneEditorScreen} from '@/editor/useTwinSceneEditorScreen';
 import {createFakeHost, fakeScene, renderWithHost} from '@/host/testing';
 import {createTwinNode} from '@/lib/twin/document';
 
-/** 캔버스의 대역. 받은 props 를 알린다(jsdom 에는 WebGL 이 없다). */
-const canvasSeen = vi.fn<(props: TwinCanvasProps) => void>();
-const CanvasDouble: TwinCanvasComponent = props => {
-  canvasSeen(props);
-  return <div data-testid="canvas-double" className={props.className} />;
-};
+/** 캔버스의 대역. 받은 props 를 `canvas.props` 로 읽는다(jsdom 에는 WebGL 이 없다). */
+const canvas = createTwinCanvasDouble();
 
 /** 화면 훅이 낸 본문 값. 시험이 조각에 닿은 값과 견준다. */
 const bodySeen = vi.fn<(body: TwinSceneEditorBodyProps) => void>();
-const lastCanvas = () => canvasSeen.mock.lastCall?.[0];
+const lastCanvas = () => canvas.props;
 const lastBody = () => bodySeen.mock.lastCall?.[0];
 
 type Change = (body: TwinSceneEditorBodyProps) => Partial<TwinSceneEditorBodyProps>;
@@ -38,7 +37,7 @@ function Harness({change}: {change?: Change}) {
     <div className="flex h-full min-h-0 flex-col">
       <TwinSceneEditorBody
         {...editor.body}
-        Canvas={CanvasDouble}
+        Canvas={canvas.Canvas}
         {...change?.(editor.body)}
       />
     </div>
@@ -57,7 +56,6 @@ const NODES = [
 ];
 
 async function renderBody(change?: Change) {
-  canvasSeen.mockClear();
   bodySeen.mockClear();
   const host = createFakeHost({
     scene: fakeScene({
@@ -86,7 +84,9 @@ describe('TwinSceneEditorBody', () => {
   it('그리는 중이면 캔버스에 십자 커서를 준다', async () => {
     await renderBody(body => ({canvas: {...body.canvas, drawMode: true}}));
 
-    expect(screen.getByTestId('canvas-double')).toHaveClass('cursor-crosshair');
+    expect(screen.getByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).toHaveClass(
+      'cursor-crosshair'
+    );
   });
 
   it('값이 있는 조각을 그린다(도구 막대 · 보기 메뉴 · 오브젝트 목록)', async () => {

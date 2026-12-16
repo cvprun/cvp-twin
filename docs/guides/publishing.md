@@ -7,7 +7,7 @@
 1. JS: vite lib 모드(`vite.lib.config.ts`). 진입점은 `package.json` 의 `exports` 를 따르고(`"./x"` → `src/x.ts`),
    `dependencies` · `peerDependencies` 는 묶지 않는다. `three` 와 그 예제 모듈(`three/addons/…`: GLTFLoader ·
    Meshopt 디코더 · 컨트롤 · SkeletonUtils)도 묶지 않고 소비자의 `three` 를 가져온다. 모듈을 합치지 않고 보존한다
-   (`preserveModules`): 진입점 넷은 `dist-lib/` 바로 아래에 있고 나머지 파일은 `src` 의 경로대로 놓인다. `exports`
+   (`preserveModules`): 진입점 다섯은 `dist-lib/` 바로 아래에 있고 나머지 파일은 `src` 의 경로대로 놓인다. `exports`
    가 진입점만 열어 두므로 안쪽 파일은 가져올 수 없다(아래 "묶음 무게")
 2. 타입 선언: `tsc -p tsconfig.lib.json`. 선언 파일의 `@/…` 별칭을 상대 경로로 바꾸고 Node ESM 이 읽도록 `.js`
    확장자(폴더면 `/index.js`)를 붙인다. 공개 타입은 `three` · WebXR 의 타입을 끌어오지 않는다([이식 기준](origin.md))
@@ -18,15 +18,15 @@
 
 `npm run pack:check`(`scripts/pack-check.mjs`)는 라이브러리를 새로 빌드한 뒤 아래를 본다.
 
-| 단계         | 내용                                                                                                                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| publint      | `--strict`. 경고도 실패다                                                                                                                                                                                                        |
-| attw         | `--profile esm-only`. CSS · `package.json` 진입점은 뺀다                                                                                                                                                                         |
-| tarball 목록 | `dist-lib/**` · `package.json` · `README*.md` · `LICENSE` 만 있다                                                                                                                                                                |
-| 가져오기     | `dist-lib` 의 JS 가 가져오는 패키지가 모두 `dependencies` · `peerDependencies` 에 있다. `node:` 는 안 된다                                                                                                                       |
-| 스모크       | tarball 을 최소 프로젝트에 풀어 `tsc` 와 `vite build`(React 플러그인)를 경고 없이 실행한다                                                                                                                                       |
-| 묶음 무게    | 설치된 tarball 의 진입점에서 일부만 가져온 묶음이 한도를 넘지 않는다(`scripts/pack-smoke-browser.mjs`, 아래 "묶음 무게")                                                                                                         |
-| 브라우저     | 설치된 tarball 의 네 진입점을 가져와 `defaultTwinNodes()` 로 `TwinCanvas` 를 그리는 페이지를 데모와 같은 CSP 로 헤드리스 Chromium 에서 연다. 캔버스가 그림을 내고 응답 오류 · 콘솔 오류 · 경고 · 페이지 오류 · CSP 위반이 0 이다 |
+| 단계         | 내용                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| publint      | `--strict`. 경고도 실패다                                                                                                                                                                                                                                                 |
+| attw         | `--profile esm-only`. CSS · `package.json` 진입점은 뺀다                                                                                                                                                                                                                  |
+| tarball 목록 | `dist-lib/**` · `package.json` · `README*.md` · `LICENSE` 만 있다                                                                                                                                                                                                         |
+| 가져오기     | `dist-lib` 의 JS 가 가져오는 패키지가 모두 `dependencies` · `peerDependencies` 에 있다. `node:` 는 안 된다                                                                                                                                                                |
+| 스모크       | tarball 을 최소 프로젝트에 풀어 `exports` 의 진입점 다섯을 모두 가져오는 파일로 `tsc` 와 `vite build`(React 플러그인)를 경고 없이 실행한다                                                                                                                                |
+| 묶음 무게    | 설치된 tarball 의 진입점에서 일부만 가져온 묶음이 한도를 넘지 않는다(`scripts/pack-smoke-browser.mjs`, 아래 "묶음 무게")                                                                                                                                                  |
+| 브라우저     | 설치된 tarball 의 제품 진입점 넷(시험 도구 진입점 `testing` 은 뺀다)을 가져와 `defaultTwinNodes()` 로 `TwinCanvas` 를 그리는 페이지를 데모와 같은 CSP 로 헤드리스 Chromium 에서 연다. 캔버스가 그림을 내고 응답 오류 · 콘솔 오류 · 경고 · 페이지 오류 · CSP 위반이 0 이다 |
 
 마지막 두 단계는 Playwright 의 Chromium 이 있어야 한다(CI 와 게시 워크플로는 `pack:check` 앞에 설치한다).
 

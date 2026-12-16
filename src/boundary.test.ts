@@ -390,6 +390,126 @@ describe('core entry', () => {
   });
 });
 
+/**
+ * 시험 도구 진입점(`src/testing.ts`)이 실행할 때 가져오지 않는 패키지. 받아 쓰는 쪽의 시험 틀이 무엇이든 쓸 수 있어야
+ * 하고(vitest · Testing Library · Storybook 을 끌어오지 않는다), WebGL 이 없는 곳에서 가져와도 되어야 한다(three 에
+ * 닿지 않는다).
+ */
+const TESTING_FORBIDDEN_PACKAGES: readonly RegExp[] = [
+  /^vitest(\/|$)/,
+  /^@vitest\//,
+  /^@testing-library\//,
+  /^storybook(\/|$)/,
+  /^@storybook\//,
+  /^three(\/|$)/,
+  /^@react-three\//,
+];
+
+/** 제품 진입점에서 닿으면 안 되는 모듈. 시험 도구 진입점만 낸다. */
+const TEST_DOUBLE_FILES = ['src/host/fake-host.ts', 'src/canvas/canvas-double.tsx'];
+
+/** 제품 진입점. 시험 도구 진입점을 뺀 나머지다. */
+const PRODUCT_ENTRY_FILES = [
+  'src/index.ts',
+  'src/core.ts',
+  'src/editor.ts',
+  'src/viewer.ts',
+];
+
+/** 소스가 실행할 때 가져오는 패키지 가운데 금지된 것(`줄 경로`). 타입만 가져오는 것은 빌드에서 지워지므로 뺀다. */
+function forbiddenPackages(source: string, forbidden: readonly RegExp[]): string[] {
+  return valueSpecifiers(source)
+    .filter(spec => forbidden.some(pattern => pattern.test(spec.path)))
+    .map(spec => `${spec.line} ${spec.path}`);
+}
+
+/** 닿는 파일(저장소 루트 기준 경로) 가운데 금지된 것. */
+function reachedAmong(
+  files: readonly string[],
+  forbidden: readonly string[]
+): string[] {
+  return files.filter(file => forbidden.includes(file));
+}
+
+describe('testing entry', () => {
+  const closureOf = (path: string) =>
+    reachable(join(REPO_DIR, path)).map(file => relative(REPO_DIR, file));
+
+  it('시험 틀 · three 를 실행할 때 가져오는 줄을 잡고, 타입만 가져오는 줄은 넘긴다', () => {
+    const source = [
+      "import {vi} from 'vitest';",
+      "import type {Mock} from 'vitest';",
+      "import {render} from '@testing-library/react';",
+      "import {fn} from 'storybook/test';",
+      "import type {Meta} from '@storybook/react-vite';",
+      "import * as THREE from 'three';",
+      "import type {Object3D} from 'three';",
+      "import {Canvas} from '@react-three/fiber';",
+      "import {useMemo} from 'react';",
+      "import {threeish} from 'three-stdlib-like';",
+    ].join('\n');
+
+    expect(forbiddenPackages(source, TESTING_FORBIDDEN_PACKAGES)).toEqual([
+      '1 vitest',
+      '3 @testing-library/react',
+      '4 storybook/test',
+      '6 three',
+      '8 @react-three/fiber',
+    ]);
+  });
+
+  it('닿는 파일 가운데 시험 도구 모듈을 잡는다', () => {
+    expect(
+      reachedAmong(
+        ['src/index.ts', 'src/host/fake-host.ts', 'src/host/host.ts'],
+        TEST_DOUBLE_FILES
+      )
+    ).toEqual(['src/host/fake-host.ts']);
+    expect(
+      reachedAmong(['src/index.ts', 'src/host/host.ts'], TEST_DOUBLE_FILES)
+    ).toEqual([]);
+  });
+
+  it('src/testing.ts 에서 닿는 모듈은 시험 틀 · three 를 가져오지 않는다', () => {
+    const files = closureOf('src/testing.ts');
+    // 가짜 host 와 캔버스 대역이 닿아야 이 규칙이 무엇인가를 본다.
+    expect(reachedAmong(files, TEST_DOUBLE_FILES).sort()).toEqual(
+      [...TEST_DOUBLE_FILES].sort()
+    );
+
+    const found = files.flatMap(file =>
+      forbiddenPackages(
+        readFileSync(join(REPO_DIR, file), 'utf8'),
+        TESTING_FORBIDDEN_PACKAGES
+      ).map(hit => `${file}:${hit}`)
+    );
+    expect(found).toEqual([]);
+  });
+
+  it('src/testing.ts 에서 닿는 모듈은 React 밖의 바깥 패키지를 가져오지 않는다', () => {
+    const packages = new Set(
+      closureOf('src/testing.ts').flatMap(file =>
+        packageSpecifiers(join(REPO_DIR, file))
+      )
+    );
+
+    expect([...packages].sort()).toEqual(['react']);
+  });
+
+  it.each(PRODUCT_ENTRY_FILES)('%s 에서 닿는 모듈에 시험 도구 모듈이 없다', entry => {
+    const files = closureOf(entry);
+    expect(files.length).toBeGreaterThan(1);
+
+    expect(reachedAmong(files, TEST_DOUBLE_FILES)).toEqual([]);
+  });
+
+  it('진입점 목록은 제품 진입점에 시험 도구 진입점을 더한 것이다', () => {
+    expect([...ENTRY_FILES].sort()).toEqual(
+      [...PRODUCT_ENTRY_FILES, 'src/testing.ts'].sort()
+    );
+  });
+});
+
 interface BoundaryException {
   path: string;
   reason: string;
@@ -404,10 +524,22 @@ const {BOUNDARY_EXCEPTIONS} = (await import(
 type Layer = 'L1' | 'state' | 'lib';
 
 /** 진입점 파일. 진입점 모듈은 이 파일끼리만 가져온다. */
-const ENTRY_FILES = ['src/index.ts', 'src/core.ts', 'src/editor.ts', 'src/viewer.ts'];
+const ENTRY_FILES = [
+  'src/index.ts',
+  'src/core.ts',
+  'src/editor.ts',
+  'src/viewer.ts',
+  'src/testing.ts',
+];
 
 /** 진입점 모듈. `@/editor/…` 는 폴더 안의 모듈이라 해당하지 않는다. */
-const ENTRY_SPECIFIERS = new Set(['@/core', '@/index', '@/editor', '@/viewer']);
+const ENTRY_SPECIFIERS = new Set([
+  '@/core',
+  '@/index',
+  '@/editor',
+  '@/viewer',
+  '@/testing',
+]);
 
 /** 층마다 가져오지 않는 경로(eslint.config.js 의 층 블록과 같다). */
 const LAYER_FORBIDDEN: Record<Layer, readonly RegExp[]> = {

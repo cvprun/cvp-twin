@@ -110,12 +110,14 @@ ESLint `no-restricted-imports` 가 편집 중에 알리고, `src/boundary.test.t
 
 `src/` 안에도 층의 경계가 있다([공개 API](api.md) 의 "층"). 같은 두 장치가 본다.
 
-| 자리                                                                                                       | 가져오지 않는 것                                                                                                     |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| L1 화면 조각(`src/editor/components/` · `src/viewer/components/` · `src/scene/*.tsx` · `src/canvas/*.tsx`) | `@/host/…` · 세션 스토어(`@/*/state/…`) · 데이터 훅(`@/*/hooks/…`). 소스에 `localStorage` · `sessionStorage` 도 없다 |
-| 세션 스토어(`src/editor/state/`)                                                                           | `react` · `react-dom` · `@/host/…`                                                                                   |
-| 순수 로직(`src/lib/`)                                                                                      | `@/editor` · `@/viewer` · `@/host` · `@/canvas` · `@/scene` 와 그 아래                                               |
-| 진입점 파일(`src/index.ts` · `core.ts` · `editor.ts` · `viewer.ts`) 밖의 모듈(시험 · 스토리 제외)          | 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index`)                                                          |
+| 자리                                                                                                             | 가져오지 않는 것                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| L1 화면 조각(`src/editor/components/` · `src/viewer/components/` · `src/scene/*.tsx` · `src/canvas/*.tsx`)       | `@/host/…` · 세션 스토어(`@/*/state/…`) · 데이터 훅(`@/*/hooks/…`). 소스에 `localStorage` · `sessionStorage` 도 없다 |
+| 세션 스토어(`src/editor/state/`)                                                                                 | `react` · `react-dom` · `@/host/…`                                                                                   |
+| 순수 로직(`src/lib/`)                                                                                            | `@/editor` · `@/viewer` · `@/host` · `@/canvas` · `@/scene` 와 그 아래                                               |
+| 진입점 파일(`src/index.ts` · `core.ts` · `editor.ts` · `viewer.ts` · `testing.ts`) 밖의 모듈(시험 · 스토리 제외) | 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index` · `@/testing`)                                            |
+| 시험 도구 진입점(`src/testing.ts`)에서 닿는 모듈                                                                 | 시험 틀(`vitest` · `@testing-library/*` · `storybook`)과 `three`. `react` 만 가져온다                                |
+| 제품 진입점(`src/index.ts` · `core.ts` · `editor.ts` · `viewer.ts`)에서 닿는 모듈                                | 가짜 host(`src/host/fake-host.ts`) · 캔버스 대역(`src/canvas/canvas-double.tsx`)                                     |
 
 아직 규칙을 어기는 파일을 이름으로 두는 예외 목록(`scripts/boundary-exceptions.mjs` 의 `BOUNDARY_EXCEPTIONS`)은 비어
 있다. 시험 · 스토리는 층 규칙 밖이다(host 로 그려 보거나 진입점으로 조립해 본다).

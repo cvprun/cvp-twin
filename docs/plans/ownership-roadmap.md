@@ -515,13 +515,29 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 5 — 시험 도구의 진입점 (S3)
 
-- [ ] `src/canvas/canvas-double.tsx` 와 그 시험을 쓴다(§4.3)
-- [ ] `src/testing.ts` 를 쓰고 `package.json` 의 `exports` 에 더한다
-- [ ] `src/boundary.test.ts` 에 진입점과 규칙 둘을 더한다
-- [ ] 시험 파일 다섯의 지역 대역을 바꾼다. 건수가 같다
-- [ ] `./run pack:check` 의 스모크가 `testing` 진입점을 tsc · vite 로 통과시킨다. tarball 에 `dist-lib/testing.js` ·
+- [x] `src/canvas/canvas-double.tsx` 와 그 시험을 쓴다(§4.3)
+- [x] `src/testing.ts` 를 쓰고 `package.json` 의 `exports` 에 더한다
+- [x] `src/boundary.test.ts` 에 진입점과 규칙 둘을 더한다
+- [x] 시험 파일 다섯의 지역 대역을 바꾼다. 건수가 같다
+- [x] `./run pack:check` 의 스모크가 `testing` 진입점을 tsc · vite 로 통과시킨다. tarball 에 `dist-lib/testing.js` ·
       `testing.d.ts` 가 있다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 대역의 통로는 받은 `handle` 을 베끼지 않고 부를 때마다 읽는다. 편집기의 시험이 캔버스가 붙은 뒤에 "이제 찍힌다" 로
+  바꾸는데(`handle.capture = …`), 핸들은 붙을 때 한 번 나가므로 베껴 두면 그 변경이 보이지 않는다
+- 대역의 상자에 받은 `className` 과 노드 수(`data-node-count`)를 싣는다. 지역 대역 다섯 가운데 둘이 노드 수를 글자로,
+  하나가 `className` 을 그렸다. 그 단언은 `data-node-count` 속성을 보는 것으로 바꿨다(건수는 5 · 8 · 7 · 8 · 37 로 같다)
+- 편집기의 시험 하나는 캔버스가 받은 props 를 모두 모아 본다(닫고 다시 열었을 때 앞의 노드가 그려진 적이 없는가).
+  대역은 마지막 props 만 주므로 그 시험이 대역을 감싸 기록한다. 대역에 기록을 두지 않았다
+- `@cvprun/twin/testing` 은 `FakeHostError` 와 `TWIN_CANVAS_DOUBLE_TEST_ID` 도 낸다(§4.3 의 목록에 없던 이름이다). 가짜
+  host 의 충돌 · 거절을 시험이 가려 읽고, 상자를 이름으로 찾는다
+- 경계 규칙을 셋 더했다. §4.3 의 둘에 "시험 도구 진입점에서 닿는 모듈의 바깥 패키지는 `react` 뿐이다" 를 더했고, 금지
+  패키지에 three 를 넣었다. 제품 진입점 넷 모두에서 가짜 host · 캔버스 대역에 닿지 않는지를 본다
+- `scripts/pack-check.mjs` 의 스모크는 `exports` 의 진입점을 모두 가져오므로 고치지 않았다. 브라우저 스모크
+  (`scripts/pack-smoke-browser.mjs`)는 제품 진입점 넷만 연다
+- 시험: 212 파일 · 2,946건(+1 파일 · +21건)
 
 ### Phase 6 — 계약 시험 받기 (S3)
 

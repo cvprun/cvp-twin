@@ -43,6 +43,10 @@
       "types": "./dist-lib/viewer.d.ts",
       "import": "./dist-lib/viewer.js"
     },
+    "./testing": {
+      "types": "./dist-lib/testing.d.ts",
+      "import": "./dist-lib/testing.js"
+    },
     "./style.css": "./dist-lib/style.css",
     "./theme.css": "./dist-lib/theme.css",
     "./package.json": "./package.json"

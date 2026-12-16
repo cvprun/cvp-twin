@@ -2,10 +2,11 @@ import {act, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
-import TwinCanvas, {
-  type TwinCanvasComponent,
-  type TwinCanvasProps,
-} from '@/canvas/TwinCanvas';
+import TwinCanvas from '@/canvas/TwinCanvas';
+import {
+  TWIN_CANVAS_DOUBLE_TEST_ID,
+  createTwinCanvasDouble,
+} from '@/canvas/canvas-double';
 import {createTwinNode} from '@/core';
 import {
   AssetBrowser,
@@ -26,16 +27,12 @@ import {createFakeHost, fakeScene, renderWithHost} from '@/host/testing';
  * 공개 진입점(`@/editor`)만으로 host 없는 작은 편집기를 짠다. 편집 세션 · L2 훅 · L1 조각이 직접 조립에 충분한지
  * 본다. 캔버스는 대역이고 받은 props 를 `canvas.props` 에 남긴다(jsdom 에는 WebGL 이 없다).
  */
-const canvas = vi.hoisted(() => ({
-  props: null as Partial<TwinCanvasProps> | null,
-}));
+const canvas = await vi.hoisted(async () => {
+  const double = await import('@/canvas/canvas-double');
+  return double.createTwinCanvasDouble({testId: 'module-canvas-double'});
+});
 
-vi.mock('@/canvas/TwinCanvas', () => ({
-  default: (props: Partial<TwinCanvasProps>) => {
-    canvas.props = props;
-    return null;
-  },
-}));
+vi.mock('@/canvas/TwinCanvas', () => ({default: canvas.Canvas}));
 
 type CatalogAsset = NonNullable<AssetBrowserProps['assets']>[number];
 
@@ -125,13 +122,9 @@ async function place(user: ReturnType<typeof userEvent.setup>) {
 }
 
 /**
- * 본문에 넣는 캔버스의 대역. 모듈을 바꿔치지 않고 `Canvas` prop 으로 넣는다. 받은 props 를 알린다.
+ * 본문에 넣는 캔버스의 대역. 모듈을 바꿔치지 않고 `Canvas` prop 으로 넣는다. 받은 props 를 `framed.props` 로 읽는다.
  */
-const framedCanvas = vi.fn<(props: TwinCanvasProps) => void>();
-const CanvasDouble: TwinCanvasComponent = props => {
-  framedCanvas(props);
-  return <div data-testid="canvas-double">{props.nodes.length}</div>;
-};
+const framed = createTwinCanvasDouble();
 
 /**
  * 화면 훅과 본문으로 짠 편집기. 제목 줄(씬 이름 · 바뀜 표시 · 저장 · 나가기)과 씬을 받기 전의 화면만 자기 것이고,
@@ -160,7 +153,7 @@ function FramedEditor({sceneId, onExit}: {sceneId: string; onExit?(): void}) {
           </button>
         )}
       </header>
-      <TwinSceneEditorBody {...editor.body} Canvas={CanvasDouble} />
+      <TwinSceneEditorBody {...editor.body} Canvas={framed.Canvas} />
     </div>
   );
 }
@@ -184,7 +177,7 @@ function sceneWithBelt() {
 
 /** 본문의 캔버스에서 `belt-1` 을 끌어 옮긴다(드래그 한 번). */
 function dragBelt() {
-  const props = framedCanvas.mock.lastCall?.[0];
+  const props = framed.props;
   act(() => {
     props?.onTransformStart?.('belt-1');
     props?.onTransformEnd?.('belt-1', {
@@ -199,11 +192,13 @@ async function renderFramed(
   seed: Parameters<typeof createFakeHost>[0] = {},
   onExit?: () => void
 ) {
-  framedCanvas.mockClear();
   const host = createFakeHost({scene: sceneWithBelt(), ...seed});
   renderWithHost(<FramedEditor sceneId="scene-1" onExit={onExit} />, host);
   await waitFor(() =>
-    expect(screen.getByTestId('canvas-double')).toHaveTextContent('1')
+    expect(screen.getByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).toHaveAttribute(
+      'data-node-count',
+      '1'
+    )
   );
   return {host, user: userEvent.setup()};
 }
@@ -284,7 +279,7 @@ describe('화면 훅과 본문으로 짠 편집기', () => {
     renderWithHost(<FramedEditor sceneId="scene-1" />, host);
 
     expect(screen.getByRole('status')).toHaveTextContent('loading');
-    expect(screen.queryByTestId('canvas-double')).not.toBeInTheDocument();
+    expect(screen.queryByTestId(TWIN_CANVAS_DOUBLE_TEST_ID)).not.toBeInTheDocument();
   });
 
   it('자기 제목 줄에 씬 이름을 두고, 본문이 넣어 준 캔버스와 오브젝트 목록에 씬을 싣는다', async () => {
@@ -295,7 +290,7 @@ describe('화면 훅과 본문으로 짠 편집기', () => {
       within(header).getByRole('heading', {name: '1공장 조립 라인'})
     ).toBeInTheDocument();
     expect(screen.getByText('컨베이어 1')).toBeInTheDocument();
-    expect(framedCanvas.mock.lastCall?.[0]).toMatchObject({
+    expect(framed.props).toMatchObject({
       readOnly: false,
       showCameraHelpers: true,
     });
@@ -337,6 +332,6 @@ describe('화면 훅과 본문으로 짠 편집기', () => {
 
     expect(screen.queryByRole('button', {name: '내 저장'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button', {name: '실행 취소'})).not.toBeInTheDocument();
-    expect(framedCanvas.mock.lastCall?.[0]).toMatchObject({readOnly: true});
+    expect(framed.props).toMatchObject({readOnly: true});
   });
 });
