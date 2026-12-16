@@ -77,7 +77,7 @@
 - **모델 올리기**: `model-import` 에서 올리기(`importTwinModel` · 멀티파트)를 뗐다. 검사(`inspectGlb`)와 올릴 입력을
   만드는 `modelImportOf(file, inspection, name?)` 가 남는다. 올리기는 host 포트가 한다
 - **화면 이미지**: `TwinScreenMedia` 에서 `projectId` 를 뺐다(`{imageId, url}`). 같은 이미지를 가르는 키는 이미지
-  id 다
+  id 다. 화면 노드에 거는 것은 이미지다(앱의 원본이 된 app.cvp.run 은 동영상을 걸었다)
 - **공개 타입이 three · WebXR 의 타입을 끌어오지 않게**: `ImmersiveHud` 를 `xr-panel` 로, `TwinScreenMedia` 를
   `screen-media` 로 옮겼다(원래 모듈은 다시 낸다). `TwinCanvas` 의 `xrSession` 은 구조 타입 `TwinXrSession` 이다.
   소비자는 `@types/three` · `@types/webxr` 없이 `@cvprun/twin` 의 타입을 읽는다

@@ -559,11 +559,25 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 7 — 주석 · 문서 · 변경 기록
 
-- [ ] 주석을 정리한다(§4.7). 검증의 `git grep` 이 0건이다
-- [ ] 안내서 셋과 `README` 둘을 맞춘다(§4.8)
-- [ ] `CHANGELOG.md` 의 `0.7.0` 절을 쓴다. 바뀐 `look` 의 수를 적는다(이 플랜은 빌더를 고치지 않으므로 0 이어야 한다)
-- [ ] `package.json` 의 버전을 `0.7.0` 으로 올린다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] 주석을 정리한다(§4.7). 검증의 `git grep` 이 0건이다
+- [x] 안내서 셋과 `README` 둘을 맞춘다(§4.8)
+- [x] `CHANGELOG.md` 의 `0.7.0` 절을 쓴다. 바뀐 `look` 의 수를 적는다(이 플랜은 빌더를 고치지 않으므로 0 이어야 한다)
+- [x] `package.json` 의 버전을 `0.7.0` 으로 올린다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 검증의 `git grep` 에 스물일곱 줄이 걸렸다(§2.7 에 적은 것보다 많다). 대부분은 받아 쓰는 앱의 플랜 결정 번호를 단
+  꼬리표(`(D7)` 등)였고 시험 파일에도 넷 있었다. 꼬리표는 지우고, 표 · 경로를 가리키던 문장은 "host 의 저장소가 같은
+  목록 · 상한을 받아야 한다" 로 다시 썼다. 같은 종류인 "로드맵 D1" 꼴의 꼬리표 일곱도 함께 지웠다
+- 캔버스의 출처 주석 셋 가운데 주소 둘은 `docs/guides/origin.md` 에 이미 있었다. 화면에 거는 것이 이미지라는 것만 그
+  문서에 옮기고 주석에서 지웠다
+- 바뀐 `look` 은 견줄 것이 없다(`0.7.0` 이 처음 적는다). `0.6.0` 태그 뒤로 빌더 · 재질 · 썸네일의 수는 바뀌지 않았다
+  (`git diff 0.6.0` 에 걸리는 것은 주석과 수를 한 객체로 모은 것뿐이다). 변경 기록에 "그림은 그대로이고, 표지를 적으려면
+  한 번 다시 굽는다" 로 적었다
+- 버전을 올린 뒤의 묶음 무게: `core: builtinTwinAssets` 62,815 B · 루트 `twinI18n` 40,420 B ·
+  `createThumbnailSession` 351,053 B · `TwinSceneEditor` 530,316 B. 나머지는 Phase 0 과 같다
+  (`docs/guides/publishing.md` 의 표를 고쳤다)
 
 ### Phase 8 — 전체 검증
 

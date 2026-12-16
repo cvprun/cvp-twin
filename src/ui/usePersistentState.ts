@@ -24,7 +24,7 @@ export interface PersistentStateOptions<T> {
  * 부를 때마다 하므로, 끄는 동안 값이 계속 바뀌는 것은 손을 뗄 때 한 번만 부른다(`useResizableSidebar` 의
  * `onWidthCommit`).
  *
- * 라이브러리에서는 L3 화면의 기본 동작만 쓴다(D9). L1 조각은 저장소를 만지지 않는다.
+ * 라이브러리에서는 L3 화면의 기본 동작만 쓴다. L1 조각은 저장소를 만지지 않는다.
  */
 export function usePersistentState<T>(
   key: string,

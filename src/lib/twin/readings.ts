@@ -27,7 +27,7 @@ export interface TwinNodeReading {
   slot: string;
   status: TwinStatus;
   label: string;
-  /** 값이 끊겼다. 마지막 값을 그리되 상태는 `unknown` 이다(D16). */
+  /** 값이 끊겼다. 마지막 값을 그리되 상태는 `unknown` 이다. */
   stale?: boolean;
 }
 

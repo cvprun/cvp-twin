@@ -548,7 +548,7 @@ const LAYER_FORBIDDEN: Record<Layer, readonly RegExp[]> = {
   lib: [/^@\/(editor|viewer|host|canvas|scene)(\/|$)/],
 };
 
-/** L1 소스(주석 제외)에 있으면 안 되는 글자. 저장소는 L3 의 기본 동작만 쓰고(D9) host 는 L2 만 부른다(D1). */
+/** L1 소스(주석 제외)에 있으면 안 되는 글자. 저장소는 L3 의 기본 동작만 쓰고 host 는 L2 만 부른다. */
 const L1_FORBIDDEN_TEXT = ['localStorage', 'sessionStorage', '@/host'];
 
 function isTestOrStory(path: string): boolean {

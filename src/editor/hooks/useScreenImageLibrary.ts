@@ -61,7 +61,7 @@ export interface ScreenImageLibraryOptions {
 
 /**
  * host 의 화면 그림 묶음(`screenImages`)을 라이브러리 창이 받는 값으로 묶는다. 묶음이 없는 host 에서는 `undefined`
- * 다(D7). 그 화면에는 화면 이미지 바인딩도 라이브러리도 없다. 읽기를 꺼 둔 것(`enabled: false`)은 묶음이 없는 것과
+ * 다. 그 화면에는 화면 이미지 바인딩도 라이브러리도 없다. 읽기를 꺼 둔 것(`enabled: false`)은 묶음이 없는 것과
  * 다르다. 그때도 값을 돌려준다.
  *
  * 창이 닫혀 있어도 목록을 읽는다. 읽는 때를 미루려면 `enabled` 로 끈다. 캐시는 host 의 일이다.

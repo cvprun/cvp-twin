@@ -1,12 +1,12 @@
 /**
  * 각본(What-if 시뮬레이션, 화면의 `lib/twin/simulation.ts`)의 `noise` 사건이 쓰는 결정적 잡음. 순수 함수라 같은
  * (시드, 키, 시각)이면 언제나 같은 값이다 — 스크럽이 시간을 앞뒤로 건너뛰어도 같은 시각은 같은 값이어야 한다.
- * app.cvp.run 의 같은 식을 옮겼다. 예전에는 생성 신호(`signal` 바인딩)도 이것을 썼다(트윈 값 REST API 로드맵 D3).
+ * 예전에는 생성 신호(`signal` 바인딩)도 이것을 썼다.
  */
 
 /**
  * 시드 하나에서 0..1 난수를 뽑는다(mulberry32). 상태를 들고 다니지 않고 (시드, 좌표)로 매번 새로 계산한다 —
- * 스크럽이 시간을 앞뒤로 건너뛰어도 같은 시각은 같은 값이어야 한다. app.cvp.run 의 같은 함수를 옮겼다.
+ * 스크럽이 시간을 앞뒤로 건너뛰어도 같은 시각은 같은 값이어야 한다.
  */
 export function hashedRandom(seed: number, a: number, b: number): number {
   let x = (seed | 0) ^ Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1);

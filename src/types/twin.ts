@@ -1,7 +1,6 @@
 /**
- * 디지털 트윈 도메인 타입. 표는 `migrations/0005_twin.sql`, 입력 검사는 `src/shared/schemas/twin.ts` 다.
- * app.cvp.run 의 `types/twin.ts` · `types/twin-asset.ts` 에서 옮기되 바인딩 종류를 서버가 보관하는 값 채널과 화면
- * 이미지 둘로 바꿨다(docs/plans/twin-values-api-roadmap.md §4.3).
+ * 디지털 트윈 도메인 타입. 입력 검사는 `schemas/twin.ts` 다. 여기의 목록과 상한은 형식의 일부다. host 의 저장소가
+ * 값을 따로 검사한다면 같은 목록과 상한을 받아야 한다. 출처는 docs/guides/origin.md 에 있다.
  */
 import type {
   TwinBindingInput,
@@ -18,11 +17,11 @@ export type {
 // ── 바인딩 ────────────────────────────────────────────
 
 /**
- * 노드 한 채널의 값이 어디서 오는가. 표의 CHECK 와 같다(migrations/0014_twin_values.sql).
+ * 노드 한 채널의 값이 어디서 오는가. host 의 저장소가 같은 목록을 받아야 한다.
  *
- * - `value`: 서버(값 저장소 DO)가 보관하는 값 채널. 사람(뷰어의 값 패널) · 장치(REST · CLI)가 별칭 키로 쓴다.
- *   아무도 쓰지 않았으면 `target.initial` 이다.
- * - `screen_image`: 값이 아니라 화면에 거는 이미지(`twin_screen_images`).
+ * - `value`: host 가 보관하는 값 채널. 사람(뷰어의 값 패널)과 장치가 별칭 키로 쓴다. 아무도 쓰지 않았으면
+ *   `target.initial` 이다.
+ * - `screen_image`: 값이 아니라 화면에 거는 이미지(host 의 화면 그림).
  */
 export const TWIN_BINDING_KINDS = ['value', 'screen_image'] as const;
 export type TwinBindingKind = (typeof TWIN_BINDING_KINDS)[number];
@@ -42,7 +41,7 @@ export type TwinBinding = TwinBindingInput & {id: string};
 
 export const TWIN_NODE_ID_MAX = 64;
 export const TWIN_SLOT_MAX = 64;
-/** 표의 CHECK 와 같은 JSON 크기 상한(바이트가 아니라 글자 수). */
+/** 직렬화한 JSON 의 크기 상한(바이트가 아니라 글자 수). host 의 저장소가 같은 상한을 받아야 한다. */
 export const TWIN_TARGET_MAX = 4096;
 export const TWIN_RULES_MAX = 16384;
 
@@ -50,14 +49,14 @@ export const TWIN_RULES_MAX = 16384;
 
 /** 채널 하나의 값. 글자는 256자까지다. */
 export type TwinChannelValue = number | boolean | string;
-/** 채널의 자료형. 처음 값의 자료형이고, 쓰기는 이 자료형만 받는다(D10). */
+/** 채널의 자료형. 처음 값의 자료형이고, 쓰기는 이 자료형만 받는다. */
 export type TwinChannelType = 'number' | 'boolean' | 'string';
 
 /** 별칭 키의 길이 상한. `<nodeId>.<slot>`(64 + 1 + 64)을 거의 담는다. */
 export const TWIN_CHANNEL_KEY_MAX = 128;
 /**
- * 별칭 키의 형식: 소문자 · 숫자 · `.` `_` `-`, 영숫자로 시작한다. 주소(`…/values/:key`)에 그대로 실린다. 표의
- * CHECK(GLOB)와 같아야 한다(src/worker/db/schema.test.ts 가 대조한다).
+ * 별칭 키의 형식: 소문자 · 숫자 · `.` `_` `-`, 영숫자로 시작한다. 주소의 한 조각으로 그대로 실을 수 있는 글자만
+ * 받는다. host 의 저장소가 키를 따로 검사한다면 같은 형식을 받아야 한다.
  */
 export const TWIN_CHANNEL_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
 /** 글자 값의 길이 상한. 표시용이라 짧다. */
@@ -166,7 +165,7 @@ export interface TwinModel {
 
 // ── 화면 이미지 ───────────────────────────────────────
 
-/** 화면 이미지 형식. 표의 CHECK 와 같다. */
+/** 화면 이미지 형식. host 의 저장소가 같은 목록을 받아야 한다. */
 export const TWIN_SCREEN_IMAGE_TYPES = [
   'image/png',
   'image/jpeg',
@@ -174,7 +173,7 @@ export const TWIN_SCREEN_IMAGE_TYPES = [
 ] as const;
 export type TwinScreenImageType = (typeof TWIN_SCREEN_IMAGE_TYPES)[number];
 
-/** `DELETE …/screen-images/:id` 의 응답. 지운 이미지를 가리키던 씬 수다(그 화면은 꺼진 채가 된다). */
+/** 화면 그림 지우기의 결과. 지운 이미지를 가리키던 씬 수다(그 화면은 꺼진 채가 된다). */
 export interface TwinScreenImageDeleted {
   referencing_scenes: number;
 }
@@ -188,7 +187,7 @@ export interface TwinScreenImage {
 
 // ── 에셋 카탈로그(전역) ───────────────────────────────
 
-/** 에셋 브라우저의 분류. 표의 CHECK 와 같다. */
+/** 에셋 브라우저의 분류. host 가 자기 에셋을 더할 때도 이 목록에서 고른다. */
 export const TWIN_ASSET_CATEGORIES = [
   'machine',
   'robot',

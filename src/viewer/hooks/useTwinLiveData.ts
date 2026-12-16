@@ -25,7 +25,7 @@ export interface TwinLiveData extends TwinDataSnapshot {
    * 없거나 `at` 이 `null` 이다.
    */
   channels: Readonly<Record<string, TwinValueReading>>;
-  /** 끊긴 채널의 값 키(`nodeId::slot`). 끊김 기준이 있는 채널만 끊긴다(D15). */
+  /** 끊긴 채널의 값 키(`nodeId::slot`). 끊김 기준이 있는 채널만 끊긴다. */
   staleKeys: ReadonlySet<string>;
   /** 서버 시각 − 이 컴퓨터의 시각(ms). */
   offsetMs: number;

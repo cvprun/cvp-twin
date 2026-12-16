@@ -12,8 +12,7 @@ import type {Meta, StoryObj} from '@storybook/react-vite';
 
 /**
  * 내장 카탈로그에서 고른 장비 몇 개와 시점 카메라 · 작업자 · 바닥. 편집기처럼 빌더의 기본 파라미터로 놓는다. 하늘(`sky-dome`)은
- * 넣지 않는다: three 0.183 의 `Sky` 가 노출 1 에서 하얗게 타고, 그 하늘로 구운 환경맵이 설비를 검게 만든다(twin.cvp.run
- * 과 같은 코드다. 디지털 트윈 라이브러리 추출 로드맵의 Phase 3 "구현 중 드러난 것").
+ * 넣지 않는다: three 0.183 의 `Sky` 가 노출 1 에서 하얗게 타고, 그 하늘로 구운 환경맵이 설비를 검게 만든다.
  */
 function sampleNodes(): TwinNode[] {
   const place = (

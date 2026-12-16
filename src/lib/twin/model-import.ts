@@ -219,8 +219,8 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g;
 /**
  * 파일명을 키 한 조각으로 정제한다.
  *
- * `lib/storage.ts` 의 업로드 규칙과 같은 결이되 더 좁다 — 이 이름은 DB CHECK 의
- * 정규식(`[^/]{1,200}\.glb`)을 통과해야 한다.
+ * 결과는 `[^/]{1,200}\.glb` 꼴이다(경로 구분자가 없고 200자 안이며 `.glb` 로 끝난다). 놓은 노드의 `key` 가 되는
+ * 이름이라 host 의 저장소가 이 꼴만 받아도 통과한다.
  */
 export function sanitizeModelFileName(raw: string): string {
   let name = raw.normalize('NFC').replace(CONTROL_CHARS, '');

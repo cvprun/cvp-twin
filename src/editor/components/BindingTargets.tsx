@@ -40,7 +40,7 @@ export interface ScreenImageLibrarySlotProps {
 
 /**
  * 화면 이미지 바인딩이 고를 그림(host 의 화면 그림). 이 값이 없으면 화면 이미지 종류가 없다 — host 에 화면 그림 묶음이
- * 없다는 뜻이다(D7).
+ * 없다는 뜻이다.
  */
 export interface BindingScreenImages {
   /** 고를 수 있는 그림. 받기 전이면 `undefined` 다. */

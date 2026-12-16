@@ -4,6 +4,81 @@ Changes to `@cvprun/twin` that a consumer of the package can see, newest first. 
 versions are listed. Each version has the sections that apply: breaking changes, additions, fixes and
 what to do when upgrading.
 
+## 0.7.0 (2026-12-16)
+
+This release settles who owns what. Things that belong to the host's storage (upload limits, the
+catalog columns of one server) leave the library, and things every consumer had to rebuild (test
+doubles, the promise that stored data keeps its meaning, a way to tell a stale thumbnail) move in.
+The viewer and the editor behave as in 0.6.0.
+
+### Breaking changes
+
+- **`zod` is a peer dependency.** It was a dependency, so a consumer that also used `zod` could end
+  up with two copies and schemas that did not compose. Install `zod` `^4.6.7` next to the package.
+- **`TwinAsset` carries only the columns the screens read.** `source_url`, `has_model`,
+  `thumbnail_version` and `updated_at` are removed. They described one server's catalog table.
+  Whether an asset has a model or a thumbnail is answered by the host's `assetModelUrl(slug)` and
+  `assetThumbnailUrl(asset)`. A host may still return wider rows, and `assetThumbnailUrl` receives
+  the very object that `useAssets` returned.
+
+  | Type        | Columns now                                                                                                                   | Removed                                                      |
+  | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+  | `TwinAsset` | `slug`, `name`, `category`, `tags`, `author`, `license`, `is_parametric`, `builder_id`, `params_schema`, `bbox`, `anim_slots` | `source_url`, `has_model`, `thumbnail_version`, `updated_at` |
+
+- **Upload limits are no longer constants of the library.** `TWIN_SCREEN_IMAGE_MAX_BYTES` and
+  `TWIN_SCREEN_IMAGE_MAX_SIDE` are removed from `@cvprun/twin/core`, and `MODEL_LIMITS` no longer has
+  `maxBytes`. The limits belong to whoever stores the files; see `TwinHost.limits` below. The
+  defaults are the former numbers (model 200 MiB, screen image 10 MiB and 16384 px).
+- **Four messages interpolate the limit.** `model.reject.tooLarge`, `screenImage.limits` and
+  `screenImage.rejected.tooLarge` take `{{size}}`, and `screenImage.rejected.tooWide` takes
+  `{{side}}`. With the default limits the rendered text is the same as before.
+
+### Added
+
+- **`TwinHost.limits`**, an optional member of the host port: `{modelMaxBytes?, screenImageMaxBytes?,
+screenImageMaxSide?}` (`TwinHostLimits`). The checks before an upload, the rejection messages and
+  the hint in the image drawer use the host's values, so changing a server limit no longer needs a
+  new release of the library. `inspectGlb(file, limits?)` and `inspectScreenImage(file, limits?)`
+  take the same values, and `@cvprun/twin/core` exports `TWIN_DEFAULT_LIMITS`, `resolveTwinLimits`,
+  `byteLimitText` and the type `TwinLimits`. `useModelImport` and `useScreenImageLibrary` return
+  `maxBytes`, and `ModelImportDialog` and `ScreenImageLibrary` take it as an optional prop.
+- **`@cvprun/twin/testing`**, an entry point for the tests and stories of a consumer. It exports the
+  in-memory host (`createFakeHost`, `fakeScene`, `FakeHostError`) and a stand-in for the WebGL canvas
+  (`createTwinCanvasDouble`), which records the props it received and exposes the handle you give
+  it. The entry imports no test framework and no three.js, and nothing in the other entries reaches
+  it.
+- **`builtinAssetLook(slug)`** from `@cvprun/twin/core`: a 16-character fingerprint of what a built-in
+  asset looks like. It changes when the builder, the materials it uses or the thumbnail settings
+  change, and stays the same otherwise. Store it next to a baked thumbnail to tell later whether the
+  image is stale. It reads generated data and runs no builder; it returns `null` for a slug that is
+  not built in.
+- The stored-format contract tests now live in this repository (`src/test/contract`): the verdicts
+  of the eleven schemas, the builder catalog with parameter clamping and migration, and the default
+  scene. A consumer no longer needs to keep its own copy of these snapshots.
+
+### Upgrade notes
+
+1. **Install `zod`.** Add `zod` (`^4.6.7`) to your dependencies if it is not there already. A server
+   or a CLI that imports only `@cvprun/twin/core` needs `zod` and nothing else.
+2. **Limits.** Pass your server's limits as `limits` on the host object, from the same constants your
+   server enforces. Keep those constants in your own code; the library no longer exports them. If
+   you call `inspectGlb` or `inspectScreenImage` yourself, pass the limits as the second argument.
+3. **Overridden messages.** If you replaced any of the four messages above with your own
+   translation, put `{{size}}` or `{{side}}` where the number was.
+4. **Catalog rows.** Declare the columns your server adds on your own row type, for example
+   `interface MyAsset extends TwinAsset {thumbnail_version: string | null}`, return those rows from
+   `useAssets`, and read your columns in `assetThumbnailUrl`. Built-in rows from
+   `builtinTwinAssets()` no longer carry the four removed columns, so fill them where your wire
+   format still needs them.
+5. **Baked thumbnails.** When you bake a thumbnail, store `builtinAssetLook(slug)` next to the
+   image, and rebake when the stored value differs from the current one. The images themselves did
+   not change in this release: no builder, material or thumbnail setting changed since 0.6.0.
+   Thumbnails baked before this release have no fingerprint, so bake them once more to record it.
+6. **Tests.** Replace a hand-written host stub and canvas stand-in with `createFakeHost` and
+   `createTwinCanvasDouble` from `@cvprun/twin/testing`. If you kept snapshot tests of the schemas,
+   the builder catalog or the default scene, you can delete them; keep the tests that read data
+   taken from your own storage.
+
 ## 0.6.0 (2026-12-16)
 
 This release moves the seam between the library and its host. The host keeps its wire format and

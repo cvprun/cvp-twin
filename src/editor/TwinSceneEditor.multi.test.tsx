@@ -40,7 +40,7 @@ function canvasNames(region: HTMLElement): string[] {
   return JSON.parse(within(region).getByTestId('canvas').dataset.names ?? '[]');
 }
 
-/** 한 host 위에 같은 씬의 편집기 둘을 그린다. 오른쪽은 단축키를 끈다(D16). */
+/** 한 host 위에 같은 씬의 편집기 둘을 그린다. 오른쪽은 단축키를 끈다. */
 async function renderTwoEditors(right: {editor?: TwinEditor} = {}) {
   const host = createFakeHost({
     scene: fakeScene({document: {version: 2, units: 'meter', nodes: NODES}}),

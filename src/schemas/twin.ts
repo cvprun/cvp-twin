@@ -1,6 +1,6 @@
 /**
- * 디지털 트윈 입력 검사. Worker 의 경로가 요청 본문을 이것으로 좁히고, 바인딩 종류별 target 의 모양은 여기가 단일
- * 원천이다(app.cvp.run 의 SQL `assert_twin_binding_target` 을 대신한다). 화면도 같은 스키마로 미리 거른다.
+ * 디지털 트윈 입력 검사. 바인딩 종류별 target 의 모양은 여기가 단일 원천이다. 화면이 저장하기 전에 이 스키마로 미리
+ * 거르고, 서버가 있는 host 도 받은 본문을 같은 스키마로 좁힌다.
  */
 import {z} from 'zod';
 
@@ -48,14 +48,14 @@ export const twinChannelValueSchema = z.union([
   z.string().max(TWIN_VALUE_TEXT_MAX),
 ]);
 
-/** 값 채널의 별칭 키(D2). */
+/** 값 채널의 별칭 키. */
 export const twinChannelKeySchema = z
   .string()
   .min(1)
   .max(TWIN_CHANNEL_KEY_MAX)
   .regex(TWIN_CHANNEL_KEY_PATTERN);
 
-/** 값 채널을 뷰어 · 편집기에서 어떻게 조작하는가. 없으면 처음 값의 자료형으로 정한다. 서버는 쓰기를 이것으로 막지 않는다(D10). */
+/** 값 채널을 뷰어 · 편집기에서 어떻게 조작하는가. 없으면 처음 값의 자료형으로 정한다. 쓰기는 이것으로 막지 않는다(자료형만 본다). */
 export const twinValueInputSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('number'),
@@ -74,7 +74,7 @@ export const twinValueInputSchema = z.discriminatedUnion('kind', [
 /**
  * 값 채널. `initial` 은 아무도 쓰지 않았을 때의 값이고 채널의 자료형을 정한다. 처음 값이 입력 형태와 맞아야 한다 —
  * 토글에 숫자가, 고르기에 목록 밖의 글자가 들어 있으면 뷰어가 무엇을 그릴지 정할 수 없다. `staleAfterSec` 이 있으면
- * 그 시간 동안 값을 받지 못한 채널을 끊김으로 본다(D15).
+ * 그 시간 동안 값을 받지 못한 채널을 끊김으로 본다.
  */
 export const twinValueTargetSchema = z
   .object({
@@ -160,8 +160,8 @@ export const twinBindingInputSchema = z
 export type TwinBindingInput = z.output<typeof twinBindingInputSchema>;
 
 /**
- * `PUT …/scenes/:id/bindings`. 씬의 바인딩을 통째로 바꾼다. 개수 상한은 host 가 따로 본다. 같은 (노드, 채널)이 둘이면 뷰어가 어느 값을 그릴지, 같은 별칭 키가 둘이면 쓰기가
- * 어느 채널로 갈지 정할 수 없어 거절한다.
+ * 씬의 바인딩을 통째로 바꾸는 입력(host 포트의 `useReplaceBindings`). 개수 상한은 host 가 따로 본다. 같은 (노드, 채널)이
+ * 둘이면 뷰어가 어느 값을 그릴지, 같은 별칭 키가 둘이면 쓰기가 어느 채널로 갈지 정할 수 없어 거절한다.
  */
 export const twinBindingsReplaceSchema = z.object({
   bindings: z.array(twinBindingInputSchema).superRefine((bindings, ctx) => {
@@ -200,7 +200,7 @@ const valueKey = z
   .max(TWIN_NODE_ID_MAX + 2 + TWIN_SLOT_MAX);
 const eventTime = z.number().min(0);
 
-/** 각본의 사건. app.cvp.run `lib/twin/simulation.ts` 의 `parseScenario` 와 같은 규칙이다. */
+/** 각본의 사건. `lib/twin/simulation.ts` 의 `parseScenario` 와 같은 규칙이다. */
 const scenarioEventSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('set'),

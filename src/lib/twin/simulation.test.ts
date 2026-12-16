@@ -144,7 +144,7 @@ describe('scenarioValuesAt', () => {
     expect(a['n1::flow']).not.toBe(b['n1::flow']);
   });
 
-  // 잡음 함수를 생성 신호 모듈에서 `shared/twin-noise` 로 옮겼다(트윈 값 REST API 로드맵 Phase 3).
+  // 잡음 함수는 생성 신호 모듈에 있다가 `lib/twin-noise` 로 옮겨 왔다.
   // 옮기기 전의 각본 값을 그대로 고정해 저장된 각본의 재생이 달라지지 않았음을 보인다.
   it('잡음 값은 옮기기 전과 같다', () => {
     const noisy: TwinScenarioSpec = {

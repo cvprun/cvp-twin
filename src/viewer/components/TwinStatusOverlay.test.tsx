@@ -13,7 +13,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-/** 시각 형식은 host 의 설정이다(D8). 시험은 받은 값을 그대로 적는다. */
+/** 시각 형식은 host 의 설정이다. 시험은 받은 값을 그대로 적는다. */
 const formatTime = (value: DateTimeValue) => `time:${String(value)}`;
 
 const READINGS: TwinNodeReading[] = [

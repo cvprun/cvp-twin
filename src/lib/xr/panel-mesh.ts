@@ -5,7 +5,7 @@
  * 여기는 캔버스·텍스처·메시의 수명과, 레이가 닿은 자리를 **위가 0 인 uv** 로 바꾸는
  * 일만 한다(three 의 `PlaneGeometry` uv 는 아래가 0 이다).
  *
- * 모노 메시는 layer 1·2 를 둘 다 켠다 — 안 그러면 오른눈이 검다(VR·360 로드맵 함정).
+ * 모노 메시는 layer 1·2 를 둘 다 켠다 — 안 그러면 오른눈이 검다.
  */
 
 import type {PanelContext, PanelSize} from '@/lib/xr/panel';

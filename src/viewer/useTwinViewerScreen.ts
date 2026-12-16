@@ -91,7 +91,7 @@ export function useTwinViewerScreen(
   // 캔버스의 핸들. 보기가 시점을 옮기고 현장 몰입이 리그를 부른다.
   const canvasRef = useRef<TwinCanvasHandle | null>(null);
   const camera = useTwinViewerCamera(nodes, canvasRef);
-  // 헤드셋 설정을 받지 않으면 기기에 기억한다(D9).
+  // 헤드셋 설정을 받지 않으면 기기에 기억한다.
   const vr = useViewerVrSettings({vrSettings, onVrSettingsChange});
   // 현장에 들어가면 카메라 뷰를 놓는다. 보기 단축키는 몰입 중에 끈다.
   const site = useTwinSite({

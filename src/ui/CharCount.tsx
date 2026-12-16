@@ -4,7 +4,7 @@ interface CharCountProps {
   /** 세어서 보여줄 입력값. */
   value?: string;
   /**
-   * 상한. 입력란의 maxLength와, 그 값을 강제하는 DB CHECK와 같아야 한다.
+   * 상한. 입력란의 maxLength와, 그 값을 받는 쪽(입력 스키마 · host 의 저장소)의 상한과 같아야 한다.
    * 기본값을 둘 수 없으므로 필수 — 상한마다 값이 다르다.
    */
   max: number;

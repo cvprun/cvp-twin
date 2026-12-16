@@ -208,9 +208,8 @@ export function worstStatus(statuses: readonly TwinStatus[]): TwinStatus {
 }
 
 /**
- * 바인딩 종류별 target 이 완성됐는지. 편집기가 "저장 가능" 을 판정하는 근거이고, Worker 가 쓰는 Zod 스키마
- * (`src/shared/schemas/twin.ts`)를 그대로 쓴다 — 저장을 눌러서야 거절당하면 어느 칸이 틀렸는지 알 수 없다.
- * app.cvp.run 의 종류별 필드 표(`BINDING_TARGET_FIELDS`)를 대신한다.
+ * 바인딩 종류별 target 이 완성됐는지. 편집기가 "저장 가능" 을 판정하는 근거이고, 저장할 때 쓰는 입력 스키마
+ * (`schemas/twin.ts`)를 그대로 쓴다 — 저장을 눌러서야 거절당하면 어느 칸이 틀렸는지 알 수 없다.
  */
 export function isTargetComplete(kind: TwinBindingKind, target: unknown): boolean {
   return TARGET_SCHEMAS[kind].safeParse(target).success;

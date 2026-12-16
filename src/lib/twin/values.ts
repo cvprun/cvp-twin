@@ -51,7 +51,7 @@ export function isChannelKey(key: string): boolean {
   return key.length <= TWIN_CHANNEL_KEY_MAX && TWIN_CHANNEL_KEY_PATTERN.test(key);
 }
 
-/** 채널의 자료형. 처음 값의 자료형이고, 서버는 쓰기를 이 자료형만 받는다(D10). */
+/** 채널의 자료형. 처음 값의 자료형이고, 쓰기는 이 자료형만 받는다. */
 export function channelTypeOf(initial: TwinChannelValue): TwinChannelType {
   return typeof initial as TwinChannelType;
 }
@@ -88,7 +88,7 @@ export function channelKeyProblems(
 
 /**
  * 끊긴 채널의 값 키(`nodeId::slot`). 끊김 기준(`staleAfterSec`)이 있는 값 바인딩만 본다. 마지막으로 받은 시각이
- * 기준보다 오래됐거나, 한 번도 받지 못했으면(`at` 이 null) 끊겼다(D15). 시각은 서버 시각(`serverNowMs`)으로 잰다 —
+ * 기준보다 오래됐거나, 한 번도 받지 못했으면(`at` 이 null) 끊겼다. 시각은 서버 시각(`serverNowMs`)으로 잰다 —
  * 이 컴퓨터의 시계가 틀려도 판정이 같다.
  */
 export function staleKeysAt(

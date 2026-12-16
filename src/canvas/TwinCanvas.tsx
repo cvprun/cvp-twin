@@ -81,12 +81,12 @@ export interface TwinCanvasProps {
   nodes: readonly TwinNode[];
   /**
    * 카탈로그 에셋(`asset` 노드)의 GLB 주소. 없거나 `null` 이면 그 노드는 자리 표시로 남는다. host 포트의
-   * `assetModelUrl` 을 넘긴다(twin.cvp.run 은 slug 로 Worker 경로를 직접 만들었다).
+   * `assetModelUrl` 을 넘긴다.
    */
   assetModelUrl?: (slug: string) => string | null;
   /**
    * 올린 GLB(`model` 노드)의 주소. 없거나 `null` 이면 그 노드는 자리 표시로 남는다. host 포트의
-   * `modelContentUrl` 을 넘긴다(twin.cvp.run 의 `projectId` prop 을 대신한다). 주소가 바뀌면(모델이 새로
+   * `modelContentUrl` 을 넘긴다. 주소가 바뀌면(모델이 새로
    * 생기면) 그 노드를 다시 그리므로, 모델 목록이 바뀔 때 함수도 새로 만들어 넘긴다.
    */
   modelContentUrl?: (model: {modelId: string; key: string}) => string | null;
@@ -113,7 +113,7 @@ export interface TwinCanvasProps {
   animation?: Readonly<Record<string, TwinNodeAnimation>>;
   /**
    * 노드 id → 그 노드의 화면(`MeshData.screens`)에 거는 이미지. 뷰어 · 편집기가 `screen_image` 바인딩을 풀어
-   * 넘긴다(app.cvp.run 은 동영상이었다). 화면이 없는 노드에 넘겨도 아무 일이 없다.
+   * 넘긴다. 화면이 없는 노드에 넘겨도 아무 일이 없다.
    */
   screenMedia?: Readonly<Record<string, TwinScreenMedia>>;
   /**
