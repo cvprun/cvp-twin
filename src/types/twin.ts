@@ -220,23 +220,23 @@ export interface TwinAssetAnimSlot {
   clip: string;
 }
 
-/** 에셋 카탈로그의 한 줄. 씬 문서는 slug 로 에셋을 가리킨다. */
+/**
+ * 에셋 카탈로그의 한 줄. 씬 문서는 slug 로 에셋을 가리킨다.
+ *
+ * 화면이 읽는 열만 든다. GLB 가 있는가는 host 의 `assetModelUrl(slug)` 이 주소를 주는가로, 썸네일이 있는가는
+ * `assetThumbnailUrl(asset)` 이 주소를 주는가로 정한다. host 는 자기 저장소의 열(출처 · 갱신 시각 · 썸네일의 갱신 표지
+ * 등)을 얹은 더 넓은 행을 넘겨도 된다.
+ */
 export interface TwinAsset {
   slug: string;
   name: string;
   category: TwinAssetCategory;
   tags: string[];
   author: string;
-  source_url: string;
   license: TwinAssetLicense;
   is_parametric: boolean;
   builder_id: string | null;
   params_schema: Record<string, unknown>;
-  /** GLB 가 있으면 true(주소는 host 의 `assetModelUrl(slug)`). 키는 내려보내지 않는다. */
-  has_model: boolean;
-  /** 썸네일이 있으면 그 갱신 표지(캐시 무효 `?v=`). 없으면 null 이다. */
-  thumbnail_version: string | null;
   bbox: TwinAssetBBox;
   anim_slots: TwinAssetAnimSlot[];
-  updated_at: string;
 }

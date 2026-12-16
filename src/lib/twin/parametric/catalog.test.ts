@@ -5,11 +5,7 @@ import {format, resolveConfig} from 'prettier';
 import {describe, expect, it, vi} from 'vitest';
 
 import {PARAMETRIC_BUILDERS} from '@/lib/twin/parametric';
-import {
-  BUILTIN_UPDATED_AT,
-  builtinAssetOf,
-  builtinTwinAssets,
-} from '@/lib/twin/parametric/catalog';
+import {builtinAssetOf, builtinTwinAssets} from '@/lib/twin/parametric/catalog';
 import {
   BUILTIN_CATALOG_ROWS,
   type BuiltinCatalogRow,
@@ -104,13 +100,10 @@ describe('내장 카탈로그(정적 자료)', () => {
     );
   });
 
-  it('GLB · 썸네일이 없는 파라메트릭 행이고 분류가 카탈로그의 것이다', () => {
+  it('파라메트릭 행이고 분류가 카탈로그의 것이다', () => {
     for (const asset of builtinTwinAssets()) {
       expect(asset.is_parametric, asset.slug).toBe(true);
-      expect(asset.has_model, asset.slug).toBe(false);
-      expect(asset.thumbnail_version, asset.slug).toBeNull();
       expect(asset.license, asset.slug).toBe('generated');
-      expect(asset.updated_at, asset.slug).toBe(BUILTIN_UPDATED_AT);
       expect(TWIN_ASSET_CATEGORIES, asset.slug).toContain(asset.category);
       expect(asset.bbox.w, asset.slug).toBeGreaterThan(0);
     }

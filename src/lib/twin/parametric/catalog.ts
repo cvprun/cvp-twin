@@ -15,13 +15,8 @@ import type {TwinAsset} from '@/types/twin';
 
 /** 파라메트릭 에셋의 출처. 남의 저작물이 아니므로 라이선스가 'generated' 다. */
 export const BUILTIN_AUTHOR = 'CVP';
-export const BUILTIN_SOURCE_URL =
-  'https://github.com/cvprun/cvp-twin/tree/main/src/lib/twin/parametric';
 
-/** 내장 카탈로그 행의 갱신 시각. 빌더가 코드에 있으므로 시각이 뜻이 없어 고정한다. */
-export const BUILTIN_UPDATED_AT = '1970-01-01T00:00:00.000Z';
-
-/** 빌더마다 다른 열에 모든 행이 같은 열을 채워 카탈로그 행으로 편다(GLB · 썸네일이 없다). */
+/** 빌더마다 다른 열에 모든 행이 같은 열을 채워 카탈로그 행으로 편다. */
 export function builtinAssetOf(row: BuiltinCatalogRow): TwinAsset {
   return {
     slug: row.slug,
@@ -29,17 +24,13 @@ export function builtinAssetOf(row: BuiltinCatalogRow): TwinAsset {
     category: row.category,
     tags: row.tags,
     author: BUILTIN_AUTHOR,
-    source_url: BUILTIN_SOURCE_URL,
     license: 'generated',
     is_parametric: true,
     // 파라메트릭 행의 slug 는 빌더 id 다.
     builder_id: row.slug,
     params_schema: row.params_schema,
-    has_model: false,
-    thumbnail_version: null,
     bbox: row.bbox,
     anim_slots: row.anim_slots,
-    updated_at: BUILTIN_UPDATED_AT,
   };
 }
 

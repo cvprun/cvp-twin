@@ -14,16 +14,12 @@ function asset(builderId: string, overrides: Partial<TwinAsset> = {}): TwinAsset
     category: 'machine',
     tags: [],
     author: 'CVP',
-    source_url: 'https://example.test',
     license: 'generated',
     is_parametric: true,
     builder_id: builderId,
     params_schema: {},
-    has_model: false,
-    thumbnail_version: null,
     bbox: {w: 1, h: 1, d: 1},
     anim_slots: [],
-    updated_at: '2026-08-07T00:00:00Z',
     ...overrides,
   };
 }

@@ -62,7 +62,8 @@
   `torus` · `cylinderBetween` · `beam` 을 더했다. 재질은 뷰어와 썸네일이 같은 `parametricMaterial`
   (`lib/twin/parametric/geometry.ts`)로 만든다 — `glass` 는 비쳐 보이고, `lamp` · `led` 는 스스로 빛나며 상태색이
   덮지 않는다
-- **시드의 출처 주소**(`source_url`)를 이 저장소의 주소로 바꿨다. 앱의 주소는 비공개 저장소를 가리킨다
+- **시드의 출처 주소**(`source_url`)를 이 저장소의 주소로 바꿨다가, `0.7.0` 에서 열을 뺐다. 출처 주소 · 갱신 시각 ·
+  GLB 와 썸네일이 있는가(`has_model` · `thumbnail_version`)는 host 의 저장소가 아는 것이라 `TwinAsset` 에 두지 않는다
 - **`seed.test.ts`**: 생성한 SQL 을 앱의 커밋된 마이그레이션과 대조하던 건을 지웠다(SQL 은 앱이 만든다). 내장
   카탈로그의 건(빌더마다 하나 · slug 가 겹치지 않음 · 발자국과 채널의 꼴 · 한 번만 만듦)을 두었다
 - **공유 타입 · 스키마는 도메인만**: `types/twin.ts` · `schemas/twin.ts` 에는 라이브러리나 데모가 쓰는 것과 그것을

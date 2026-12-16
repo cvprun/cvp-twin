@@ -225,6 +225,9 @@ export interface TwinHost {
   /**
    * 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그 자리에서 한 번 그려
    * 메모리에 두고, 그 밖은 자리 표시 도형이다. 나중에 주소를 주면 그 그림을 쓴다.
+   *
+   * 인자는 `useAssets` 가 준 객체 그대로다. host 가 더 넓은 행을 주었으면 그 열(썸네일의 갱신 표지 등)을 읽어도
+   * 된다.
    */
   assetThumbnailUrl(asset: TwinAsset): string | null;
   /** 올린 GLB 의 주소. `null` 이면 자리 표시로 그린다. */

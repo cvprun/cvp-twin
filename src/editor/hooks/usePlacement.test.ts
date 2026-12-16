@@ -40,7 +40,6 @@ describe('usePlacement', () => {
         name: 'Press',
         is_parametric: false,
         builder_id: null,
-        has_model: true,
       })
     );
 

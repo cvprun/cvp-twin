@@ -23,11 +23,18 @@ vi.mock('@/lib/twin/asset-thumbnail', async importOriginal => ({
   createThumbnailSession: async () => ({render: bakeMock, dispose: () => {}}),
 }));
 
+/**
+ * host 가 자기 저장소의 열을 얹어 넘기는 넓은 행. 조각은 `thumbnail_version` 을 모르고, 목록의 객체를 그대로
+ * `thumbnailUrl` 에 넘긴다.
+ */
+interface StoredAsset extends TwinAsset {
+  thumbnail_version: string | null;
+}
+
 /** host 가 주는 썸네일 주소의 대역. 구운 시각(`thumbnail_version`)이 있을 때만 준다. */
 function thumbnailUrl(asset: TwinAsset): string | null {
-  return asset.thumbnail_version
-    ? `/thumbs/${asset.slug}?v=${asset.thumbnail_version}`
-    : null;
+  const version = (asset as StoredAsset).thumbnail_version;
+  return version ? `/thumbs/${asset.slug}?v=${version}` : null;
 }
 
 /** 받아 둔 카탈로그를 그리는 props(`useTwinAssetCatalog` 의 값과 같은 꼴). */
@@ -35,24 +42,21 @@ function catalog(assets: TwinAsset[]): AssetBrowserProps {
   return {assets, phase: 'ready', thumbnailUrl};
 }
 
-function asset(overrides: Partial<TwinAsset> & {slug: string}): TwinAsset {
+function asset(overrides: Partial<StoredAsset> & {slug: string}): StoredAsset {
   return {
     name: overrides.slug,
     category: 'machine',
     tags: [],
     author: 'CVP',
-    source_url: 'https://example.test',
     license: 'generated',
     is_parametric: true,
     builder_id: 'b',
     params_schema: {},
-    has_model: false,
     thumbnail_version: null,
     bbox: {w: 2, h: 1, d: 1},
     anim_slots: [],
-    updated_at: '2026-08-07T00:00:00Z',
     ...overrides,
-  } as TwinAsset;
+  };
 }
 
 describe('AssetBrowser preview', () => {
@@ -66,6 +70,19 @@ describe('AssetBrowser preview', () => {
     const image = container.querySelector('img');
     expect(image?.getAttribute('src')).toBe('/thumbs/baked?v=1k9');
     expect(image?.getAttribute('decoding')).toBe('async');
+  });
+
+  // 주소를 정하는 열(갱신 표지 등)은 host 의 것이다. 조각이 행을 베끼거나 좁히면 host 가 그 열을 읽지 못한다.
+  it('썸네일 주소를 물을 때 목록의 객체를 그대로 넘긴다', () => {
+    const stored = asset({slug: 'baked', thumbnail_version: '1k9'});
+    const asked = vi.fn(thumbnailUrl);
+
+    render(<AssetBrowser assets={[stored]} phase="ready" thumbnailUrl={asked} />);
+
+    expect(asked).toHaveBeenCalled();
+    for (const [received] of asked.mock.calls) {
+      expect(received).toBe(stored);
+    }
   });
 
   // jsdom 에는 WebGL 도 IntersectionObserver 도 없다. 그릴 수 없는 브라우저와 같다.

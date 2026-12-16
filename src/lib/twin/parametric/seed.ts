@@ -6,11 +6,7 @@
  * `catalog.test.ts` 가 본다. 레지스트리에 없는 빌더(host 가 따로 둔 것)의 행을 만들 때도 이 함수를 쓴다.
  */
 import {defaultParams} from '@/lib/twin/parametric';
-import {
-  BUILTIN_AUTHOR,
-  BUILTIN_SOURCE_URL,
-  BUILTIN_UPDATED_AT,
-} from '@/lib/twin/parametric/catalog';
+import {BUILTIN_AUTHOR} from '@/lib/twin/parametric/catalog';
 import {meshBounds} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder} from '@/lib/twin/parametric/types';
 import type {TwinAsset} from '@/types/twin';
@@ -23,7 +19,7 @@ function bboxOf(builder: ParametricBuilder): {w: number; h: number; d: number} {
 }
 
 /**
- * 빌더 하나의 카탈로그 행(GLB · 썸네일이 없다). 빌더를 실행하므로 화면이 없는 곳에서는 `builtinTwinAssets()` 를 쓴다.
+ * 빌더 하나의 카탈로그 행. 빌더를 실행하므로 화면이 없는 곳에서는 `builtinTwinAssets()` 를 쓴다.
  */
 export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
   return {
@@ -32,7 +28,6 @@ export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
     category: builder.category,
     tags: [...builder.tags],
     author: BUILTIN_AUTHOR,
-    source_url: BUILTIN_SOURCE_URL,
     license: 'generated',
     is_parametric: true,
     builder_id: builder.id,
@@ -40,13 +35,10 @@ export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
       string,
       unknown
     >,
-    has_model: false,
-    thumbnail_version: null,
     bbox: bboxOf(builder),
     anim_slots: (builder.anim ?? []).map(channel => ({
       name: channel.name,
       clip: channel.kind,
     })),
-    updated_at: BUILTIN_UPDATED_AT,
   };
 }

@@ -124,24 +124,28 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 포트가 주고받는 행에는 화면이 읽는 열과 `core` 의 입력 스키마 · 내보내기 파일이 싣는 열만 있다. 타입은
 `@cvprun/twin/core` 가 낸다.
 
-| 타입                | 열                                                                    | 쓰는 곳                                                                                              |
-| ------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `TwinScene`         | `id` · `name` · `version`                                             | 제목 줄의 이름, 저장 요청의 `expectedVersion`                                                        |
-| `TwinSceneDetail`   | 위에 더해 `document` · `bindings`                                     | `useScene` 의 결과. 캔버스와 데이터 연결                                                             |
-| `TwinDocumentSaved` | `version`                                                             | `useSaveDocument` 의 결과. 다음 저장이 되돌려 보낼 버전                                              |
-| `TwinScenario`      | `id` · `name` · `description` · `spec`                                | 각본 목록 · 재생. `description` 은 화면이 읽지 않고 입력 스키마와 내보내기 파일의 각본 항목이 싣는다 |
-| `TwinRecording`     | `id` · `name` · `ended_at` · `segment_count`                          | 기록 목록 · 되감기(조각을 0 번부터 `segment_count` 개 읽는다). 진행 중이면 `ended_at` 이 `null` 이다 |
-| `TwinModel`         | `id` · `name` · `file_name` · `byte_size` · `triangle_count` · `bbox` | 모델 탭의 카드 · 놓기(`file_name` 이 놓은 노드의 `key` 가 된다) · 바닥에 앉히기(`bbox`)              |
-| `TwinScreenImage`   | `id` · `name` · `width` · `height`                                    | 화면 그림 창의 카드                                                                                  |
+| 타입                | 열                                                                                                                                      | 쓰는 곳                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `TwinScene`         | `id` · `name` · `version`                                                                                                               | 제목 줄의 이름, 저장 요청의 `expectedVersion`                                                          |
+| `TwinSceneDetail`   | 위에 더해 `document` · `bindings`                                                                                                       | `useScene` 의 결과. 캔버스와 데이터 연결                                                               |
+| `TwinDocumentSaved` | `version`                                                                                                                               | `useSaveDocument` 의 결과. 다음 저장이 되돌려 보낼 버전                                                |
+| `TwinScenario`      | `id` · `name` · `description` · `spec`                                                                                                  | 각본 목록 · 재생. `description` 은 화면이 읽지 않고 입력 스키마와 내보내기 파일의 각본 항목이 싣는다   |
+| `TwinRecording`     | `id` · `name` · `ended_at` · `segment_count`                                                                                            | 기록 목록 · 되감기(조각을 0 번부터 `segment_count` 개 읽는다). 진행 중이면 `ended_at` 이 `null` 이다   |
+| `TwinModel`         | `id` · `name` · `file_name` · `byte_size` · `triangle_count` · `bbox`                                                                   | 모델 탭의 카드 · 놓기(`file_name` 이 놓은 노드의 `key` 가 된다) · 바닥에 앉히기(`bbox`)                |
+| `TwinScreenImage`   | `id` · `name` · `width` · `height`                                                                                                      | 화면 그림 창의 카드                                                                                    |
+| `TwinAsset`         | `slug` · `name` · `category` · `tags` · `author` · `license` · `is_parametric` · `builder_id` · `params_schema` · `bbox` · `anim_slots` | 에셋 브라우저의 카드 · 분류 · 검색 · 놓기(`bbox` 로 바닥에 앉히고 `params_schema` 로 속성 칸을 그린다) |
 
 - **host 는 더 넓은 행을 넘겨도 된다.** 자기 저장소의 열(프로젝트 · 만든 사람 · 시각 · 크기 등)을 둔 행을 그대로
   돌려주면 된다. 라이브러리는 위의 열만 읽고 나머지를 건드리지 않는다. 자기 화면(목록 · 설정)이 쓰는 열은 host 가 자기
   타입으로 든다(예: `interface MyScene extends TwinScene {updated_at: string}`)
 - 각본 · 기록이 어느 씬의 것인지는 host 가 가른다(`useScenarios(sceneId)` · `useRecordings(sceneId)` 가 그 씬의 것만
   돌려준다). 행에 씬을 가리키는 열이 없다
-- 포트가 행을 host 로 되돌려 주는 자리는 `assetThumbnailUrl(asset)` 하나다. 나머지 변경은 id 를 받는다
-- `TwinAsset`(카탈로그의 한 줄)은 성격이 다르다. 라이브러리가 스스로 만드는 행이고(`builtinTwinAssets()`) host 가 그
-  행을 그대로 내므로 열을 그대로 둔다
+- 포트가 행을 host 로 되돌려 주는 자리는 `assetThumbnailUrl(asset)` 하나다. 나머지 변경은 id 를 받는다. 이때 인자는
+  `useAssets` 가 준 객체 그대로다. host 가 넓은 행을 주었으면 그 열(썸네일의 갱신 표지 등)을 읽어 주소를 정한다
+- `TwinAsset`(카탈로그의 한 줄)도 같다. 라이브러리가 스스로 만드는 행(`builtinTwinAssets()`)에는 위의 열만 있고,
+  출처 주소 · 갱신 시각 · GLB 와 썸네일이 있는가처럼 host 의 저장소가 아는 것은 host 가 자기 타입에 얹는다(예:
+  `interface MyAsset extends TwinAsset {thumbnail_version: string | null}`). GLB 가 있는가는 `assetModelUrl(slug)`
+  이, 썸네일이 있는가는 `assetThumbnailUrl(asset)` 이 주소를 주는가로 정한다
 - **열을 더할 때**: 화면이 새 열을 읽게 되면 `src/types/twin.ts` 와 열의 집합을 고정한 `src/types/twin.test.ts`, 이
   표, `CHANGELOG.md` 를 함께 고친다. 필수 열을 더하는 것은 host 의 타입을 어긋나게 하는 변경이다
 
@@ -153,7 +157,7 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 | host                            | `useAssets` 가 돌려주는 것                                                                                                     |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | 서버가 없다                     | `builtinTwinAssets()` 그대로                                                                                                   |
-| 서버가 썸네일을 구워 둔다       | 서버가 `builtinTwinAssets()` 의 행에 `thumbnail_version` 만 채워 답한다. 서버의 표에는 slug 와 썸네일의 키만 둔다              |
+| 서버가 썸네일을 구워 둔다       | 서버가 `builtinTwinAssets()` 의 행에 자기 열(썸네일의 갱신 표지 등)을 얹어 답한다. 서버의 표에는 slug 와 썸네일의 키만 둔다    |
 | 서버에 자기 에셋(GLB)이 더 있다 | 위에 자기 표의 행을 이어 붙인다. 그 행은 `is_parametric: false` · `builder_id: null` 이고 slug 가 내장 것과 겹치지 않아야 한다 |
 
 - **내장 행을 자기 표에 베끼지 않는다.** 베끼면 라이브러리를 올릴 때마다 표를 다시 채워야 하고, 그 차례를 놓치면
@@ -281,7 +285,7 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
   (`failIfMajorPerformanceCaveat` 를 건 WebGL2 컨텍스트가 만들어지는가)
 - 페이지가 살아 있는 동안만 메모리에 둔다(blob 주소). 올리지 않고, 새로 고치면 다시 굽는다. CSP 는 `img-src blob:`
   이 필요하다
-- host 가 나중에 주소를 주면(구운 뒤 카탈로그를 다시 읽어 `thumbnail_version` 이 생기면) 1 로 바뀐다. 읽지 못한
+- host 가 나중에 주소를 주면(구운 뒤 카탈로그를 다시 읽어 `assetThumbnailUrl` 이 주소를 내면) 1 로 바뀐다. 읽지 못한
   주소는 그 주소로만 기억하므로, 다시 구워 주소(`?v=`)가 바뀌면 새 주소를 다시 건다
 - 굽기를 서버에 올려 두는 일(1)은 여전히 host 의 것이다. 구워 두면 첫 화면이 WebGL 없이 `<img>` 로 끝난다.
   루트의 `createThumbnailSession(assetModelUrl?)` 으로 세션을 열어 에셋마다 `render(asset)` 이 준 `Blob` 을 올리고,
@@ -304,7 +308,7 @@ twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 | `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                                                                                        |
 | `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                                                                                      |
 | `useValues` · `writeValues`                         | `useTwinValues`(캐시의 객체를 그대로 넘긴다. `values` · `offsetMs` 가 들어 있다) · `patchTwinValues`(값 쓰기 요청 하나. 실패는 던지고 응답의 `rejected` 를 그대로 넘긴다) |
-| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                                                                                      |
+| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`(`thumbnail_version` 은 앱이 얹은 열이다)                                             |
 | `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로. 경로가 `modelId` · `key` 만으로 정해지므로 `models.stableContentUrl` 은 참이다                                                             |
 | `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                                                                                          |
 | `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                                                                                            |

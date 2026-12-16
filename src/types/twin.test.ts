@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {
+  TwinAsset,
   TwinDocumentSaved,
   TwinModel,
   TwinRecording,
@@ -19,6 +20,20 @@ type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 const COLUMNS = {
+  asset: true satisfies Equal<
+    keyof TwinAsset,
+    | 'slug'
+    | 'name'
+    | 'category'
+    | 'tags'
+    | 'author'
+    | 'license'
+    | 'is_parametric'
+    | 'builder_id'
+    | 'params_schema'
+    | 'bbox'
+    | 'anim_slots'
+  >,
   scene: true satisfies Equal<keyof TwinScene, 'id' | 'name' | 'version'>,
   sceneDetail: true satisfies Equal<
     keyof TwinSceneDetail,
@@ -44,8 +59,8 @@ const COLUMNS = {
 };
 
 describe('host 포트의 행', () => {
-  it('일곱 타입의 열을 컴파일 시점에 고정한다', () => {
-    expect(Object.keys(COLUMNS)).toHaveLength(7);
+  it('여덟 타입의 열을 컴파일 시점에 고정한다', () => {
+    expect(Object.keys(COLUMNS)).toHaveLength(8);
   });
 
   it('host 는 더 넓은 행을 넘겨도 된다(자기 저장소의 열을 둔 채로)', () => {
@@ -62,5 +77,28 @@ describe('host 포트의 행', () => {
     const row: TwinModel = stored;
 
     expect(row.file_name).toBe('press.glb');
+  });
+
+  it('카탈로그도 더 넓은 행을 넘겨도 된다(출처 · 썸네일의 갱신 표지 등을 둔 채로)', () => {
+    const stored = {
+      slug: 'press',
+      name: 'Press',
+      category: 'machine' as const,
+      tags: ['press'],
+      author: 'CVP',
+      license: 'cc0' as const,
+      is_parametric: false,
+      builder_id: null,
+      params_schema: {},
+      bbox: {w: 1, h: 2, d: 3},
+      anim_slots: [],
+      source_url: 'https://example.test/press',
+      has_model: true,
+      thumbnail_version: '1k9',
+      updated_at: '2026-01-01T00:00:00.000Z',
+    };
+    const row: TwinAsset = stored;
+
+    expect(row.slug).toBe('press');
   });
 });

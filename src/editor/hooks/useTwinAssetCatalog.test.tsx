@@ -29,6 +29,26 @@ describe('useTwinAssetCatalog', () => {
     expect(result.current.thumbnailUrl).toBe(thumbnailUrl);
   });
 
+  // host 는 자기 저장소의 열을 얹은 행을 넘겨도 된다. 그 열로 주소를 정하므로 훅이 행을 베끼지 않는다.
+  it('host 가 넓은 행을 주면 그 객체를 그대로 내고, 썸네일 주소가 그 열을 읽는다', () => {
+    const stored = {...builtinTwinAssets()[0], thumbnail_version: '1k9'};
+    const rows: readonly TwinAsset[] = [stored];
+    const result = catalogOf(
+      createFakeHost(
+        {},
+        {
+          useAssets: () => ({data: rows, isLoading: false}),
+          assetThumbnailUrl: (asset: TwinAsset) =>
+            `/thumbs/${asset.slug}?v=${(asset as typeof stored).thumbnail_version}`,
+        }
+      )
+    );
+
+    const [asset] = result.current.assets ?? [];
+    expect(asset).toBe(stored);
+    expect(result.current.thumbnailUrl(asset)).toBe(`/thumbs/${stored.slug}?v=1k9`);
+  });
+
   it('받는 중이면 loading 이다', () => {
     const result = catalogOf(
       createFakeHost({}, {useAssets: () => ({data: undefined, isLoading: true})})

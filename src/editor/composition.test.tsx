@@ -46,16 +46,12 @@ const CONVEYOR: CatalogAsset = {
   category: 'conveyor',
   tags: ['conveyor'],
   author: 'CVP',
-  source_url: 'https://example.test',
   license: 'generated',
   is_parametric: true,
   builder_id: 'conveyor-belt',
   params_schema: {},
-  has_model: false,
-  thumbnail_version: null,
   bbox: {w: 6, h: 1, d: 1},
   anim_slots: [],
-  updated_at: '2026-12-14T00:00:00Z',
 };
 const CATALOG = [CONVEYOR];
 

@@ -474,12 +474,21 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 3 — `TwinAsset` 을 좁힌다 (S2)
 
-- [ ] `TwinAsset` 에서 넷을 빼고 `src/types/twin.test.ts` 에 여덟 번째를 더한다(§4.2)
-- [ ] `catalog.ts` · `seed.ts` · 가짜 host · 데모 host · 스토리의 준비물을 맞춘다. `./run build` 의 타입 오류가 0 이다
-- [ ] `assetThumbnailUrl` 이 host 의 객체를 그대로 받는다는 시험 둘을 더한다
-- [ ] `git grep -nE "source_url|has_model|thumbnail_version|BUILTIN_UPDATED_AT" -- src demo` 에 시험의 "넓은 행" 준비물만
+- [x] `TwinAsset` 에서 넷을 빼고 `src/types/twin.test.ts` 에 여덟 번째를 더한다(§4.2)
+- [x] `catalog.ts` · `seed.ts` · 가짜 host · 데모 host · 스토리의 준비물을 맞춘다. `./run build` 의 타입 오류가 0 이다
+- [x] `assetThumbnailUrl` 이 host 의 객체를 그대로 받는다는 시험 둘을 더한다
+- [x] `git grep -nE "source_url|has_model|thumbnail_version|BUILTIN_UPDATED_AT" -- src demo` 에 시험의 "넓은 행" 준비물만
       남는다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 데모 host · 스토리 · 가짜 host 에는 네 열을 적은 곳이 없었다(모두 `builtinTwinAssets()` 를 그대로 쓴다). 고친 준비물은
+  시험 넷뿐이다
+- `AssetBrowser` 의 시험은 썸네일 주소를 `thumbnail_version` 으로 정하던 대역을 그대로 두고, 그 열을 가진 넓은 행
+  (`StoredAsset`)을 시험 안에 따로 적었다. 조각이 목록의 객체를 그대로 넘기는지를 같은 참조로 본다
+- `BUILTIN_SOURCE_URL` · `BUILTIN_UPDATED_AT` 은 진입점으로 낸 적이 없어 공개 API 에서 빠지는 이름은 없다
+- 시험: 210 파일 · 2,910건(+3건)
 
 ### Phase 4 — 모습의 표지 (S4)
 
