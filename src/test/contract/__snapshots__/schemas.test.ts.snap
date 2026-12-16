@@ -1,0 +1,986 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`twinBindingInputSchema > 판정 1`] = `
+{
+  "id 가 실린 값 바인딩": {
+    "fail": [
+      "(뿌리) · unrecognized_keys · Unrecognized key: "id"",
+    ],
+  },
+  "id 가 실린 이미지 바인딩": {
+    "fail": [
+      "(뿌리) · unrecognized_keys · Unrecognized key: "id"",
+    ],
+  },
+  "null": {
+    "fail": [
+      "(뿌리) · invalid_type · Invalid input: expected object, received null",
+    ],
+  },
+  "target 이 너무 크다": {
+    "fail": [
+      "target.initial · custom · not an option",
+    ],
+  },
+  "값의 target 을 든 이미지 바인딩": {
+    "fail": [
+      "target.imageId · invalid_type · Invalid input: expected string, received undefined",
+    ],
+  },
+  "규칙이 너무 크다": {
+    "fail": [
+      "rules · custom · rules too large",
+    ],
+  },
+  "규칙이 배열이다": {
+    "fail": [
+      "rules · invalid_type · Invalid input: expected record, received array",
+    ],
+  },
+  "규칙이 없으면 빈 규칙": {
+    "pass": {
+      "key": "n1.temp",
+      "kind": "value",
+      "nodeId": "n1",
+      "rules": {},
+      "slot": "temp",
+      "target": {
+        "initial": 0,
+      },
+    },
+  },
+  "노드 id 65자": {
+    "fail": [
+      "nodeId · too_big · Too big: expected string to have <=64 characters",
+    ],
+  },
+  "노드 id 와 슬롯의 공백을 뗀다": {
+    "pass": {
+      "key": "oven-1.temp",
+      "kind": "value",
+      "nodeId": "n1",
+      "rules": {
+        "alarmAbove": 220,
+        "max": 300,
+        "min": 0,
+        "precision": 1,
+        "unit": "°C",
+        "warnAbove": 180,
+      },
+      "slot": "temp",
+      "target": {
+        "initial": 80,
+        "input": {
+          "kind": "number",
+          "max": 300,
+          "min": 0,
+          "step": 0.5,
+        },
+        "staleAfterSec": 5,
+      },
+    },
+  },
+  "모르는 종류": {
+    "fail": [
+      "kind · invalid_union · Invalid discriminator value. Expected 'value' | 'screen_image'",
+    ],
+  },
+  "빈 노드 id": {
+    "fail": [
+      "nodeId · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "슬롯 65자": {
+    "fail": [
+      "slot · too_big · Too big: expected string to have <=64 characters",
+    ],
+  },
+  "종류 없음": {
+    "fail": [
+      "kind · invalid_union · Invalid discriminator value. Expected 'value' | 'screen_image'",
+    ],
+  },
+  "처음 값이 형태와 다르다": {
+    "fail": [
+      "target.initial · custom · expected number",
+    ],
+  },
+  "키가 실린 이미지 바인딩": {
+    "fail": [
+      "(뿌리) · unrecognized_keys · Unrecognized key: "key"",
+    ],
+  },
+  "키가 없는 값 바인딩": {
+    "fail": [
+      "key · invalid_type · Invalid input: expected string, received undefined",
+    ],
+  },
+  "키가 틀린 값 바인딩": {
+    "fail": [
+      "key · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+}
+`;
+
+exports[`twinBindingsReplaceSchema > 판정 1`] = `
+{
+  "같은 노드의 같은 슬롯": {
+    "fail": [
+      "bindings.1.slot · custom · duplicate slot",
+    ],
+  },
+  "같은 키": {
+    "fail": [
+      "bindings.1.key · custom · duplicate key",
+    ],
+  },
+  "다른 노드의 같은 슬롯은 된다": {
+    "pass": {
+      "bindings": [
+        {
+          "key": "oven-1.temp",
+          "kind": "value",
+          "nodeId": "node_oven0001",
+          "rules": {
+            "alarmAbove": 220,
+            "max": 300,
+            "min": 0,
+            "precision": 1,
+            "unit": "°C",
+            "warnAbove": 180,
+          },
+          "slot": "temp",
+          "target": {
+            "initial": 80,
+            "input": {
+              "kind": "number",
+              "max": 300,
+              "min": 0,
+              "step": 0.5,
+            },
+            "staleAfterSec": 5,
+          },
+        },
+        {
+          "key": "oven-2.temp",
+          "kind": "value",
+          "nodeId": "n2",
+          "rules": {
+            "alarmAbove": 220,
+            "max": 300,
+            "min": 0,
+            "precision": 1,
+            "unit": "°C",
+            "warnAbove": 180,
+          },
+          "slot": "temp",
+          "target": {
+            "initial": 80,
+            "input": {
+              "kind": "number",
+              "max": 300,
+              "min": 0,
+              "step": 0.5,
+            },
+            "staleAfterSec": 5,
+          },
+        },
+      ],
+    },
+  },
+  "목록 없음": {
+    "fail": [
+      "bindings · invalid_type · Invalid input: expected array, received undefined",
+    ],
+  },
+  "목록이 객체": {
+    "fail": [
+      "bindings · invalid_type · Invalid input: expected array, received object",
+    ],
+  },
+  "빈 목록": {
+    "pass": {
+      "bindings": [],
+    },
+  },
+  "슬롯과 키가 모두 같다": {
+    "fail": [
+      "bindings.1.slot · custom · duplicate slot",
+      "bindings.1.key · custom · duplicate key",
+    ],
+  },
+  "한 줄이 틀렸다": {
+    "fail": [
+      "bindings.1.nodeId · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+}
+`;
+
+exports[`twinChannelKeySchema > 판정 1`] = `
+{
+  "128자": {
+    "pass": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  },
+  "129자": {
+    "fail": [
+      "(뿌리) · too_big · Too big: expected string to have <=128 characters",
+    ],
+  },
+  "공백": {
+    "fail": [
+      "(뿌리) · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+  "대문자": {
+    "fail": [
+      "(뿌리) · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+  "보통의 키": {
+    "pass": "oven-1.temp",
+  },
+  "빈 글자": {
+    "fail": [
+      "(뿌리) · too_small · Too small: expected string to have >=1 characters",
+      "(뿌리) · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+  "숫자": {
+    "fail": [
+      "(뿌리) · invalid_type · Invalid input: expected string, received number",
+    ],
+  },
+  "숫자로 시작": {
+    "pass": "0.a",
+  },
+  "점으로 시작": {
+    "fail": [
+      "(뿌리) · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+  "한 글자": {
+    "pass": "a",
+  },
+  "한글": {
+    "fail": [
+      "(뿌리) · invalid_format · Invalid string: must match pattern /^[a-z0-9][a-z0-9._-]*$/",
+    ],
+  },
+}
+`;
+
+exports[`twinChannelValueSchema > 판정 1`] = `
+{
+  "0": {
+    "pass": 0,
+  },
+  "NaN": {
+    "fail": [
+      "(뿌리) · invalid_union · Invalid input",
+    ],
+  },
+  "null": {
+    "fail": [
+      "(뿌리) · invalid_union · Invalid input",
+    ],
+  },
+  "객체": {
+    "fail": [
+      "(뿌리) · invalid_union · Invalid input",
+    ],
+  },
+  "글자 256자": {
+    "pass": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  },
+  "글자 257자": {
+    "fail": [
+      "(뿌리) · too_big · Too big: expected string to have <=256 characters",
+    ],
+  },
+  "무한대": {
+    "fail": [
+      "(뿌리) · invalid_union · Invalid input",
+    ],
+  },
+  "배열": {
+    "fail": [
+      "(뿌리) · invalid_union · Invalid input",
+    ],
+  },
+  "빈 글자": {
+    "pass": "",
+  },
+  "음수": {
+    "pass": -1.5,
+  },
+  "참": {
+    "pass": true,
+  },
+}
+`;
+
+exports[`twinDocumentSchema > 판정 1`] = `
+{
+  "nodes 객체": {
+    "fail": [
+      "nodes · invalid_type · Invalid input: expected array, received object",
+    ],
+  },
+  "nodes 없음": {
+    "fail": [
+      "nodes · invalid_type · Invalid input: expected array, received undefined",
+    ],
+  },
+  "null": {
+    "fail": [
+      "(뿌리) · invalid_type · Invalid input: expected object, received null",
+    ],
+  },
+  "version 0": {
+    "fail": [
+      "version · too_small · Too small: expected number to be >=1",
+    ],
+  },
+  "version 글자": {
+    "fail": [
+      "version · invalid_type · Invalid input: expected number, received string",
+    ],
+  },
+  "version 소수": {
+    "fail": [
+      "version · invalid_type · Invalid input: expected int, received number",
+    ],
+  },
+  "단위가 없는 v1": {
+    "pass": {
+      "nodes": [],
+      "version": 1,
+    },
+  },
+  "모르는 단위": {
+    "fail": [
+      "units · invalid_value · Invalid input: expected "meter"",
+    ],
+  },
+  "모르는 키와 아무 노드": {
+    "pass": {
+      "nodes": [
+        1,
+        "x",
+        null,
+        {
+          "a": 1,
+        },
+      ],
+      "theme": "dark",
+      "version": 2,
+    },
+  },
+  "배열": {
+    "fail": [
+      "(뿌리) · invalid_type · Invalid input: expected object, received array",
+    ],
+  },
+  "빈 문서": {
+    "pass": {
+      "nodes": [],
+      "units": "meter",
+      "version": 2,
+    },
+  },
+}
+`;
+
+exports[`twinScenarioCreateSchema > 판정 1`] = `
+{
+  "각본 없음": {
+    "fail": [
+      "spec · invalid_type · Invalid input: expected object, received undefined",
+    ],
+  },
+  "각본이 틀렸다": {
+    "fail": [
+      "spec.version · invalid_value · Invalid input: expected 1",
+    ],
+  },
+  "공백뿐인 이름": {
+    "fail": [
+      "name · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "빈 이름": {
+    "fail": [
+      "name · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "설명 2000자": {
+    "pass": {
+      "description": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "a",
+      "spec": {
+        "durationMs": 1000,
+        "events": [],
+        "initial": {},
+        "seed": 1,
+        "version": 1,
+      },
+    },
+  },
+  "설명 2001자": {
+    "fail": [
+      "description · too_big · Too big: expected string to have <=2000 characters",
+    ],
+  },
+  "설명의 공백을 뗀다": {
+    "pass": {
+      "description": "30초 동안",
+      "name": "승온",
+      "spec": {
+        "durationMs": 1000,
+        "events": [],
+        "initial": {},
+        "seed": 1,
+        "version": 1,
+      },
+    },
+  },
+  "이름 200자": {
+    "pass": {
+      "description": "",
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "spec": {
+        "durationMs": 1000,
+        "events": [],
+        "initial": {},
+        "seed": 1,
+        "version": 1,
+      },
+    },
+  },
+  "이름 201자": {
+    "fail": [
+      "name · too_big · Too big: expected string to have <=200 characters",
+    ],
+  },
+  "이름의 공백을 떼고 설명은 빈 글자로 채운다": {
+    "pass": {
+      "description": "",
+      "name": "승온",
+      "spec": {
+        "durationMs": 1000,
+        "events": [],
+        "initial": {},
+        "seed": 1,
+        "version": 1,
+      },
+    },
+  },
+}
+`;
+
+exports[`twinScenarioSpecSchema > 판정 1`] = `
+{
+  "noise: 음수 진폭은 크기로 읽는다": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [
+        {
+          "amplitude": 2,
+          "center": 1,
+          "key": "n::a",
+          "kind": "noise",
+          "periodMs": 500,
+          "t": 0,
+        },
+      ],
+      "initial": {},
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "noise: 주기 0": {
+    "fail": [
+      "events.0.periodMs · too_small · Too small: expected number to be >0",
+    ],
+  },
+  "null": {
+    "fail": [
+      "(뿌리) · invalid_type · Invalid input: expected object, received null",
+    ],
+  },
+  "ramp: from 없음": {
+    "fail": [
+      "events.0.from · invalid_type · Invalid input: expected number, received undefined",
+    ],
+  },
+  "ramp: 길이 0": {
+    "fail": [
+      "events.0.durationMs · too_small · Too small: expected number to be >0",
+    ],
+  },
+  "ramp: 통과": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [
+        {
+          "durationMs": 1,
+          "from": 0,
+          "key": "n::a",
+          "kind": "ramp",
+          "t": 0,
+          "to": 9,
+        },
+      ],
+      "initial": {},
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "set: 값 null": {
+    "fail": [
+      "events.0.value · invalid_union · Invalid input",
+    ],
+  },
+  "set: 빈 키": {
+    "fail": [
+      "events.0.key · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "set: 시각 음수": {
+    "fail": [
+      "events.0.t · too_small · Too small: expected number to be >=0",
+    ],
+  },
+  "set: 통과": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [
+        {
+          "key": "n::a",
+          "kind": "set",
+          "t": 0,
+          "value": "on",
+        },
+      ],
+      "initial": {},
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "version 2": {
+    "fail": [
+      "version · invalid_value · Invalid input: expected 1",
+    ],
+  },
+  "길이 음수": {
+    "fail": [
+      "durationMs · too_small · Too small: expected number to be >=0",
+    ],
+  },
+  "모르는 사건": {
+    "fail": [
+      "events.0.kind · invalid_union · Invalid discriminator value. Expected 'set' | 'ramp' | 'noise'",
+    ],
+  },
+  "모르는 키를 버린다": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [],
+      "initial": {},
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "빈 각본": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [],
+      "initial": {},
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "사건 10,001개": {
+    "fail": [
+      "events · too_big · Too big: expected array to have <=10000 items",
+    ],
+  },
+  "사건이 객체": {
+    "fail": [
+      "events · invalid_type · Invalid input: expected array, received object",
+    ],
+  },
+  "씨앗 글자": {
+    "fail": [
+      "seed · invalid_type · Invalid input: expected number, received string",
+    ],
+  },
+  "처음 값: 객체": {
+    "fail": [
+      "initial.n::a · invalid_union · Invalid input",
+    ],
+  },
+  "처음 값: 글자 257자": {
+    "fail": [
+      "initial.n::a · too_big · Too big: expected string to have <=256 characters",
+    ],
+  },
+  "처음 값: 수 · 불리언 · 글자 · null": {
+    "pass": {
+      "durationMs": 1000,
+      "events": [],
+      "initial": {
+        "n::a": 1,
+        "n::b": true,
+        "n::c": "x",
+        "n::d": null,
+      },
+      "seed": 1,
+      "version": 1,
+    },
+  },
+  "처음 값: 키 131자": {
+    "fail": [
+      "initial.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa · invalid_key · Invalid key in record",
+    ],
+  },
+}
+`;
+
+exports[`twinScenarioUpdateSchema > 판정 1`] = `
+{
+  "각본만": {
+    "pass": {
+      "spec": {
+        "durationMs": 1000,
+        "events": [],
+        "initial": {},
+        "seed": 1,
+        "version": 1,
+      },
+    },
+  },
+  "각본이 틀렸다": {
+    "fail": [
+      "spec.durationMs · too_small · Too small: expected number to be >=0",
+    ],
+  },
+  "모르는 키를 버린다": {
+    "pass": {
+      "name": "a",
+    },
+  },
+  "빈 객체": {
+    "pass": {},
+  },
+  "빈 이름": {
+    "fail": [
+      "name · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "설명만": {
+    "pass": {
+      "description": "",
+    },
+  },
+  "이름만": {
+    "pass": {
+      "name": "냉각",
+    },
+  },
+}
+`;
+
+exports[`twinScreenImageTargetSchema > 판정 1`] = `
+{
+  "UUID": {
+    "pass": {
+      "imageId": "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    },
+  },
+  "UUID 가 아니다": {
+    "fail": [
+      "imageId · invalid_format · Invalid string: must match pattern /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i",
+    ],
+  },
+  "값의 target": {
+    "fail": [
+      "imageId · invalid_type · Invalid input: expected string, received undefined",
+    ],
+  },
+  "대문자 UUID": {
+    "pass": {
+      "imageId": "5C1D2E3F-4A5B-4C6D-8E7F-9A0B1C2D3E4F",
+    },
+  },
+  "모르는 키를 버린다": {
+    "pass": {
+      "imageId": "5c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    },
+  },
+  "빈 객체": {
+    "fail": [
+      "imageId · invalid_type · Invalid input: expected string, received undefined",
+    ],
+  },
+}
+`;
+
+exports[`twinValueInputSchema > 판정 1`] = `
+{
+  "고르기": {
+    "pass": {
+      "kind": "select",
+      "options": [
+        "a",
+        "b",
+      ],
+    },
+  },
+  "고르기: 33개": {
+    "fail": [
+      "options · too_big · Too big: expected array to have <=32 items",
+    ],
+  },
+  "고르기: 목록 없음": {
+    "fail": [
+      "options · invalid_type · Invalid input: expected array, received undefined",
+    ],
+  },
+  "고르기: 빈 목록": {
+    "fail": [
+      "options · too_small · Too small: expected array to have >=1 items",
+    ],
+  },
+  "고르기: 빈 항목": {
+    "fail": [
+      "options.1 · too_small · Too small: expected string to have >=1 characters",
+    ],
+  },
+  "고르기: 앞뒤 공백을 뗀다": {
+    "pass": {
+      "kind": "select",
+      "options": [
+        "low",
+        "high",
+      ],
+    },
+  },
+  "고르기: 항목 65자": {
+    "fail": [
+      "options.0 · too_big · Too big: expected string to have <=64 characters",
+    ],
+  },
+  "글자": {
+    "pass": {
+      "kind": "text",
+    },
+  },
+  "모르는 종류": {
+    "fail": [
+      "kind · invalid_union · Invalid discriminator value. Expected 'number' | 'toggle' | 'text' | 'select'",
+    ],
+  },
+  "수": {
+    "pass": {
+      "kind": "number",
+    },
+  },
+  "수: 걸음 0": {
+    "fail": [
+      "step · too_small · Too small: expected number to be >0",
+    ],
+  },
+  "수: 걸음 음수": {
+    "fail": [
+      "step · too_small · Too small: expected number to be >0",
+    ],
+  },
+  "수: 범위와 걸음": {
+    "pass": {
+      "kind": "number",
+      "max": 10,
+      "min": 0,
+      "step": 0.5,
+    },
+  },
+  "수: 최소가 글자": {
+    "fail": [
+      "min · invalid_type · Invalid input: expected number, received string",
+    ],
+  },
+  "종류 없음": {
+    "fail": [
+      "kind · invalid_union · Invalid discriminator value. Expected 'number' | 'toggle' | 'text' | 'select'",
+    ],
+  },
+  "토글": {
+    "pass": {
+      "kind": "toggle",
+    },
+  },
+  "토글: 모르는 키를 버린다": {
+    "pass": {
+      "kind": "toggle",
+    },
+  },
+}
+`;
+
+exports[`twinValueTargetSchema > 판정 1`] = `
+{
+  "경계의 값": {
+    "pass": {
+      "initial": 10,
+      "input": {
+        "kind": "number",
+        "max": 10,
+        "min": 10,
+      },
+    },
+  },
+  "고르기에 불리언": {
+    "fail": [
+      "initial · custom · expected string",
+    ],
+  },
+  "글자에 수": {
+    "fail": [
+      "initial · custom · expected string",
+    ],
+  },
+  "끊김 기준 0": {
+    "fail": [
+      "staleAfterSec · too_small · Too small: expected number to be >=1",
+    ],
+  },
+  "끊김 기준 1초": {
+    "pass": {
+      "initial": 0,
+      "staleAfterSec": 1,
+    },
+  },
+  "끊김 기준 소수": {
+    "fail": [
+      "staleAfterSec · invalid_type · Invalid input: expected int, received number",
+    ],
+  },
+  "끊김 기준 하루": {
+    "pass": {
+      "initial": 0,
+      "staleAfterSec": 86400,
+    },
+  },
+  "끊김 기준 하루 넘음": {
+    "fail": [
+      "staleAfterSec · too_big · Too big: expected number to be <=86400",
+    ],
+  },
+  "모르는 키를 버린다": {
+    "pass": {
+      "initial": 1,
+    },
+  },
+  "목록에 없는 값": {
+    "fail": [
+      "initial · custom · not an option",
+    ],
+  },
+  "빈 객체": {
+    "fail": [
+      "initial · invalid_union · Invalid input",
+    ],
+  },
+  "수에 글자": {
+    "fail": [
+      "initial · custom · expected number",
+    ],
+  },
+  "저장된 모드": {
+    "pass": {
+      "initial": "auto",
+      "input": {
+        "kind": "select",
+        "options": [
+          "auto",
+          "manual",
+          "stop",
+        ],
+      },
+    },
+  },
+  "저장된 문": {
+    "pass": {
+      "initial": false,
+      "input": {
+        "kind": "toggle",
+      },
+    },
+  },
+  "저장된 속도": {
+    "pass": {
+      "initial": 0.5,
+      "staleAfterSec": 60,
+    },
+  },
+  "저장된 온도": {
+    "pass": {
+      "initial": 80,
+      "input": {
+        "kind": "number",
+        "max": 300,
+        "min": 0,
+        "step": 0.5,
+      },
+      "staleAfterSec": 5,
+    },
+  },
+  "처음 값 null": {
+    "fail": [
+      "initial · invalid_union · Invalid input",
+    ],
+  },
+  "처음 값 없음": {
+    "fail": [
+      "initial · invalid_union · Invalid input",
+    ],
+  },
+  "처음 값만(글자)": {
+    "pass": {
+      "initial": "auto",
+    },
+  },
+  "처음 값만(불리언)": {
+    "pass": {
+      "initial": false,
+    },
+  },
+  "처음 값만(수)": {
+    "pass": {
+      "initial": 0,
+    },
+  },
+  "최대보다 크다": {
+    "fail": [
+      "initial · custom · out of range",
+    ],
+  },
+  "최소가 최대보다 크다": {
+    "fail": [
+      "input.max · custom · max < min",
+    ],
+  },
+  "최소보다 작다": {
+    "fail": [
+      "initial · custom · out of range",
+    ],
+  },
+  "토글에 수": {
+    "fail": [
+      "initial · custom · expected boolean",
+    ],
+  },
+}
+`;

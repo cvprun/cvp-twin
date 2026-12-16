@@ -1,0 +1,149 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`새 씬의 첫 노드 > 첫 문서의 글자 1`] = `
+"{
+ "version": 2,
+ "units": "meter",
+ "nodes": [
+  {
+   "id": "<새 id 1>",
+   "name": "sky-dome",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#94a3b8",
+   "visible": true,
+   "locked": false,
+   "source": {
+    "kind": "parametric",
+    "builderId": "sky-dome",
+    "params": {
+     "preset": "clear",
+     "sunElevation": 45,
+     "sunAzimuth": 135,
+     "haze": 0.25,
+     "exposure": 1,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "<새 id 2>",
+   "name": "ground-plane",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "color": "#94a3b8",
+   "visible": true,
+   "locked": false,
+   "source": {
+    "kind": "parametric",
+    "builderId": "ground-plane",
+    "params": {
+     "surface": "epoxy",
+     "size": 400,
+     "tileSize": 6,
+     "walkways": false,
+     "tint": "neutral"
+    }
+   }
+  }
+ ]
+}"
+`;
+
+exports[`새 씬의 첫 노드 > 하늘과 지면을 기본 매개변수로 둔다 1`] = `
+[
+  {
+    "color": "#94a3b8",
+    "id": "<새 id 1>",
+    "locked": false,
+    "name": "sky-dome",
+    "position": [
+      0,
+      0,
+      0,
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+    ],
+    "scale": [
+      1,
+      1,
+      1,
+    ],
+    "source": {
+      "builderId": "sky-dome",
+      "kind": "parametric",
+      "params": {
+        "exposure": 1,
+        "haze": 0.25,
+        "preset": "clear",
+        "shadows": true,
+        "sunAzimuth": 135,
+        "sunElevation": 45,
+      },
+    },
+    "visible": true,
+  },
+  {
+    "color": "#94a3b8",
+    "id": "<새 id 2>",
+    "locked": false,
+    "name": "ground-plane",
+    "position": [
+      0,
+      0,
+      0,
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+    ],
+    "scale": [
+      1,
+      1,
+      1,
+    ],
+    "source": {
+      "builderId": "ground-plane",
+      "kind": "parametric",
+      "params": {
+        "size": 400,
+        "surface": "epoxy",
+        "tileSize": 6,
+        "tint": "neutral",
+        "walkways": false,
+      },
+    },
+    "visible": true,
+  },
+]
+`;

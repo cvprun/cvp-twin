@@ -72,6 +72,13 @@ React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · �
 
 - 라이브러리 시험은 `src/**/*.test.{ts,tsx}`, 데모 시험은 `demo/**/*.test.{ts,tsx}` 다(vitest 프로젝트 `lib` · `demo`)
 - E2E(`e2e-tests/`)는 `dist/` 를 `wrangler pages dev` 로 띄워 돈다. 모든 시험이 콘솔 오류 · 경고 · CSP 위반 0 을 본다. 준비물은 `e2e-tests/files/make.mjs` 가 만들고 결과 파일을 커밋한다
+- 계약 시험(`src/test/contract/`)의 스냅숏은 저장된 형식과 빌더의 정의에 대한 약속이다. 실패하면 `-u` 로 고치기 전에 그
+  변경이 저장된 씬 문서 · 바인딩 · 각본을 어긋나게 하는지부터 본다. 형식이나 빌더의 정의를 일부러 바꿀 때만
+  `./test run src/test/contract -u` 로 고치고, 바뀐 줄을 `CHANGELOG.md` 에 적는다([문서 형식](docs/guides/document-format.md) 의
+  "계약 시험")
+- 빌더 · 재질 · 썸네일 설정을 고치면 `src/lib/twin/parametric/catalog.test.ts` 가 실패한다.
+  `UPDATE_TWIN_CATALOG=1 ./test run src/lib/twin/parametric/catalog.test.ts` 로 생성 파일을 다시 쓰고, 바뀐 모습 표지
+  (`look`)의 수를 `CHANGELOG.md` 의 `Upgrade notes` 에 적는다
 - 라이브러리 코드의 출처와 기준 커밋은 [이식 기준](docs/guides/origin.md) 에 있다. 원본과 달리 고친 것은 그 "옮기며 바꾼 것" 에 적는다
 
 ## 글

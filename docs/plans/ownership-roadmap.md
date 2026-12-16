@@ -541,12 +541,21 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 6 — 계약 시험 받기 (S3)
 
-- [ ] `src/test/contract/` 에 시험 셋 · 준비물 셋 · `stable.ts` · 스냅숏 셋을 받는다(§4.4). 가져오는 줄과 머리 주석만
+- [x] `src/test/contract/` 에 시험 셋 · 준비물 셋 · `stable.ts` · 스냅숏 셋을 받는다(§4.4). 가져오는 줄과 머리 주석만
       고친다
-- [ ] 받은 그대로 통과한다(`./test run src/test/contract`). 쓰이지 않는 스냅숏이 0 이다
-- [ ] `dist-lib` 와 tarball 에 `test/contract` 가 없다
-- [ ] 규칙을 `CLAUDE.md` 와 `docs/guides/document-format.md` 에 적는다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] 받은 그대로 통과한다(`./test run src/test/contract`). 쓰이지 않는 스냅숏이 0 이다
+- [x] `dist-lib` 와 tarball 에 `test/contract` 가 없다
+- [x] 규칙을 `CLAUDE.md` 와 `docs/guides/document-format.md` 에 적는다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 받은 그대로 통과했다(시험 셋 · 28건). 스냅숏 셋은 받은 파일과 한 글자도 다르지 않고, 쓰이지 않는 스냅숏이 없다.
+  `0.6.0` 뒤에 형식과 빌더의 정의가 바뀌지 않았다는 뜻이다
+- 준비물 `fixtures/bindings.ts` 는 시험 파일이 아니라 진입점을 가져올 수 없다. 타입을 `@/types/twin` 에서 가져온다
+- 준비물의 머리 주석이 받아 쓰는 앱의 표 이름을 적고 있어 host 의 말로 다시 썼다. 시험의 이름(스냅숏의 열쇠)은 그대로다
+- `src/test` 는 타입 빌드에서 빠지고(`tsconfig.lib.json`) 어느 진입점에서도 닿지 않아 `dist-lib` 와 tarball 에 없다
+- 시험: 215 파일 · 2,974건(+3 파일 · +28건)
 
 ### Phase 7 — 주석 · 문서 · 변경 기록
 
