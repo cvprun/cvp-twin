@@ -441,11 +441,17 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 1 — `zod` 를 피어 의존으로 (S5)
 
-- [ ] `package.json` 의 세 목록을 고치고 잠금 파일을 맞춘다(§4.6)
-- [ ] `./run build:lib` 뒤 `dist-lib` 의 JS 가 `zod` 를 묶지 않고 가져오는지 본다(`grep -l "from 'zod'" dist-lib/schemas`)
-- [ ] `./run pack:check` 가 통과한다. 스모크가 `zod` 를 찾지 못하면 스모크 프로젝트의 의존성을 고친다
-- [ ] 문서 넷을 맞춘다(§4.6)
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `package.json` 의 세 목록을 고치고 잠금 파일을 맞춘다(§4.6)
+- [x] `./run build:lib` 뒤 `dist-lib` 의 JS 가 `zod` 를 묶지 않고 가져오는지 본다(`grep -l "from 'zod'" dist-lib/schemas`)
+- [x] `./run pack:check` 가 통과한다. 스모크가 `zod` 를 찾지 못하면 스모크 프로젝트의 의존성을 고친다
+- [x] 문서 넷을 맞춘다(§4.6)
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 꾸러미 스모크는 풀어 둔 꾸러미에서 위로 올라가 저장소의 `node_modules` 를 찾는다. `devDependencies` 의 `zod` 로 그대로
+  통과해 스모크 프로젝트는 고치지 않았다
+- 잠금 파일에서 `zod` 는 그대로 한 벌(`4.6.7`)이고 `dev` 표시만 붙었다
 
 ### Phase 2 — 올리기 한도를 host 가 준다 (S1)
 

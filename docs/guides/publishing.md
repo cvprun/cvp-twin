@@ -71,6 +71,12 @@
 
 ## 의존성
 
+`zod` 는 피어 의존이다(`peerDependencies`). `core` 가 스키마 객체(`twinDocumentSchema` · `twinChannelKeySchema` 등)를
+내고, 받아 쓰는 쪽이 그것을 자기 스키마에 끼운다(`z.record(twinChannelKeySchema, …)`). 두 쪽의 `zod` 가 다른 사본이면
+이 조합이 어긋나므로 인스턴스를 함께 쓴다. 이 저장소의 시험 · 데모 · Storybook · 꾸러미 스모크는 `devDependencies` 의
+같은 범위를 쓴다. `three` · `zustand` · `zundo` · `@radix-ui/*` 는 공개 API 가 그 패키지의 객체를 주고받지 않으므로
+`dependencies` 에 둔다.
+
 `@radix-ui/*` 는 한꺼번에 올린다(`./npm update` 뒤에 `package.json` 의 `@radix-ui/*` 를 모두 적는다). Radix 는 열린
 층(메뉴 · 대화상자 · 선택 목록)과 포커스 가두기를 모듈 전역 목록으로 세고, 패키지마다 내부 패키지
 (`react-dismissable-layer` · `react-focus-scope` · `react-focus-guards`)를 정확한 버전으로 가리킨다. 일부만 올리면
@@ -88,7 +94,7 @@
 
 | 항목      | 내용                                                                                                                                                                                                                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 피어 의존 | `react` · `react-dom` 19, `i18next` · `react-i18next`. `three` 는 의존(`dependencies`)이라 따로 설치하지 않아도 된다                                                                                                                        |
+| 피어 의존 | `react` · `react-dom` 19, `i18next` · `react-i18next`, `zod` 4. `three` 는 의존(`dependencies`)이라 따로 설치하지 않아도 된다                                                                                                               |
 | CSP       | `script-src 'wasm-unsafe-eval'`(GLB 의 Meshopt 압축을 푸는 wasm) · `img-src blob: data:` · `connect-src blob: data:`(GLB 안의 텍스처 · 카탈로그의 임시 썸네일) · `worker-src blob:`                                                         |
 | zod       | CSP 에 `'unsafe-eval'` 이 없으면 앱이 처음에 `z.config({jitless: true})` 를 부른다. 부르지 않으면 zod 가 eval 을 떠보는 것이 위반 보고로 남는다                                                                                             |
 | 번들      | 화면이 three 를 바로 가져온다. 첫 화면을 가볍게 하려면 `TwinViewer` · `TwinSceneEditor` 를 지연 로딩한다([공개 API](api.md))                                                                                                                |

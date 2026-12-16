@@ -72,7 +72,8 @@
     "i18next": ">=25",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-i18next": ">=15"
+    "react-i18next": ">=15",
+    "zod": "^4.6.7"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.17",
@@ -92,7 +93,6 @@
     "lucide-react": "^1.66.0",
     "tailwind-merge": "^3.7.0",
     "three": "^0.183.2",
-    "zod": "^4.6.7",
     "zundo": "^2.3.0",
     "zustand": "^5.0.12"
   },
@@ -133,7 +133,8 @@
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.5",
     "vitest": "^5.0.5",
-    "wrangler": "^4.156.1"
+    "wrangler": "^4.156.1",
+    "zod": "^4.6.7"
   },
   "config": {
     "devPort": 48945,

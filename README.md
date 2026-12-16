@@ -43,7 +43,7 @@ Recordings capture channel values over time and replay them on the same scene.
 ## Library
 
 ```sh
-npm i @cvprun/twin react react-dom i18next react-i18next
+npm i @cvprun/twin react react-dom i18next react-i18next zod
 ```
 
 The screens read and write nothing by themselves. You implement a **host port**, an object of

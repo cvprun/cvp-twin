@@ -40,7 +40,7 @@ React · three.js 용 디지털 트윈 씬 엔진 · 뷰어 · 씬 편집기
 ## 라이브러리
 
 ```sh
-npm i @cvprun/twin react react-dom i18next react-i18next
+npm i @cvprun/twin react react-dom i18next react-i18next zod
 ```
 
 화면은 스스로 아무것도 읽거나 쓰지 않는다. **host 포트**(훅을 모은 객체. 마운트 동안 같은 객체로, 모듈 상수이거나 프로젝트마다 만들어 `useMemo` 로 든다)를 구현해 `TwinHostProvider` 에
