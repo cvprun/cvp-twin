@@ -112,22 +112,22 @@
 
 ## 3. 결정 사항
 
-| #   | 결정                                                                                                                                                                                                |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | 화면마다 **화면 훅**(L2) 하나와 **본문**(L1) 하나를 낸다. `useTwinViewerScreen` · `TwinViewerBody`, `useTwinSceneEditorScreen` · `TwinSceneEditorBody` 다. 제목 줄과 받기 전의 틀은 본문에 없다     |
-| D2  | 화면 훅은 조각마다의 props 를 계산해 돌려준다(`header` · `body`). 본문은 그 props 를 조각에 펼치고 배치 클래스만 가진다. 조건(`live &&` 등)은 훅에 있다. 그리지 않는 조각의 props 는 `null` 이다    |
-| D3  | `TwinViewer` · `TwinSceneEditor` 는 화면 훅 · `SceneHeader` · `ScenePhaseFrame` · 본문으로 다시 짠다. 조립이 한 곳에만 있게 된다                                                                    |
-| D4  | 본문은 캔버스 컴포넌트를 `Canvas` prop 으로 받는다(기본은 `TwinCanvas`). 시험의 대역 · 지연 로딩 · 감싸기에 쓴다                                                                                    |
-| D5  | 이름에 `Screen` 을 붙인다. `useTwinEditor`(세션) · `useTwinSceneEditing`(저장)과 헷갈리지 않게 하려는 것이다                                                                                        |
-| D6  | 포트의 값 읽기는 `{values, offsetMs}` 다. `TwinValuesSnapshot` · `TwinValuesWriteResult` · `TWIN_VALUE_REJECT_REASONS` · `TwinValueRejectReason` · `mergeSnapshot` 을 지운다. host 의 전송 계약이다 |
-| D7  | 포트의 값 쓰기는 함수 `writeValues(sceneId, values): Promise<{rejected}>` 하나다. `useWriteValues` · `TwinValuesWriter` 를 지운다. 실패는 던진다                                                    |
-| D8  | 묶기(150 ms) · 차례로 보내기 · 낙관 반영 · 되돌리기 · 떠날 때 보내기는 L2 훅 `useTwinValueWriter` 가 한다. 낙관 값은 host 의 값 위에 얹는 덮개이고 `useTwinLiveData` 가 얹는다                      |
-| D9  | 덮개는 그 키의 마지막 묶음이 반영되고 host 의 값이 그 뒤로 바뀌었을 때 걷는다. 반영된 때 host 의 값이 이미 쓴 값이면 곧바로 걷는다. 실패 · 거절은 곧바로 걷는다                                     |
-| D10 | 묶는 창은 상수다(150 ms). prop 으로 열지 않는다. 바꿔야 할 까닭이 생기면 그때 연다                                                                                                                  |
-| D11 | 내장 카탈로그의 행을 생성 파일(`catalog-rows.ts`)로 커밋한다. `builtinTwinAssets()` 는 그 행을 펴서 돌려주고 빌더를 실행하지 않는다. `builtinTwinAsset(builder)` 는 그대로 빌더에서 만든다          |
-| D12 | 생성 파일과 빌더가 어긋나면 시험이 실패한다. `UPDATE_TWIN_CATALOG=1` 로 같은 시험이 파일을 다시 쓴다                                                                                                |
-| D13 | 진입점을 더 나누지 않는다. `0.5.0` 의 모듈 보존 빌드가 가져온 이름에서 닿는 모듈만 남긴다                                                                                                           |
-| D14 | 문서는 포트 · 공개 API 를 바꾸는 Phase 에서 함께 고친다(`CLAUDE.md` 의 "경계"). 변경 기록은 마지막 Phase 에서 쓴다                                                                                  |
+| #   | 결정                                                                                                                                                                                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | 화면마다 **화면 훅**(L2) 하나와 **본문**(L1) 하나를 낸다. `useTwinViewerScreen` · `TwinViewerBody`, `useTwinSceneEditorScreen` · `TwinSceneEditorBody` 다. 제목 줄과 받기 전의 틀은 본문에 없다                                                         |
+| D2  | 화면 훅은 조각마다의 props 를 계산해 돌려준다(`header` · `body`). 본문은 그 props 를 조각에 펼치고 배치 클래스만 가진다. 조건(`live &&` 등)은 훅에 있다. 그리지 않는 조각의 props 는 `null` 이다                                                        |
+| D3  | `TwinViewer` · `TwinSceneEditor` 는 화면 훅 · `SceneHeader` · `ScenePhaseFrame` · 본문으로 다시 짠다. 조립이 한 곳에만 있게 된다                                                                                                                        |
+| D4  | 본문은 캔버스 컴포넌트를 `Canvas` prop 으로 받는다(기본은 `TwinCanvas`). 시험의 대역 · 지연 로딩 · 감싸기에 쓴다                                                                                                                                        |
+| D5  | 이름에 `Screen` 을 붙인다. `useTwinEditor`(세션) · `useTwinSceneEditing`(저장)과 헷갈리지 않게 하려는 것이다                                                                                                                                            |
+| D6  | 포트의 값 읽기는 `{values, offsetMs}` 다. `TwinValuesSnapshot` · `TwinValuesWriteResult` · `TWIN_VALUE_REJECT_REASONS` · `TwinValueRejectReason` · `mergeSnapshot` 을 지운다. host 의 전송 계약이다                                                     |
+| D7  | 포트의 값 쓰기는 함수 `writeValues(sceneId, values): Promise<{rejected}>` 하나다. `useWriteValues` · `TwinValuesWriter` 를 지운다. 실패는 던진다                                                                                                        |
+| D8  | 묶기(150 ms) · 차례로 보내기 · 낙관 반영 · 되돌리기 · 떠날 때 보내기는 L2 훅 `useTwinValueWriter` 가 한다. 낙관 값은 host 의 값 위에 얹는 덮개이고 `useTwinLiveData` 가 얹는다. 이 훅은 진입점으로 내지 않는다(공개하는 것은 `useTwinValueControls` 다) |
+| D9  | 덮개는 그 키의 마지막 묶음이 반영된 뒤 host 가 값을 다시 줄 때(`data` 가 새 객체일 때) 걷는다. 반영된 때 host 의 값이 이미 쓴 값이면 곧바로 걷는다. 실패 · 거절은 곧바로 걷는다. 키마다의 값을 견주어 걷지 않는다(구현 중 바꿨다. Phase 2 의 기록)      |
+| D10 | 묶는 창은 상수다(150 ms). prop 으로 열지 않는다. 바꿔야 할 까닭이 생기면 그때 연다                                                                                                                                                                      |
+| D11 | 내장 카탈로그의 행을 생성 파일(`catalog-rows.ts`)로 커밋한다. `builtinTwinAssets()` 는 그 행을 펴서 돌려주고 빌더를 실행하지 않는다. `builtinTwinAsset(builder)` 는 그대로 빌더에서 만든다                                                              |
+| D12 | 생성 파일과 빌더가 어긋나면 시험이 실패한다. `UPDATE_TWIN_CATALOG=1` 로 같은 시험이 파일을 다시 쓴다                                                                                                                                                    |
+| D13 | 진입점을 더 나누지 않는다. `0.5.0` 의 모듈 보존 빌드가 가져온 이름에서 닿는 모듈만 남긴다                                                                                                                                                               |
+| D14 | 문서는 포트 · 공개 API 를 바꾸는 Phase 에서 함께 고친다(`CLAUDE.md` 의 "경계"). 변경 기록은 마지막 Phase 에서 쓴다                                                                                                                                      |
 
 ## 4. 설계
 
@@ -179,7 +179,7 @@ export interface TwinHost {
 
 ### 4.3 값 쓰기의 L2 (S3)
 
-새 파일 `src/viewer/hooks/useTwinValueWriter.ts`.
+새 파일 `src/viewer/hooks/useTwinValueWriter.ts`. 진입점으로 내지 않는다.
 
 ```ts
 export interface TwinValueWriter {
@@ -188,40 +188,41 @@ export interface TwinValueWriter {
   /** 보낼 것이 남았거나 보내는 중이다. */
   pending: boolean;
   /** 마지막 쓰기가 실패한 까닭. 다음 쓰기가 성공하면 걷힌다. */
-  error: Error | null;
+  error: unknown;
   /** 마지막 쓰기에서 거절된 키. */
   rejected: readonly {key: string}[];
   /** 실패 · 거절 표시를 걷는다. */
   dismiss(): void;
-  /** 답을 기다리는 값. 키 → 읽기이고 `null` 은 처음 값으로 되돌린 채널이다. `useTwinLiveData` 가 host 의 값 위에 얹는다. */
+  /** 답을 기다리는 값. 키 → 읽기이고 `null` 은 처음 값으로 되돌린 채널이다. host 의 값 위에 얹는다. */
   overlay: TwinValueOverlay;
-  /** host 가 준 값을 알린다. 덮개를 걷을 때를 정한다. `useTwinLiveData` 가 부른다. */
+  /** host 가 준 값을 알린다. 반영된 쓰기의 덮개를 이때 걷는다. */
   observe(data: TwinValuesData | undefined): void;
 }
 export function useTwinValueWriter(sceneId: string): TwinValueWriter;
 ```
 
-키마다 덮개 한 칸을 둔다: 읽기(`{value, at}` 또는 `null`) · 건 때의 host 읽기(`base`) · 이 키를 실은 마지막 묶음의
-번호 · 반영됐는지(`settled`).
+키마다 표시 하나를 둔다: 이 키를 실은 마지막 묶음의 번호 · 반영됐는지(`settled`) · 반영된 때 host 가 주고 있던
+`data`(`seen`).
 
-| 때        | 하는 일                                                                                                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `write`   | 키마다 칸을 놓는다. `at` 은 서버 시각(`Date.now() + offsetMs`)이다. 묶음에 얹고, 창이 열려 있지 않으면 연다                                                                                |
-| 창이 닫힘 | 묶음에 번호를 매겨 앞 요청 뒤에 잇는다(앞 요청이 늦게 닿아 새 값을 덮지 않게)                                                                                                              |
-| 반영됨    | 거절된 키의 칸을 걷는다. 나머지는, 그 키의 마지막 묶음이 이 묶음일 때만, host 의 값이 쓴 값과 같으면 걷고 아니면 `settled` 로 두며 `base` 를 지금 host 의 읽기로 바꾼다. `error` 를 걷는다 |
-| 실패      | 그 키의 마지막 묶음이 이 묶음인 칸을 걷는다. `error` 를 남기고 `rejected` 를 비운다                                                                                                        |
-| `observe` | `settled` 인 칸 가운데 host 의 읽기가 `base` 와 달라진 것을 걷는다(값이나 `at` 이 다르다)                                                                                                  |
-| 언마운트  | 창이 열려 있으면 닫고 곧바로 보낸다                                                                                                                                                        |
+| 때        | 하는 일                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `write`   | 창이 없으면 연다(묶음에 번호를 매긴다). 키마다 덮개에 값을 놓고 표시를 그 묶음으로 바꾼다. `at` 은 서버 시각(`Date.now() + offsetMs`)이다                                     |
+| 창이 닫힘 | 묶음을 앞 요청 뒤에 잇는다(앞 요청이 늦게 닿아 새 값을 덮지 않게)                                                                                                             |
+| 반영됨    | 그 키의 마지막 묶음이 이 묶음일 때만 본다. 거절된 키와 host 의 값이 이미 쓴 값인 키는 걷는다. 나머지는 `settled` 로 두고 `seen` 에 지금의 `data` 를 적는다. `error` 를 걷는다 |
+| 실패      | 그 키의 마지막 묶음이 이 묶음인 키를 걷는다. `error` 를 남기고 `rejected` 를 비운다                                                                                           |
+| `observe` | `settled` 인 키 가운데 `seen` 이 받은 `data` 와 다른 객체인 것을 걷는다(host 가 값을 다시 줬다)                                                                               |
+| 언마운트  | 창이 열려 있으면 닫고 곧바로 보낸다                                                                                                                                           |
 
-"host 의 값이 쓴 값과 같다" 는, 쓴 것이 값이면 host 의 읽기가 있고 값이 같으며 `at` 이 있는 것이고, 되돌림(`null`)이면
+"host 의 값이 이미 쓴 값이다" 는, 쓴 것이 값이면 host 의 읽기가 있고 값이 같으며 `at` 이 있는 것이고, 되돌림(`null`)이면
 host 의 읽기가 없거나 `at` 이 `null` 인 것이다.
 
-`useTwinLiveData(sceneId, bindings, options?)` 에 선택 인자 `{writer?: Pick<TwinValueWriter, 'overlay' | 'observe'>}` 를
-더한다. host 의 `data.values` 에 덮개를 얹은 것이 `channels` 다(덮개가 비면 host 의 객체 그대로다). `values` ·
-`updatedAt` · 끊김 판정이 모두 `channels` 를 본다. `data` 가 바뀌면 효과에서 `observe(data)` 를 부른다.
+`useTwinLiveData(sceneId, bindings)` 의 공개 꼴은 그대로 둔다. 같은 파일의 `useTwinLiveDataWith(sceneId, bindings,
+writer)` 가 덮개를 얹는다(진입점으로 내지 않는다). host 의 `data.values` 에 덮개를 얹은 것이 `channels` 다(덮개가
+비면 host 의 객체 그대로다). `values` · `updatedAt` · 끊김 판정이 모두 `channels` 를 본다. `data` 가 바뀌면 효과에서
+`observe(data)` 를 부른다.
 
-`useTwinValueControls` 는 `useTwinValueWriter` 와 `useTwinLiveData(…, {writer})` 를 잇는다. 반환(`live` · `panel`)의
-꼴은 그대로다.
+`useTwinValueControls` 는 `useTwinValueWriter` 와 `useTwinLiveDataWith` 를 잇는다. 반환(`live` · `panel`)의 꼴은
+그대로다.
 
 ### 4.4 뷰어 (S1)
 
@@ -423,24 +424,44 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 2. 값 쓰기를 L2 로 옮긴다 (S3)
 
-- [ ] `src/host/host.ts`: `useWriteValues` · `TwinValuesWriter` 를 지우고 `writeValues` · `TwinValuesWriteOutcome` 을
+- [x] `src/host/host.ts`: `useWriteValues` · `TwinValuesWriter` 를 지우고 `writeValues` · `TwinValuesWriteOutcome` 을
       더한다(§4.2). `src/host/hooks.ts` 를 맞춘다. `src/index.ts` 의 타입 내보내기를 맞춘다
-- [ ] `src/viewer/hooks/useTwinValueWriter.ts` 를 쓴다(§4.3). 시험 `useTwinValueWriter.test.tsx`(가짜 타이머):
+- [x] `src/viewer/hooks/useTwinValueWriter.ts` 를 쓴다(§4.3). 시험 `useTwinValueWriter.test.tsx`(가짜 타이머):
       창 안의 쓰기를 한 번에 보낸다 · 요청을 차례로 보낸다 · 덮개가 곧바로 선다 · `null` 은 채널을 뺀다 · 실패하면
       걷고 `error` 를 남긴다 · 거절된 키만 걷고 `rejected` 를 남긴다 · 반영 뒤 host 가 따라올 때까지 덮개가 남는다 ·
       host 가 따라오면 걷는다 · 반영된 때 host 가 이미 같은 값이면 곧바로 걷는다 · 보낼 것이 남은 키는 앞 묶음의
       결과로 걷지 않는다 · 언마운트하면 남은 쓰기를 보낸다 · `dismiss` 가 표시를 걷는다
-- [ ] `src/viewer/hooks/useTwinLiveData.ts`: 선택 인자와 덮개 얹기(§4.3). 시험: 덮개가 `values` · `channels` ·
+- [x] `src/viewer/hooks/useTwinLiveData.ts`: 선택 인자와 덮개 얹기(§4.3). 시험: 덮개가 `values` · `channels` ·
       `updatedAt` · 끊김 판정에 반영된다 · 덮개가 비면 `channels` 가 host 의 객체 그대로다 · `data` 가 바뀌면
       `observe` 를 부른다
-- [ ] `src/viewer/hooks/useTwinValueControls.ts` 를 잇는다. 시험의 host 대역을 `writeValues` 로 바꾼다
-- [ ] `src/viewer.ts` 에 `useTwinValueWriter` · `TwinValueWriter` · `TwinValueOverlay` 를 더한다
-- [ ] `src/host/fake-host.ts` · `demo/host/host.ts`: `writeValues` 를 구현한다(곧바로 쓰고 `{rejected: []}`)
-- [ ] `TwinViewer.test.tsx` 의 준비부(`spyWriter`)를 `writeValues` 대역으로 바꾼다. 단언은 "host 가 그 값을 받았다"
+- [x] `src/viewer/hooks/useTwinValueControls.ts` 를 잇는다. 시험의 host 대역을 `writeValues` 로 바꾼다
+- [x] ~~`src/viewer.ts` 에 `useTwinValueWriter` · `TwinValueWriter` · `TwinValueOverlay` 를 더한다~~ 내지 않는다(아래 기록)
+- [x] `src/host/fake-host.ts` · `demo/host/host.ts`: `writeValues` 를 구현한다(곧바로 쓰고 `{rejected: []}`)
+- [x] `TwinViewer.test.tsx` 의 준비부(`spyWriter`)를 `writeValues` 대역으로 바꾼다. 단언은 "host 가 그 값을 받았다"
       로 남긴다(창이 닫히기를 기다린다)
-- [ ] `docs/guides/host-port.md`(필수 항목 · L2 훅 표 · 대응 표) · `docs/guides/api.md`(뷰어 훅)를 고친다
-- [ ] 검증: `git grep -n "useWriteValues\|TwinValuesWriter" -- src demo` 가 0건이다. E2E 의 값 쓰기 건이 통과한다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] `docs/guides/host-port.md`(필수 항목 · L2 훅 표 · 대응 표) · `docs/guides/api.md`(뷰어 훅)를 고친다
+- [x] 검증: `git grep -n "useWriteValues\|TwinValuesWriter" -- src demo` 가 0건이다. E2E 의 값 쓰기 건이 통과한다
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- **덮개를 걷는 때를 바꿨다(D9).** 계획은 "반영된 뒤 그 키의 host 값이 달라졌을 때" 였다. 그러면 다른 화면의 쓰기가
+  끼어든 경우에 덮개가 남는다: 우리 쓰기의 답이 오기 전에 host 가 다른 화면의 값을 이미 받았고 서버의 마지막 값도
+  그것이면, 그 키는 더 바뀌지 않으므로 쓴 값을 계속 그린다. "host 가 값을 다시 줄 때(`data` 가 새 객체일 때)" 로
+  바꿨다. 반영된 뒤의 첫 읽기를 사실로 받는다. 받아 쓰는 앱이 캐시를 고치던 때의 동작과 가장 나쁜 경우가 같고
+  (쓰기 전에 떠난 읽기가 답보다 늦게 닿으면 옛 값이 잠깐 보인다), 답을 기다리는 동안에는 더 낫다(그사이의 읽기가 쓴
+  값을 덮지 않는다). host 가 할 일은 [host 포트](../guides/host-port.md)의 "채널 값의 꼴" 에 적었다
+- **`useTwinValueWriter` 를 진입점으로 내지 않는다.** 직접 짠 화면도 `useTwinValueControls` 의 `panel.onChange` 로
+  값을 쓴다. 덮개와 `observe` 는 두 훅 사이의 배관이라 공개 API 로 굳히지 않는다. `useTwinLiveData` 의 인자도
+  그대로 두고 덮개를 받는 꼴은 같은 파일의 `useTwinLiveDataWith` 로 갈랐다
+- `error` 는 `unknown` 이다(host 가 던진 것을 그대로 `errorText` 에 넘긴다). `null` 이 아니면 실패다
+- 씬이 바뀐 채 창이 열려 있으면 앞 씬의 묶음을 먼저 보낸다(같은 요청에 섞지 않는다). 묶음이 자기 씬과 host 의
+  함수를 든다
+- `TwinViewer.test.tsx` 에서 고친 것은 세 건의 준비부다: 값 쓰는 이 대역을 `writeValues` 대역으로 바꾸고, 쓰기가
+  150 ms 뒤에 닿으므로 "host 가 받았다" 를 기다려 본다. 실패 건은 실패가 쓰기 뒤에 생기므로 스위치를 한 번 누르는
+  동작을 더했다(전에는 실패한 상태의 대역을 넘겼다)
+- 시험 2,821건 → 2,842건(쓰는 이 16 · 값 읽기의 덮개 4 · 값 조작 1). 묶음 무게는 `viewer: TwinViewer` 468,135 B →
+  470,224 B 다
 
 ### Phase 3. 뷰어를 화면 훅과 본문으로 가른다 (S1)
 
@@ -485,7 +506,7 @@ export interface TwinSceneEditorBodyProps {
 ### Phase 6. 변경 기록 · 버전 `0.6.0` · 전체 검증
 
 - [ ] `CHANGELOG.md` 에 `0.6.0` 절을 쓴다(영어). Breaking changes: 값 읽기의 꼴 · 지운 이름 넷과 `mergeSnapshot` ·
-      `useWriteValues` → `writeValues`. Added: 화면 훅 둘 · 본문 둘 · `Canvas` prop · `useTwinValueWriter` · 정적
+      `useWriteValues` → `writeValues`. Added: 화면 훅 둘 · 본문 둘 · `Canvas` prop · 정적
       카탈로그. Upgrade notes: §4.7
 - [ ] `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 넷을 적는다. `README.md` · `README.ko.md` 의 진입점 표를 맞춘다
 - [ ] 버전을 세 곳에서 올린다(`package.json` · `src/core.ts` 의 `VERSION` · `package-lock.json`). 변경 기록에 날짜를

@@ -26,7 +26,6 @@ import {
   useUploadScreenImage,
   useValues,
   useWritable,
-  useWriteValues,
 } from '@/host/hooks';
 import {createTwinNode, EMPTY_TWIN_DOCUMENT} from '@/lib/twin/document';
 import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
@@ -64,19 +63,28 @@ describe('createFakeHost — 필수 항목', () => {
     ).toBe(false);
   });
 
-  it('값을 쓰면 읽기에 곧바로 보이고, null 은 처음 값으로 되돌린다', () => {
+  it('값을 쓰면 답이 풀릴 때 읽기에 보이고, null 은 처음 값으로 되돌린다', async () => {
     const host = createFakeHost({values: {'belt.speed': {value: 1, at: null}}});
     const {result} = hook(host, () => ({
       values: useValues('scene-1', {enabled: true}),
-      writer: useWriteValues('scene-1'),
+      fns: useHostFunctions(),
     }));
 
     expect(result.current.values.data?.values['belt.speed'].value).toBe(1);
-    act(() => result.current.writer.write({'belt.speed': 3, 'lamp.on': true}));
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.fns.writeValues('scene-1', {
+        'belt.speed': 3,
+        'lamp.on': true,
+      });
+    });
+    expect(outcome).toEqual({rejected: []});
     expect(result.current.values.data?.values['belt.speed'].value).toBe(3);
     expect(result.current.values.data?.values['lamp.on'].value).toBe(true);
 
-    act(() => result.current.writer.write({'belt.speed': null}));
+    await act(async () => {
+      await result.current.fns.writeValues('scene-1', {'belt.speed': null});
+    });
     expect(result.current.values.data?.values['belt.speed']).toBeUndefined();
   });
 

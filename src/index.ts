@@ -57,7 +57,7 @@ export type {
   TwinValuesData,
   TwinValuesPatch,
   TwinValuesQuery,
-  TwinValuesWriter,
+  TwinValuesWriteOutcome,
 } from '@/host/host';
 export {useFormatDateTime, useHostFeatures, type TwinHostFeatures} from '@/host/hooks';
 

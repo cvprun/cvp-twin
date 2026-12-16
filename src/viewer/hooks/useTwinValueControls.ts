@@ -2,11 +2,12 @@ import {useMemo} from 'react';
 
 import {useTranslation} from 'react-i18next';
 
-import {useHostFunctions, useWriteValues} from '@/host/hooks';
+import {useHostFunctions} from '@/host/hooks';
 import {twinNs} from '@/i18n/useTwinI18n';
 import type {TwinNode} from '@/lib/twin/document';
 import {valueEntriesOf, type TwinValueBindingEntry} from '@/lib/twin/readings';
-import {useTwinLiveData, type TwinLiveData} from '@/viewer/hooks/useTwinLiveData';
+import {useTwinLiveDataWith, type TwinLiveData} from '@/viewer/hooks/useTwinLiveData';
+import {useTwinValueWriter} from '@/viewer/hooks/useTwinValueWriter';
 import type {TwinBinding, TwinChannelValue, TwinValueReading} from '@/types/twin';
 
 export interface TwinValueControlsOptions {
@@ -18,7 +19,7 @@ export interface TwinValueControlsOptions {
 export interface TwinValuesPanelState {
   /** 값 바인딩마다 한 줄. 없으면 값 패널을 열 것이 없다. */
   entries: readonly TwinValueBindingEntry[];
-  /** 서버의 채널 값(별칭 키 → 값 · 받은 시각). */
+  /** 채널 값(별칭 키 → 값 · 받은 시각). 답을 기다리는 쓰기가 얹혀 있다. */
   channels: Readonly<Record<string, TwinValueReading>>;
   /** 끊긴 채널의 값 키. */
   staleKeys: ReadonlySet<string>;
@@ -40,22 +41,26 @@ export interface TwinValueControls {
   panel: TwinValuesPanelState;
 }
 
-/** 씬의 채널 값을 받고 쓴다 — 라이브 제공자와 값 패널의 쓰기 · 되돌리기 · 실패 문구. */
+/**
+ * 씬의 채널 값을 받고 쓴다 — 라이브 제공자와 값 패널의 쓰기 · 되돌리기 · 실패 문구. 쓰기는 묶어 보내고(150 ms)
+ * 답을 기다리는 동안 쓴 값을 먼저 그린다(`useTwinValueWriter`). host 는 `writeValues` 로 요청 하나만 보낸다.
+ */
 export function useTwinValueControls(
   sceneId: string,
   {nodes, bindings}: TwinValueControlsOptions
 ): TwinValueControls {
   const {t} = useTranslation(twinNs);
   const {errorText} = useHostFunctions();
-  const live = useTwinLiveData(sceneId, bindings);
-  const writer = useWriteValues(sceneId);
+  const writer = useTwinValueWriter(sceneId);
+  const live = useTwinLiveDataWith(sceneId, bindings, writer);
   const entries = useMemo(() => valueEntriesOf(nodes, bindings), [bindings, nodes]);
 
-  const error = writer.error
-    ? t('values.writeFailed', {message: errorText(writer.error)})
-    : writer.rejected.length > 0
-      ? t('values.rejected', {keys: writer.rejected.map(item => item.key).join(', ')})
-      : null;
+  const error =
+    writer.error !== null
+      ? t('values.writeFailed', {message: errorText(writer.error)})
+      : writer.rejected.length > 0
+        ? t('values.rejected', {keys: writer.rejected.map(item => item.key).join(', ')})
+        : null;
 
   return {
     live,

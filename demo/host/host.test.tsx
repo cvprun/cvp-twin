@@ -93,20 +93,23 @@ describe('데모 host', () => {
     expect(store.getState().scene?.bindings).toEqual(saved);
   });
 
-  it('값을 쓰면 스냅숏에 곧바로 보이고, null 은 처음 값으로 되돌린다', () => {
+  it('값을 쓰면 답이 풀릴 때 읽기에 보이고, null 은 처음 값으로 되돌린다', async () => {
     const {host} = setup();
-    const {result} = renderHook(() => ({
-      values: host.useValues(SCENE_ID, {enabled: true}),
-      writer: host.useWriteValues(SCENE_ID),
-    }));
-    const before = result.current.values.data;
+    const {result} = renderHook(() => host.useValues(SCENE_ID, {enabled: true}));
+    const before = result.current.data;
 
-    act(() => result.current.writer.write({'belt-1.speed': 1.6}));
-    expect(result.current.values.data?.values['belt-1.speed']?.value).toBe(1.6);
-    expect(result.current.values.data).not.toBe(before);
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await host.writeValues(SCENE_ID, {'belt-1.speed': 1.6});
+    });
+    expect(outcome).toEqual({rejected: []});
+    expect(result.current.data?.values['belt-1.speed']?.value).toBe(1.6);
+    expect(result.current.data).not.toBe(before);
 
-    act(() => result.current.writer.write({'belt-1.speed': null}));
-    expect(result.current.values.data?.values).toEqual({});
+    await act(async () => {
+      await host.writeValues(SCENE_ID, {'belt-1.speed': null});
+    });
+    expect(result.current.data?.values).toEqual({});
   });
 
   it('값 읽기는 값이 그대로면 같은 객체다', () => {

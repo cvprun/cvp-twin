@@ -6,7 +6,7 @@ import TwinViewer, {type TwinViewerProps} from '@/viewer/TwinViewer';
 import type {TwinCanvasProps} from '@/canvas/TwinCanvas';
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost, fakeScene, type FakeTwinHostSeed} from '@/host/fake-host';
-import type {TwinHost, TwinValuesWriter} from '@/host/host';
+import type {TwinHost} from '@/host/host';
 import type {
   TwinBinding,
   TwinRecording,
@@ -103,15 +103,9 @@ function now(
   return {value, at} as TwinValueReading;
 }
 
-function spyWriter(overrides: Partial<TwinValuesWriter> = {}): TwinValuesWriter {
-  return {
-    write: vi.fn(),
-    pending: false,
-    error: null,
-    rejected: [],
-    dismiss: vi.fn(),
-    ...overrides,
-  };
+/** host 의 값 쓰기 대역. 받은 것을 적기만 하고 값은 바꾸지 않는다. 쓰기는 묶여 나가므로 닿기를 기다려 본다. */
+function spyWriteValues() {
+  return vi.fn<TwinHost['writeValues']>(async () => ({rejected: []}));
 }
 
 /**
@@ -333,22 +327,26 @@ describe('TwinViewer', () => {
   });
 
   it('값을 바꾸면 채널 키로 쓰고, 처음 값으로는 받은 채널만 되돌린다', async () => {
-    const writer = spyWriter();
+    const writeValues = spyWriteValues();
     await renderViewer(
       {
         scene: scene([binding(), toggle]),
         writable: true,
         values: {'n1.temp': now(50, null), 'n1.door': now(false)},
       },
-      {useWriteValues: () => writer}
+      {writeValues}
     );
 
     await userEvent.click(screen.getByRole('button', {name: 'values.toggle'}));
     await userEvent.click(screen.getByRole('switch', {name: 'Oven · door'}));
-    expect(writer.write).toHaveBeenLastCalledWith({'n1.door': true});
+    await waitFor(() =>
+      expect(writeValues).toHaveBeenLastCalledWith('scene-1', {'n1.door': true})
+    );
 
     await userEvent.click(screen.getByRole('button', {name: 'values.reset'}));
-    expect(writer.write).toHaveBeenLastCalledWith({'n1.door': null});
+    await waitFor(() =>
+      expect(writeValues).toHaveBeenLastCalledWith('scene-1', {'n1.door': null})
+    );
   });
 
   it('가짜 host 에 쓴 값이 스위치에 곧바로 보인다', async () => {
@@ -361,20 +359,29 @@ describe('TwinViewer', () => {
     await userEvent.click(screen.getByRole('button', {name: 'values.toggle'}));
     await userEvent.click(screen.getByRole('switch', {name: 'Oven · door'}));
 
-    expect(host.state.values['n1.door'].value).toBe(true);
+    expect(screen.getByRole('switch', {name: 'Oven · door'})).toBeChecked();
+    await waitFor(() => expect(host.state.values['n1.door'].value).toBe(true));
     expect(screen.getByRole('switch', {name: 'Oven · door'})).toBeChecked();
   });
 
   it('쓰기가 실패하면 값 패널에 까닭을 보인다', async () => {
     await renderViewer(
       {scene: scene([binding(), toggle]), writable: true},
-      {useWriteValues: () => spyWriter({error: new Error('forbidden')})}
+      {
+        writeValues: async () => {
+          throw new Error('forbidden');
+        },
+      }
     );
 
     await userEvent.click(screen.getByRole('button', {name: 'values.toggle'}));
+    await userEvent.click(screen.getByRole('switch', {name: 'Oven · door'}));
     expect(
-      within(screen.getByRole('region', {name: 'values.title'})).getByRole('alert')
+      await within(screen.getByRole('region', {name: 'values.title'})).findByRole(
+        'alert'
+      )
     ).toHaveTextContent('values.writeFailed');
+    expect(screen.getByRole('switch', {name: 'Oven · door'})).not.toBeChecked();
   });
 
   it('되감기 · What-if 이 아니면 값 단추가 있고, 값 바인딩이 없으면 없다', async () => {

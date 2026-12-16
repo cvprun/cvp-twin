@@ -61,10 +61,6 @@ export function useValues(sceneId: string, options: {enabled: boolean}) {
   return useTwinHost().useValues(sceneId, options);
 }
 
-export function useWriteValues(sceneId: string) {
-  return useTwinHost().useWriteValues(sceneId);
-}
-
 export function useAssets() {
   return useTwinHost().useAssets();
 }
@@ -92,6 +88,7 @@ export function useHostFunctions() {
     assetModelUrl: host.assetModelUrl,
     assetThumbnailUrl: host.assetThumbnailUrl,
     modelContentUrl: host.modelContentUrl,
+    writeValues: host.writeValues,
     errorText: host.errorText,
     saveConflict: host.saveConflict,
     saveThumbnail: host.thumbnail?.save,

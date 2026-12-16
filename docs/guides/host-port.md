@@ -42,7 +42,7 @@ export interface HostMutation<V, R = unknown> {
 | `useScene(sceneId)`               | 씬의 머리 · 문서 · 바인딩(`TwinSceneDetail`, 아래 "행의 꼴"). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다                                                                                           |
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                                                                                                                         |
 | `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: `values` + `offsetMs`. 아래 "채널 값의 꼴"). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                                                                                                       |
-| `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                                                                                                                             |
+| `writeValues(sceneId, values)`    | 채널 값을 쓴다(훅이 아닌 함수). `values` 는 키 → 값이고 `null` 은 처음 값으로 되돌린다. 요청 하나를 보내고 `{rejected}`(반영하지 못한 키)로 답한다. 쓰지 못하면 던진다. 아래 "채널 값의 꼴"                                                                           |
 | `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다                                                                                                         |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                                                                                                                |
 | `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"                                                                                                            |
@@ -55,9 +55,11 @@ export interface HostMutation<V, R = unknown> {
 
 - host 객체는 마운트되어 있는 동안 같은 객체다. 모듈 상수로 두거나 범위마다 만든다(아래 "host 의 수명과 범위")
 - 질의가 같은 값이면 같은 객체를 돌려준다. 렌더마다 새 배열 · 객체를 돌려주면 그 값에 걸린 effect 가 되풀이된다
-- 값 읽기의 캐시 · 다시 읽기(폴링 · 알림) · 쓰기 묶기(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게)는 host 의 일이다.
-  쓰면 읽기에 먼저 반영해 화면이 곧바로 따라오게 하고, 실패 · 거절된 키는 되돌린다. 값을 스냅숏으로 바꾸고(값 키
-  `nodeId::slot` 의 지도) 끊김을 재는 일은 라이브러리(`useTwinLiveData`)가 한다
+- 값 읽기의 캐시 · 다시 읽기(폴링 · 알림)는 host 의 일이다. 값을 값 키(`nodeId::slot`)의 지도로 바꾸고 끊김을 재는
+  일은 라이브러리(`useTwinLiveData`)가 한다
+- 값 쓰기에서 host 가 하는 일은 요청 하나를 보내는 것뿐이다(`writeValues`). 쓰기를 묶고(슬라이더를 끄는 동안
+  쏟아지지 않게) 답을 기다리는 동안 쓴 값을 먼저 그리고 실패 · 거절된 키를 되돌리는 일은 라이브러리
+  (`useTwinValueControls`)가 한다. 아래 "채널 값의 꼴"
 - 주소 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등). 제목 줄의 앞 · 끝(`headerStart` ·
   `headerEnd`)에 host 의 빵부스러기 · 단추를 둔다. 불러오는 중 · 읽기 실패 · 없는 씬은 화면이 그린다
 
@@ -126,6 +128,25 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
   한다. 화면은 그 참조로 다시 그릴지 정한다. 렌더마다 새 객체를 주면 값에 걸린 effect 가 되풀이된다
 - `at` 은 서버가 받은 시각이다. 끊김 판정(`staleAfterSec`)과 값 패널의 갱신 시각을 이것과 `offsetMs` 로 잰다
 
+`writeValues(sceneId, values)` 는 받은 값을 그대로 한 번 보낸다. 화면이 바라는 나머지는 라이브러리가 한다.
+
+| 일             | 라이브러리가 하는 것                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| 묶기           | 첫 쓰기에서 창(150 ms)을 열고 창 안의 쓰기를 한 번에 넘긴다. 같은 키는 마지막 값이 남는다                   |
+| 차례           | 앞 요청의 답이 온 뒤에 다음 요청을 넘긴다                                                                   |
+| 먼저 그리기    | 쓴 값을 `useValues` 의 값 위에 얹어 그린다(값 패널 · 캔버스 · 기록). 받은 시각은 `Date.now() + offsetMs` 다 |
+| 실패 · 거절    | 던지면 그 묶음의 키를, `rejected` 에 든 키를 곧바로 걷고(host 의 값으로 돌아간다) 값 패널에 까닭을 적는다   |
+| 반영된 뒤      | host 가 `useValues` 로 값을 다시 줄 때 얹은 값을 걷는다. 답이 왔을 때 이미 쓴 값이 와 있으면 곧바로 걷는다  |
+| 화면을 떠날 때 | 창에 남은 쓰기를 곧바로 넘긴다(그래서 훅이 아니라 함수다)                                                   |
+
+- **반영된 값이 `useValues` 에 보이게 한다.** 답한 뒤 자기 캐시에 넣거나 다시 읽는다(서버가 변경을 알려 주면 그
+  알림으로 읽어도 된다). 그때 `data` 가 새 객체가 되고 라이브러리가 얹은 값을 걷는다. `data` 는 값이 바뀌었거나
+  다시 읽었을 때만 새 객체여야 한다
+- 쓰기 전에 떠난 읽기가 답보다 늦게 닿으면 옛 값이 잠깐 보인다. 요청을 보낼 때 받는 중인 읽기를 멈추면 그런 일이
+  없다
+- 답을 기다리는 키의 값은 host 가 그사이 무엇을 주든 쓴 값으로 그린다
+- `rejected` 의 항목은 `key` 만 읽는다. 거절한 까닭 같은 필드를 더 실어도 된다
+
 ## 선택 묶음
 
 묶음을 주면 그 기능이 켜지고 빼면 꺼진다. L2 훅이 묶음의 있고 없음을 읽어, 없으면 조각에 그 데이터 · 콜백을
@@ -173,7 +194,7 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 | `useScene`                                                                                    | `useScenePhase`(`useTwinSceneEditing` · `useTwinViewerScene` 이 쓴다). `refetch` 는 충돌 뒤 다시 불러오기 · 다시 시도                                                                                                            |
 | `useWritable`                                                                                 | `useTwinSceneEditing` · `useTwinViewerScene`                                                                                                                                                                                     |
 | `useValues`                                                                                   | `useTwinLiveData`(`useTwinValueControls` 가 쓴다)                                                                                                                                                                                |
-| `useWriteValues`                                                                              | `useTwinValueControls`                                                                                                                                                                                                           |
+| `writeValues`                                                                                 | `useTwinValueControls`(쓰기를 묶어 보내고 답을 기다리는 동안 쓴 값을 먼저 그린다)                                                                                                                                                |
 | `useAssets` · `assetThumbnailUrl`                                                             | `useTwinAssetCatalog`                                                                                                                                                                                                            |
 | `assetModelUrl` · `modelContentUrl`                                                           | `useTwinModelUrls`(`modelContentUrl` 은 `models.useModels` 의 목록과 함께 읽는다. `models.stableContentUrl` 이 참이면 목록을 읽지 않는다)                                                                                        |
 | `useFormatDateTime`                                                                           | `useTwinViewerScene` · `useFormatDateTime`                                                                                                                                                                                       |
@@ -224,21 +245,21 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 
-| 포트                                                | twin.cvp.run                                                                                                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                                                                      |
-| `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                                                                    |
-| `useValues` · `useWriteValues`                      | `useTwinValues`(캐시의 객체를 그대로 넘긴다. `values` · `offsetMs` 가 들어 있다) · `useWriteTwinValues`                                                 |
-| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                                                                    |
-| `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로. 경로가 `modelId` · `key` 만으로 정해지므로 `models.stableContentUrl` 은 참이다                                           |
-| `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                                                                        |
-| `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                                                                          |
-| `thumbnail.save`                                    | `uploadSceneThumbnail(projectId, sceneId, dataUrl)`                                                                                                     |
-| `models`                                            | `useTwinModels` · `useUpdateTwinModel` · `useDeleteTwinModel` · 모델 멀티파트 올리기                                                                    |
-| `screenImages`                                      | `useTwinScreenImages`(`options.enabled` 를 질의의 `enabled` 로 넘긴다) · `useUploadTwinScreenImage` · `useDeleteTwinScreenImage` · `twinScreenImageUrl` |
-| `scenarios`                                         | `useTwinScenarios` · `useCreateTwinScenario` · `useUpdateTwinScenario` · `useDeleteTwinScenario`                                                        |
-| `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`                                                      |
-| `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                                                                    |
+| 포트                                                | twin.cvp.run                                                                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                                                                                        |
+| `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                                                                                      |
+| `useValues` · `writeValues`                         | `useTwinValues`(캐시의 객체를 그대로 넘긴다. `values` · `offsetMs` 가 들어 있다) · `patchTwinValues`(값 쓰기 요청 하나. 실패는 던지고 응답의 `rejected` 를 그대로 넘긴다) |
+| `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                                                                                      |
+| `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로. 경로가 `modelId` · `key` 만으로 정해지므로 `models.stableContentUrl` 은 참이다                                                             |
+| `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                                                                                          |
+| `saveConflict` · `models.modelInUse`                | `ApiError` 의 `scene_conflict`(`body.version`) · `model_in_use`(`body.scenes`)                                                                                            |
+| `thumbnail.save`                                    | `uploadSceneThumbnail(projectId, sceneId, dataUrl)`                                                                                                                       |
+| `models`                                            | `useTwinModels` · `useUpdateTwinModel` · `useDeleteTwinModel` · 모델 멀티파트 올리기                                                                                      |
+| `screenImages`                                      | `useTwinScreenImages`(`options.enabled` 를 질의의 `enabled` 로 넘긴다) · `useUploadTwinScreenImage` · `useDeleteTwinScreenImage` · `twinScreenImageUrl`                   |
+| `scenarios`                                         | `useTwinScenarios` · `useCreateTwinScenario` · `useUpdateTwinScenario` · `useDeleteTwinScenario`                                                                          |
+| `recordings`                                        | `useTwinRecordings` · 만들기 · 지우기 · 조각 올리기 · 읽기(404 → `null`) · `finalizeTwinRecording`                                                                        |
+| `useFormatDateTime` · `errorText`                   | `useFormatDateTime` · `errorMessage`(`apiErrorText`)                                                                                                                      |
 
 프로젝트 id 는 프로젝트마다 만든 host 가 클로저로 든다(위 "host 의 수명과 범위").
 

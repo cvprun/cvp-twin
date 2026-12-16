@@ -3,7 +3,11 @@ import {useSyncExternalStore} from 'react';
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {useTwinLiveData} from '@/viewer/hooks/useTwinLiveData';
+import {
+  useTwinLiveData,
+  useTwinLiveDataWith,
+  type TwinLiveWriterLink,
+} from '@/viewer/hooks/useTwinLiveData';
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost} from '@/host/fake-host';
 import type {TwinValuesData, TwinValuesQuery} from '@/host/host';
@@ -198,5 +202,95 @@ describe('useTwinLiveData', () => {
     expect(result.current.values).toEqual({});
     expect(result.current.updatedAt).toBeNull();
     expect(values.reads()).toBe(0);
+  });
+});
+
+describe('useTwinLiveDataWith', () => {
+  function renderWith(values: ReturnType<typeof server>, initial: TwinLiveWriterLink) {
+    const host = createFakeHost({}, {useValues: values.useValues});
+    return renderHook(
+      (writer: TwinLiveWriterLink) => useTwinLiveDataWith(SCENE, BINDINGS, writer),
+      {
+        initialProps: initial,
+        wrapper: ({children}) => (
+          <TwinHostProvider host={host}>{children}</TwinHostProvider>
+        ),
+      }
+    );
+  }
+
+  it('덮개가 비면 채널은 host 의 객체 그대로다', async () => {
+    const data = snapshot({'belt.speed': {value: 2, at: new Date().toISOString()}});
+    const values = server(() => data);
+    const {result} = renderWith(values, {overlay: {}, observe: vi.fn()});
+
+    await waitFor(() => expect(result.current.values['belt::speed']).toBe(2));
+    expect(result.current.channels).toBe(data.values);
+  });
+
+  it('덮개의 값이 값 · 채널 · 갱신 시각에 얹히고, 되돌린 채널은 처음 값이다', async () => {
+    const old = new Date(Date.now() - 60_000).toISOString();
+    const at = new Date().toISOString();
+    const values = server(() =>
+      snapshot({
+        'belt.speed': {value: 2, at: old},
+        'lamp.state': {value: true, at: old},
+      })
+    );
+    const observe = vi.fn();
+    const {result, rerender} = renderWith(values, {overlay: {}, observe});
+    await waitFor(() => expect(result.current.values['belt::speed']).toBe(2));
+
+    rerender({overlay: {'belt.speed': {value: 7, at}, 'lamp.state': null}, observe});
+
+    expect(result.current.values).toEqual({'belt::speed': 7, 'lamp::state': false});
+    expect(result.current.channels).toEqual({'belt.speed': {value: 7, at}});
+    expect(result.current.updatedAt).toBe(Date.parse(at));
+
+    rerender({overlay: {}, observe});
+    expect(result.current.values).toEqual({'belt::speed': 2, 'lamp::state': true});
+  });
+
+  it('끊김 판정이 덮개의 받은 시각을 본다', async () => {
+    const old = new Date(Date.now() - 60_000).toISOString();
+    const values = server(() => snapshot({'lamp.state': {value: true, at: old}}));
+    const observe = vi.fn();
+    const {result, rerender} = renderWith(values, {overlay: {}, observe});
+    await waitFor(() => expect(result.current.staleKeys.has('lamp::state')).toBe(true));
+
+    rerender({
+      overlay: {'lamp.state': {value: false, at: new Date().toISOString()}},
+      observe,
+    });
+
+    await waitFor(() => expect(result.current.staleKeys.size).toBe(0));
+    expect(result.current.status).toBe('ready');
+  });
+
+  it('host 가 값을 줄 때마다 그 값을 알린다', async () => {
+    let speed = 2;
+    const values = server(() =>
+      snapshot({'belt.speed': {value: speed, at: new Date().toISOString()}})
+    );
+    const observe = vi.fn();
+    const {result} = renderWith(values, {overlay: {}, observe});
+    await waitFor(() => expect(result.current.values['belt::speed']).toBe(2));
+    expect(observe).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: {'belt.speed': expect.objectContaining({value: 2})},
+      })
+    );
+    const calls = observe.mock.calls.length;
+
+    speed = 3;
+    act(() => values.refetch());
+
+    await waitFor(() => expect(result.current.values['belt::speed']).toBe(3));
+    expect(observe.mock.calls.length).toBe(calls + 1);
+    expect(observe).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: {'belt.speed': expect.objectContaining({value: 3})},
+      })
+    );
   });
 });

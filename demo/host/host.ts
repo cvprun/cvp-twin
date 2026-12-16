@@ -11,7 +11,6 @@ import type {
   TwinImportModelInput,
   TwinSceneQuery,
   TwinValuesData,
-  TwinValuesWriter,
 } from '@cvprun/twin';
 import {builtinTwinAssets, type TwinValueReading} from '@cvprun/twin/core';
 
@@ -62,15 +61,6 @@ export function createDemoHost(store: Store<DemoState>): TwinHost {
     return valuesData;
   };
 
-  // 메모리에 곧바로 쓰므로 묶거나 되돌릴 것이 없다.
-  const writer: TwinValuesWriter = {
-    write: patch => actions.writeValues(store, patch),
-    pending: false,
-    error: null,
-    rejected: [],
-    dismiss: () => {},
-  };
-
   return {
     useScene(sceneId) {
       const scene = useDemo(state =>
@@ -95,7 +85,11 @@ export function createDemoHost(store: Store<DemoState>): TwinHost {
       const data = useDemo(readValues);
       return {data: enabled ? data : undefined, isLoading: false, isError: false};
     },
-    useWriteValues: () => writer,
+    // 메모리에 곧바로 쓴다. 묶기 · 먼저 그리기는 라이브러리가 한다.
+    writeValues: async (_sceneId, patch) => {
+      actions.writeValues(store, patch);
+      return {rejected: []};
+    },
     useAssets: () => ({data: builtinTwinAssets(), isLoading: false}),
     assetModelUrl: () => null,
     assetThumbnailUrl: () => null,

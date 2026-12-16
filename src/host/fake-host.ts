@@ -6,7 +6,6 @@ import type {
   TwinHost,
   TwinValuesData,
   TwinValuesPatch,
-  TwinValuesWriter,
 } from '@/host/host';
 import {EMPTY_TWIN_DOCUMENT} from '@/lib/twin/document';
 import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
@@ -168,13 +167,6 @@ export function createFakeHost(
     }
     update({values});
   };
-  const writer: TwinValuesWriter = {
-    write: writeValues,
-    pending: false,
-    error: null,
-    rejected: [],
-    dismiss: () => {},
-  };
 
   const host: FakeTwinHost = {
     get state() {
@@ -202,7 +194,11 @@ export function createFakeHost(
       const data = useSlice(() => readValues());
       return {data: enabled ? data : undefined, isLoading: false, isError: false};
     },
-    useWriteValues: () => writer,
+    // 메모리에 곧바로 쓴다. 답이 풀릴 때 읽기에 이미 보인다.
+    writeValues: async (_sceneId, patch) => {
+      writeValues(patch);
+      return {rejected: []};
+    },
     useAssets: () => ({data: assets, isLoading: false}),
     assetModelUrl: () => null,
     assetThumbnailUrl: () => null,

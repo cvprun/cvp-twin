@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
 
 import {useValues} from '@/host/hooks';
+import type {TwinValuesData} from '@/host/host';
 import {
   valueKey,
   type TwinDataSnapshot,
@@ -8,6 +9,7 @@ import {
   type TwinValueMap,
 } from '@/lib/twin/provider';
 import {staleKeysAt} from '@/lib/twin/values';
+import type {TwinValueOverlay} from '@/viewer/hooks/useTwinValueWriter';
 import type {TwinBinding, TwinValueReading} from '@/types/twin';
 
 /** 끊김을 다시 재는 박자. */
@@ -18,7 +20,10 @@ const NO_KEYS: ReadonlySet<string> = new Set();
 const NO_ISSUES: readonly string[] = [];
 
 export interface TwinLiveData extends TwinDataSnapshot {
-  /** 서버의 채널 값(별칭 키 → 값 · 받은 시각). 한 번도 쓰지 않은 채널은 처음 값과 `at: null` 이다. */
+  /**
+   * 채널 값(별칭 키 → 값 · 받은 시각). host 가 준 값에 답을 기다리는 쓰기를 얹은 것이다. 한 번도 쓰지 않은 채널은
+   * 없거나 `at` 이 `null` 이다.
+   */
   channels: Readonly<Record<string, TwinValueReading>>;
   /** 끊긴 채널의 값 키(`nodeId::slot`). 끊김 기준이 있는 채널만 끊긴다(D15). */
   staleKeys: ReadonlySet<string>;
@@ -35,6 +40,39 @@ function sameKeys(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return a.size === b.size && [...a].every(key => b.has(key));
 }
 
+/** 값을 쓰는 쪽과의 이음(`useTwinValueWriter` 의 일부). `useTwinValueControls` 가 넘긴다. */
+export interface TwinLiveWriterLink {
+  /** 답을 기다리는 값. host 의 값 위에 얹는다. */
+  overlay: TwinValueOverlay;
+  /** host 가 준 값을 알린다. */
+  observe(data: TwinValuesData | undefined): void;
+}
+
+/** host 의 값에 덮개를 얹는다. 덮개가 비면 host 의 객체 그대로다(참조를 지킨다). */
+function withOverlay(
+  channels: Readonly<Record<string, TwinValueReading>>,
+  overlay: TwinValueOverlay | undefined
+): Readonly<Record<string, TwinValueReading>> {
+  if (!overlay) {
+    return channels;
+  }
+  const keys = Object.keys(overlay);
+  if (keys.length === 0) {
+    return channels;
+  }
+  const next = {...channels};
+  for (const key of keys) {
+    const reading = overlay[key];
+    // 되돌린 채널은 빼면 화면이 바인딩의 처음 값을 그린다.
+    if (reading === null) {
+      delete next[key];
+    } else {
+      next[key] = reading;
+    }
+  }
+  return next;
+}
+
 /**
  * 라이브 제공자. 값은 host 가 보관하고(`useValues`. twin.cvp.run 은 서버의 값 저장소다), 이 훅은 그것을 값 키
  * (`nodeId::slot`)의 지도로 바꾼다. 아직 쓰지 않은 채널과 첫 응답 전에는 바인딩의 처음 값을 그린다.
@@ -48,6 +86,18 @@ export function useTwinLiveData(
   sceneId: string,
   bindings: readonly TwinBinding[]
 ): TwinLiveData {
+  return useTwinLiveDataWith(sceneId, bindings, undefined);
+}
+
+/**
+ * `useTwinLiveData` 에 값을 쓰는 쪽을 이은 것. 답을 기다리는 쓰기(`writer.overlay`)를 host 의 값 위에 얹어 값 ·
+ * 받은 시각 · 끊김 판정이 모두 쓴 값을 보게 하고, host 가 값을 줄 때마다 `writer.observe` 로 알린다.
+ */
+export function useTwinLiveDataWith(
+  sceneId: string,
+  bindings: readonly TwinBinding[],
+  writer: TwinLiveWriterLink | undefined
+): TwinLiveData {
   const valueBindings = useMemo(
     () => bindings.filter(binding => binding.kind === 'value'),
     [bindings]
@@ -55,8 +105,14 @@ export function useTwinLiveData(
   const hasValues = valueBindings.length > 0;
   const query = useValues(sceneId, {enabled: hasValues});
   const data = hasValues ? query.data : undefined;
-  const channels = data?.values ?? NO_CHANNELS;
+  const received = data?.values ?? NO_CHANNELS;
+  const overlay = writer?.overlay;
+  const channels = useMemo(() => withOverlay(received, overlay), [received, overlay]);
   const offsetMs = data?.offsetMs ?? 0;
+  const observe = writer?.observe;
+  useEffect(() => {
+    observe?.(data);
+  }, [observe, data]);
 
   const computed = useMemo(() => {
     const values: TwinValueMap = {};
@@ -78,17 +134,18 @@ export function useTwinLiveData(
     [valueBindings]
   );
   const [staleKeys, setStaleKeys] = useState<ReadonlySet<string>>(NO_KEYS);
+  const hasData = data !== undefined;
   useEffect(() => {
     const measure = () => {
       const next =
-        watched && data
-          ? staleKeysAt(valueBindings, data.values, Date.now() + data.offsetMs)
+        watched && hasData
+          ? staleKeysAt(valueBindings, channels, Date.now() + offsetMs)
           : NO_KEYS;
       setStaleKeys(current => (sameKeys(current, next) ? current : next));
     };
     // 첫 판정은 다음 틱에 — 효과 안에서 곧바로 상태를 바꾸면 렌더가 한 번 더 돈다.
     const first = setTimeout(measure, 0);
-    if (!watched || !data) {
+    if (!watched || !hasData) {
       return () => clearTimeout(first);
     }
     const timer = setInterval(() => {
@@ -100,7 +157,7 @@ export function useTwinLiveData(
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [watched, valueBindings, data]);
+  }, [watched, valueBindings, channels, offsetMs, hasData]);
 
   const updatedAt = useMemo(() => {
     let latest: number | null = null;

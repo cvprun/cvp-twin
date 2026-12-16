@@ -90,20 +90,13 @@ export interface TwinValuesQuery extends HostQuery<TwinValuesData> {
 /** 값 쓰기. `null` 은 처음 값으로 되돌린다. */
 export type TwinValuesPatch = Record<string, TwinChannelValue | null>;
 
-/**
- * 채널 값 쓰는 이. 쓰기를 묶고(슬라이더를 끄는 동안 쓰기가 쏟아지지 않게) 값 읽기에 먼저 반영해 화면이 곧바로
- * 따라오게 하는 일은 host 의 캐시가 한다. 거절된 키 · 실패는 되돌린다.
- */
-export interface TwinValuesWriter {
-  write(values: TwinValuesPatch): void;
-  /** 보낼 것이 남았거나 보내는 중이다. */
-  pending: boolean;
-  /** 마지막 쓰기가 실패한 까닭. 다음 쓰기가 성공하면 걷힌다. */
-  error: Error | null;
-  /** 마지막 쓰기에서 거절된 키. host 는 더 넓은 항목(거절한 까닭 등)을 넘겨도 된다. */
+/** 값 쓰기의 결과. */
+export interface TwinValuesWriteOutcome {
+  /**
+   * 반영하지 못한 키(모르는 키 · 자료형이 다른 값 등). 나머지는 반영됐다. 없으면 빈 목록이다. host 는 더 넓은
+   * 항목(거절한 까닭 등)을 넘겨도 된다.
+   */
   rejected: readonly {key: string}[];
-  /** 실패 · 거절 표시를 걷는다. */
-  dismiss(): void;
 }
 
 /** 사용자 설정(시간대 · 시각 형식)에 맞춘 시각 표시. */
@@ -210,7 +203,15 @@ export interface TwinHost {
   useWritable(sceneId: string): boolean;
   /** 채널 값. 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). */
   useValues(sceneId: string, options: {enabled: boolean}): TwinValuesQuery;
-  useWriteValues(sceneId: string): TwinValuesWriter;
+  /**
+   * 채널 값을 쓴다. 훅이 아니다(화면을 떠난 뒤에도 남은 쓰기를 보낸다). 받은 값을 그대로 한 번 보내고, 쓰지 못하면
+   * 던진다. 쓰기를 묶고(슬라이더를 끄는 동안 쏟아지지 않게) 답을 기다리는 동안 쓴 값을 먼저 그리는 일은
+   * 라이브러리가 한다. host 는 반영된 값이 `useValues` 에 보이게만 하면 된다(자기 캐시에 넣거나 다시 읽는다).
+   */
+  writeValues(
+    sceneId: string,
+    values: TwinValuesPatch
+  ): Promise<TwinValuesWriteOutcome>;
   /** 에셋 카탈로그. 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다. */
   useAssets(): TwinListQuery<TwinAsset>;
   /** 카탈로그 에셋의 GLB 주소. `null` 이면 빌더로 그리거나 자리 표시다. */
