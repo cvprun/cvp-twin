@@ -1,6 +1,6 @@
 # 소유 경계 정리 로드맵
 
-> **상태: 구현 중 (2026-12-16).**
+> **상태: 구현 완료 (2026-12-16). push · 태그 · 게시 대기.** 받아 쓰는 앱이 tarball 로 올리기 플랜을 진행한다(§7).
 
 받아 쓰는 앱(twin.cvp.run)이 `0.6.0` 으로 올린 뒤 화면 쪽 경계는 좁아졌다. 남은 결합은 "누구의 것인가" 가 어긋난
 자리에 있다. 서버가 정하는 한도가 라이브러리에 적혀 있고, 카탈로그의 행에 host 의 열이 남아 있고, 형식의 호환을
@@ -581,14 +581,36 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 8 — 전체 검증
 
-- [ ] `./check-all.sh` 의 모든 단계가 통과한다
-- [ ] `env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run` 의 콘솔 블록과 미처리 예외가 0 이다
-- [ ] E2E 20건이 통과한다(워커 하나)
-- [ ] 시험 수 · 묶음 무게를 §2.1 과 견줘 적는다
-- [ ] tarball 을 저장소 밖에 만든다(`./run build:lib` 뒤 `./npm pack --pack-destination <밖의 폴더>`). 받아 쓰는 앱이
+- [x] `./check-all.sh` 의 모든 단계가 통과한다
+- [x] `env -u AI_AGENT -u CLAUDECODE NO_COLOR=1 ./test run` 의 콘솔 블록과 미처리 예외가 0 이다
+- [x] E2E 20건이 통과한다(워커 하나)
+- [x] 시험 수 · 묶음 무게를 §2.1 과 견줘 적는다
+- [x] tarball 을 저장소 밖에 만든다(`./run build:lib` 뒤 `./npm pack --pack-destination <밖의 폴더>`). 받아 쓰는 앱이
       이것으로 맞춰 본다
-- [ ] 상태 줄을 "구현 완료(push · 태그 · 게시 대기)" 로 바꾸고 `CLAUDE.md` 의 줄을 고친다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] 상태 줄을 "구현 완료(push · 태그 · 게시 대기)" 로 바꾸고 `CLAUDE.md` 의 줄을 고친다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+검증 결과(2026-12-16, 버전 `0.7.0`)
+
+| 항목                        | Phase 0(`0.6.0`)   | Phase 8(`0.7.0`)   |
+| --------------------------- | ------------------ | ------------------ |
+| 시험                        | 206 파일 · 2,869건 | 215 파일 · 2,974건 |
+| 콘솔 블록 · 미처리 예외     | 0                  | 0                  |
+| E2E(워커 하나)              | 20건               | 20건               |
+| `core`: 스키마 여섯과 상수  | 3,041 B            | 3,041 B            |
+| `core`: `defaultTwinNodes`  | 13,368 B           | 13,368 B           |
+| `core`: `builtinTwinAssets` | 60,267 B           | 62,815 B           |
+| 루트: `twinI18n` 만         | 40,404 B           | 40,420 B           |
+| 루트: 썸네일 세션만         | 350,468 B          | 351,053 B          |
+| `viewer`: `TwinViewer`      | 470,849 B          | 470,849 B          |
+| `editor`: `TwinSceneEditor` | 528,730 B          | 530,316 B          |
+
+- `./check-all.sh --skip e2e` 의 일곱 단계(format · lint · build · pack · storybook · test)가 통과했고, E2E 는
+  `./npx playwright test --workers=1` 로 따로 실행했다(이 컴퓨터에서는 병렬이면 WebGL 이 늦어 실패한다)
+- 늘어난 시험 105건은 한도(38) · 에셋 행(3) · 모습 표지(15) · 시험 도구 진입점(21) · 계약 시험(28)이다
+- 무게가 는 자리는 표지 113개(`builtinTwinAssets`)와 한도 보간(`twinI18n` · 편집기) · 썸네일 설정 객체다
+- tarball(`cvprun-twin-0.7.0.tgz`, 989 파일)을 저장소 밖의 폴더에 만들었다.
+  `integrity` 는 `sha512-/YIqL+ukCUsDKPB3wTtnZeM7rqQE65XrLzhzEj3GF70BLynRne/v9FM2wjydZI3oRyHer3x8Qv7CW7sD0GIsgg==` 다. 게시 뒤 게시본의 값과 견준다(§7)
 
 ## 7. 사용자 실행 항목
 
