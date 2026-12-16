@@ -34,6 +34,18 @@ export function builtinAssetOf(row: BuiltinCatalogRow): TwinAsset {
   };
 }
 
+let builtinLooks: ReadonlyMap<string, string> | null = null;
+
+/**
+ * 내장 에셋의 모습 표지. 빌더 · 재질 · 썸네일 설정이 바뀌어 구운 그림이 달라지면 값이 바뀐다. host 는 썸네일을 구울
+ * 때 이 값을 그림과 함께 적어 두고, 나중에 지금의 값과 다르면 다시 굽는다(docs/guides/host-port.md 의 "카탈로그
+ * 썸네일"). 내장 에셋이 아니면 `null` 이다. 적어 둔 값을 읽을 뿐 빌더를 실행하지 않는다.
+ */
+export function builtinAssetLook(slug: string): string | null {
+  builtinLooks ??= new Map(BUILTIN_CATALOG_ROWS.map(row => [row.slug, row.look]));
+  return builtinLooks.get(slug) ?? null;
+}
+
 let builtinAssets: readonly TwinAsset[] | null = null;
 
 /**

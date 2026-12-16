@@ -166,8 +166,9 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 - 서버가 합쳐 답하면 화면과 서버가 같은 버전의 라이브러리를 쓰는지에 기대지 않는다. 화면이 따로 합치는 것보다 낫다
 - 레지스트리에 없는 빌더를 host 가 따로 뒀으면 그 행은 `builtinTwinAsset(builder)` 로 만든다. 빌더를 실행하므로(기본
   파라미터의 메시로 발자국을 잰다) 요청마다 부르지 않고 만들어 둔다
-- 생성 파일(`src/lib/twin/parametric/catalog-rows.ts`)이 레지스트리와 같은지는 `catalog.test.ts` 가 본다. 빌더를
-  고치면 그 시험이 실패하고, `UPDATE_TWIN_CATALOG=1 ./test run src/lib/twin/parametric/catalog.test.ts` 로 다시 쓴다
+- 생성 파일(`src/lib/twin/parametric/catalog-rows.ts`)이 레지스트리와 같은지는 `catalog.test.ts` 가 본다. 빌더 ·
+  재질 · 썸네일 설정을 고치면 그 시험이 실패하고, `UPDATE_TWIN_CATALOG=1 ./test run src/lib/twin/parametric/catalog.test.ts`
+  로 다시 쓴다. 생성 파일에는 행마다 모습 표지(`look`)도 적혀 있다(아래 "구워 둔 그림이 낡았는가")
 
 ## 채널 값의 꼴
 
@@ -290,6 +291,31 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 - 굽기를 서버에 올려 두는 일(1)은 여전히 host 의 것이다. 구워 두면 첫 화면이 WebGL 없이 `<img>` 로 끝난다.
   루트의 `createThumbnailSession(assetModelUrl?)` 으로 세션을 열어 에셋마다 `render(asset)` 이 준 `Blob` 을 올리고,
   다 구우면 `dispose()` 한다([공개 API](api.md) 의 "공용")
+
+### 구워 둔 그림이 낡았는가
+
+구워 둔 그림은 구울 때의 빌더 · 재질 · 썸네일 설정으로 그린 것이다. 라이브러리를 올려 그 가운데 하나가 바뀌면 카드의
+그림과 씬에 놓은 설비가 달라지는데, 그림만 보고는 알 수 없다. `core` 의 `builtinAssetLook(slug)` 이 그 판정의 재료다.
+
+- `builtinAssetLook(slug)` 은 내장 에셋의 **모습 표지**(16진 글자 16자)를 준다. 그림을 정하는 재료(기본 매개변수로 지은
+  메시 · 그 메시가 쓰는 재질의 값 · 썸네일 설정)의 지문이라, 그림이 달라지는 변경이 있으면 값이 바뀌고 없으면 그대로다.
+  적어 둔 값을 읽을 뿐 빌더를 실행하지 않으므로 서버 · CLI 에서도 부른다
+- **구울 때** 그 에셋의 표지를 그림과 함께 적어 둔다. **나중에** 적어 둔 표지가 지금의 `builtinAssetLook(slug)` 과 다르면
+  그 그림은 낡은 것이다. 다시 굽고 표지를 새로 적는다. 표지를 적지 않고 구운 그림(이 기능 앞의 것)은 낡았는지 알 수
+  없으므로 한 번 다시 굽는다
+- 내장 에셋이 아니면 `null` 이다. host 가 더한 GLB 에셋은 host 가 자기 표지(파일의 해시 · 갱신 시각 등)를 쓴다
+- 표지는 화면이 읽는 카탈로그 행(`TwinAsset`)에 싣지 않는다. 구운 그림을 관리하는 쪽만 읽는다
+- 버전마다 바뀐 표지의 수는 `CHANGELOG.md` 의 `Upgrade notes` 에 적는다
+
+```ts
+import {builtinAssetLook} from '@cvprun/twin/core';
+
+// 구울 때: 그림과 함께 표지를 적는다.
+await putThumbnail(slug, blob, {look: builtinAssetLook(slug)});
+
+// 나중에: 적어 둔 표지가 지금의 것과 다르면 다시 굽는다.
+const stale = stored.look !== builtinAssetLook(slug);
+```
 
 ## 가짜 host
 

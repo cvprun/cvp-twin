@@ -25,31 +25,19 @@ import {
   parametricMaterial,
   toBufferGeometry,
 } from '@/lib/twin/parametric/geometry';
+import {THUMBNAIL_STYLE} from '@/lib/twin/thumbnail-style';
 import type {TwinAsset, TwinAssetBBox} from '@/types/twin';
 
 import type * as TThree from 'three';
 
 // --- 순수 계층 ---------------------------------------------------------------
 
-/**
- * 출력 한 변(px). 카드가 56px 높이라 2배수로도 충분하지만, 목록 밀도가 바뀌거나
- * 상세 패널에서 크게 볼 때를 감안해 256 으로 둔다. WebP 로 10~15 KiB 수준이다.
- */
-export const THUMBNAIL_SIZE = 256;
+// 그림을 정하는 수는 `thumbnail-style.ts` 에 모여 있다. 여기서는 그 값을 읽기만 하고 수를 글자로 적지 않는다.
 
-/** WebP 품질. 0.85 아래로 내리면 금속 면의 그라데이션에 띠가 보인다. */
-export const THUMBNAIL_QUALITY = 0.85;
-
-export const THUMBNAIL_MIME = 'image/webp';
-
-/** 수직 화각(도). 좁을수록 원근 왜곡이 줄어 설비의 치수가 정직하게 읽힌다. */
-const THUMBNAIL_FOV = 35;
-
-/** 화면 가장자리 여백 비율. 0 이면 실루엣이 잘린 것처럼 보인다. */
-const THUMBNAIL_MARGIN = 0.08;
-
-/** 크기가 0 인 에셋(빈 지오메트리)에서 카메라가 대상 위에 겹치는 것을 막는다. */
-const MIN_RADIUS = 0.05;
+/** 출력 한 변(px) · WebP 품질 · 형식. 구운 그림을 올리는 쪽이 쓴다. */
+export const THUMBNAIL_SIZE = THUMBNAIL_STYLE.size;
+export const THUMBNAIL_QUALITY = THUMBNAIL_STYLE.quality;
+export const THUMBNAIL_MIME = THUMBNAIL_STYLE.mime;
 
 const DEG2RAD = Math.PI / 180;
 
@@ -79,16 +67,16 @@ export function thumbnailCamera(bbox: TwinAssetBBox): ThumbnailCamera {
   const height = positive(bbox.h);
   const depth = positive(bbox.d);
 
+  const style = THUMBNAIL_STYLE.camera;
   const radius = Math.max(
-    MIN_RADIUS,
+    style.minRadius,
     Math.sqrt(width * width + height * height + depth * depth) / 2
   );
 
-  const azimuth = 45 * DEG2RAD;
-  const elevation = 30 * DEG2RAD;
+  const azimuth = style.azimuth * DEG2RAD;
+  const elevation = style.elevation * DEG2RAD;
   // 화면 세로에 반지름이 꽉 차는 거리. 종횡비가 1 이라 가로도 같은 값으로 맞는다.
-  const distance =
-    (radius / Math.sin((THUMBNAIL_FOV * DEG2RAD) / 2)) * (1 + THUMBNAIL_MARGIN);
+  const distance = (radius / Math.sin((style.fov * DEG2RAD) / 2)) * (1 + style.margin);
 
   return {
     offset: [
@@ -97,7 +85,7 @@ export function thumbnailCamera(bbox: TwinAssetBBox): ThumbnailCamera {
       Math.cos(elevation) * Math.cos(azimuth) * distance,
     ],
     distance,
-    fov: THUMBNAIL_FOV,
+    fov: style.fov,
   };
 }
 
@@ -181,32 +169,40 @@ export async function createThumbnailSession(
   // 다른 크기로 구워진다.
   renderer.setPixelRatio(1);
   renderer.setSize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, false);
-  renderer.setClearAlpha(0);
+  renderer.setClearAlpha(THUMBNAIL_STYLE.clearAlpha);
   // 뷰어와 같은 톤 커브·색 공간. 다르게 두면 카드에서 본 설비와 씬에 놓은 설비가
   // 다른 색으로 보인다.
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const toneMappings = {'aces-filmic': THREE.ACESFilmicToneMapping} as const;
+  const colorSpaces = {srgb: THREE.SRGBColorSpace} as const;
+  renderer.toneMapping = toneMappings[THUMBNAIL_STYLE.toneMapping];
+  renderer.toneMappingExposure = THUMBNAIL_STYLE.exposure;
+  renderer.outputColorSpace = colorSpaces[THUMBNAIL_STYLE.colorSpace];
 
   const scene = new THREE.Scene();
   // 뷰어(TwinCanvas)와 같은 조명이다. 다르게 두면 카드에서 본 설비와 씬에 놓은
   // 설비가 다른 물건처럼 보인다.
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.15));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-  sun.position.set(12, 20, 9);
+  const {hemisphere, sun: sunStyle, fill: fillStyle} = THUMBNAIL_STYLE;
+  scene.add(
+    new THREE.HemisphereLight(hemisphere.sky, hemisphere.ground, hemisphere.intensity)
+  );
+  const sun = new THREE.DirectionalLight(sunStyle.color, sunStyle.intensity);
+  sun.position.set(...sunStyle.position);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xbfdbfe, 0.35);
-  fill.position.set(-10, 6, -8);
+  const fill = new THREE.DirectionalLight(fillStyle.color, fillStyle.intensity);
+  fill.position.set(...fillStyle.position);
   scene.add(fill);
 
   // 환경맵. 이것이 없으면 metalness 가 높은 재질(스테인리스·강판)이 반사할 것이
   // 없어 생기 없는 회색으로 구워진다. 스튜디오 룸이 카드에는 알맞다 — 하늘을 쓰면
   // 에셋마다 다른 시간대의 빛을 받은 것처럼 보인다.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const roomTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  const roomTarget = pmrem.fromScene(
+    new RoomEnvironment(),
+    THUMBNAIL_STYLE.environmentBlur
+  );
   scene.environment = roomTarget.texture;
 
-  const camera = new THREE.PerspectiveCamera(THUMBNAIL_FOV, 1, 0.01, 1000);
+  const camera = new THREE.PerspectiveCamera(THUMBNAIL_STYLE.camera.fov, 1, 0.01, 1000);
 
   async function build(asset: TwinAsset): Promise<TThree.Object3D | null> {
     if (asset.is_parametric) {

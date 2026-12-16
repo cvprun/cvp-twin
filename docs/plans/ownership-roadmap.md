@@ -492,13 +492,26 @@ export function builtinAssetLook(slug: string): string | null;
 
 ### Phase 4 — 모습의 표지 (S4)
 
-- [ ] `src/lib/twin/thumbnail-style.ts` 를 쓰고 `asset-thumbnail.ts` 가 거기서 읽게 한다. 그림이 그대로인지 E2E 의 썸네일
+- [x] `src/lib/twin/thumbnail-style.ts` 를 쓰고 `asset-thumbnail.ts` 가 거기서 읽게 한다. 그림이 그대로인지 E2E 의 썸네일
       건과 Storybook 으로 본다
-- [ ] `look.testing.ts` 와 `look.test.ts` 를 쓴다(§4.5)
-- [ ] `catalog.test.ts` 의 생성이 `look` 을 적게 하고 `UPDATE_TWIN_CATALOG=1` 로 생성 파일을 다시 쓴다. diff 가 행마다
+- [x] `look.testing.ts` 와 `look.test.ts` 를 쓴다(§4.5)
+- [x] `catalog.test.ts` 의 생성이 `look` 을 적게 하고 `UPDATE_TWIN_CATALOG=1` 로 생성 파일을 다시 쓴다. diff 가 행마다
       `look` 한 줄이 는 것뿐인지 본다
-- [ ] `builtinAssetLook` 을 쓰고 `core` 에서 낸다. `core: builtinTwinAssets` 의 무게가 한도 안이다
-- [ ] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+- [x] `builtinAssetLook` 을 쓰고 `core` 에서 낸다. `core: builtinTwinAssets` 의 무게가 한도 안이다
+- [x] `./run format` → `./check-all.sh` → 체크리스트 갱신 → `/git-commit`
+
+드러난 사실
+
+- 생성 파일의 diff 는 머리 주석 · 타입과 행마다 `look` 한 줄(113줄)뿐이다. 다시 써도 같은 파일이 나온다
+- `core: builtinTwinAssets` 의 무게는 62,815 B 다(앞 60,267 B, 한도 80,000 B). `look.testing.ts` 는 빌드 결과에 없다
+- 생성 실행(`UPDATE_TWIN_CATALOG=1`)이 다시 쓴 파일을 같은 실행에서 다시 읽어 견주던 것은 뜻이 없었다. 시험 실행기가
+  이미 읽어 둔 모듈을 그대로 돌려줘, 앞에는 행이 그대로라 통과했을 뿐이다. 생성 실행은 쓴 글에 행마다 표지가 있는지만
+  보고, 적어 둔 행을 보는 건들은 그 실행에서 건너뛴다(`describe.skipIf`). 견주기는 다음의 보통 실행이 한다
+- 표지의 재료에 메시가 쓰지 않는 재질은 넣지 않았다. 재질 하나를 고치면 그 재질을 쓴 에셋의 표지만 바뀐다
+  (`look.test.ts` 의 "쓰지 않는 재질의 색을 바꿔도 같다"). 기준점(`anchors`)은 그리지 않으므로 재료가 아니다
+- 썸네일 설정에 방위 · 고도 · 가장 작은 반지름 · 색 공간 · 환경맵의 흐림도 모았다(§4.5 에 적지 않은 수다). 렌더러가
+  읽는 수는 모두 `THUMBNAIL_STYLE` 에 있다
+- 시험: 211 파일 · 2,925건(+1 파일 · +15건)
 
 ### Phase 5 — 시험 도구의 진입점 (S3)
 
