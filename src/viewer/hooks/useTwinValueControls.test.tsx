@@ -124,8 +124,7 @@ describe('useTwinValueControls', () => {
       createFakeHost(
         {},
         {
-          useWriteValues: () =>
-            spyWriter({rejected: [{key: 'n1.temp', reason: 'type_mismatch'}]}),
+          useWriteValues: () => spyWriter({rejected: [{key: 'n1.temp'}]}),
         }
       )
     ).result.current.panel;

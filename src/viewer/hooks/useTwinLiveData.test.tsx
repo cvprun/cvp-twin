@@ -7,7 +7,7 @@ import {useTwinLiveData} from '@/viewer/hooks/useTwinLiveData';
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost} from '@/host/fake-host';
 import type {TwinValuesData, TwinValuesQuery} from '@/host/host';
-import type {TwinBinding, TwinValuesSnapshot} from '@/types/twin';
+import type {TwinBinding} from '@/types/twin';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -45,15 +45,12 @@ const BINDINGS: TwinBinding[] = [
   } as unknown as TwinBinding,
 ];
 
-function snapshot(
-  values: TwinValuesSnapshot['values'],
-  now = new Date()
-): TwinValuesData {
-  return {cursor: 'e.1', full: true, now: now.toISOString(), values, offsetMs: 0};
+function snapshot(values: TwinValuesData['values']): TwinValuesData {
+  return {values, offsetMs: 0};
 }
 
 /**
- * host 의 값 읽기 대역. `respond` 는 twin.cvp.run 의 응답처럼 스냅숏 또는 실패(`'fail'`)를 낸다. 읽기(`refetch`)마다
+ * host 의 값 읽기 대역. `respond` 는 값 또는 실패(`'fail'`)를 낸다. 읽기(`refetch`)마다
  * 한 번 부르고, 실패하면 앞의 값을 지닌 채 `isError` 가 된다(React Query 와 같다).
  */
 function server(respond: () => TwinValuesData | 'fail') {
@@ -104,13 +101,10 @@ describe('useTwinLiveData', () => {
   it('응답 전에는 처음 값과 connecting, 응답 뒤에는 서버 값과 ready 다', async () => {
     const now = new Date();
     const values = server(() =>
-      snapshot(
-        {
-          'belt.speed': {value: 2.5, at: now.toISOString()},
-          'lamp.state': {value: true, at: now.toISOString()},
-        },
-        now
-      )
+      snapshot({
+        'belt.speed': {value: 2.5, at: now.toISOString()},
+        'lamp.state': {value: true, at: now.toISOString()},
+      })
     );
     const {result} = render(values);
 

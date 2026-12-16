@@ -5,10 +5,9 @@ import {
   channelTypeOf,
   defaultChannelKey,
   isChannelKey,
-  mergeSnapshot,
   staleKeysAt,
 } from '@/lib/twin/values';
-import type {TwinBinding, TwinBindingInput, TwinValuesSnapshot} from '@/types/twin';
+import type {TwinBinding, TwinBindingInput} from '@/types/twin';
 import {TWIN_CHANNEL_KEY_MAX, TWIN_CHANNEL_KEY_PATTERN} from '@/types/twin';
 
 const NONE = new Set<string>();
@@ -97,64 +96,6 @@ describe('channelKeyProblems', () => {
     expect(problems.get(c)).toBe('invalid');
     expect(problems.has(d)).toBe(false);
     expect(problems.has(screen)).toBe(false);
-  });
-});
-
-function snapshot(
-  values: TwinValuesSnapshot['values'],
-  full = true,
-  cursor = 'e.1'
-): TwinValuesSnapshot {
-  return {cursor, full, now: '2026-12-04T00:00:10.000Z', values};
-}
-
-describe('mergeSnapshot', () => {
-  const first = snapshot({
-    a: {value: 1, at: '2026-12-04T00:00:01.000Z'},
-    b: {value: true, at: null},
-  });
-
-  it('앞 응답이 없으면 새 응답 그대로다', () => {
-    expect(mergeSnapshot(undefined, first)).toBe(first);
-  });
-
-  it('full 이면 사라진 키가 빠지고, 같은 채널은 앞의 객체다', () => {
-    const next = mergeSnapshot(
-      first,
-      snapshot({a: {value: 1, at: '2026-12-04T00:00:01.000Z'}}, true, 'f.1')
-    );
-    expect(Object.keys(next.values)).toEqual(['a']);
-    expect(next.values.a).toBe(first.values.a);
-    expect(next.cursor).toBe('f.1');
-  });
-
-  it('변경분은 앞 값 위에 얹는다', () => {
-    const next = mergeSnapshot(
-      first,
-      snapshot({b: {value: false, at: '2026-12-04T00:00:02.000Z'}}, false, 'e.2')
-    );
-    expect(next.values).toEqual({
-      a: first.values.a,
-      b: {value: false, at: '2026-12-04T00:00:02.000Z'},
-    });
-    expect(next.values.a).toBe(first.values.a);
-    expect(next.cursor).toBe('e.2');
-  });
-
-  it('바뀐 것이 없으면 values 도 앞의 객체다', () => {
-    expect(mergeSnapshot(first, snapshot({}, false, 'e.2')).values).toBe(first.values);
-    expect(mergeSnapshot(first, snapshot({...first.values}, true, 'e.3')).values).toBe(
-      first.values
-    );
-  });
-
-  it('같은 값이라도 at 이 바뀌면 새 객체다', () => {
-    const next = mergeSnapshot(
-      first,
-      snapshot({a: {value: 1, at: '2026-12-04T00:00:05.000Z'}}, false)
-    );
-    expect(next.values.a).not.toBe(first.values.a);
-    expect(next.values).not.toBe(first.values);
   });
 });
 

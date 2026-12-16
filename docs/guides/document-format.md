@@ -90,8 +90,9 @@
 
 ## 채널 값
 
-값은 `key` → 값(수 · 참거짓 · 글자)이다. host 가 보관하고(`useValues`), 화면은 스냅숏(`TwinValuesSnapshot`: 값 ·
-받은 시각 · 끊김 기준)을 받아 바인딩마다 그린다(`mergeSnapshot` · `staleKeysAt`). 값 하나의 검사는
+값은 `key` → 값(수 · 참거짓 · 글자)이다. host 가 보관하고(`useValues`), 화면은 키마다의 값과 받은 시각
+(`TwinValueReading`)을 받아 바인딩마다 그린다(끊김 판정은 `staleKeysAt`). 값을 주고받는 응답의 꼴은 host 의 것이다
+([host 포트](host-port.md)의 "채널 값의 꼴"). 값 하나의 검사는
 `twinChannelValueSchema` 다(글자는 `TWIN_VALUE_TEXT_MAX`, 256자까지). host 는 쓰기 요청의 스키마에 이것을 끼워 쓴다.
 
 ## 시나리오

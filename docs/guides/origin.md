@@ -90,8 +90,9 @@
   포트의 `useFormatDateTime` 이다. `useTwinViewerScene` 이 읽고 `TwinViewer` 가 `formatTime` · `toISOString` prop 으로
   넘긴다
 - **값을 가른 자리**: `useTwinValues` · `useWriteTwinValues`(서버 호출 · 캐시 · 폴링 · 쓰기 묶기 · 낙관적 갱신)는
-  host 의 것이라 옮기지 않았다. 포트의 `useValues` · `useWriteValues` 가 그 꼴(`offsetMs` 를 실은 스냅숏 ·
-  `TwinValuesWriter`)을 그대로 받는다. 스냅숏 계산(`lib/twin/values.ts`)과 `useTwinLiveData` 는 라이브러리에 있다
+  host 의 것이라 옮기지 않았다. 포트의 `useValues` 는 화면이 읽는 것(`values` · `offsetMs`)만 받는다. 응답의 꼴
+  (변경분 · 기준점 · 거절 사유)과 응답을 합치는 계산은 `0.6.0` 에서 host 로 돌려보냈다. 키 · 끊김 계산
+  (`lib/twin/values.ts`)과 `useTwinLiveData` 는 라이브러리에 있다
 - **녹화 조각**: `recording-client.ts` 의 `putSegment`(Worker 경로)는 포트로 넘기고 `loadTimeline` 만 남겼다
   (`getSegment` · 기록 id · 조각 수를 받는다). 없는 조각은 404 대신 `null` 이다
 - **뷰어 페이지 → `TwinViewer`**: 주소 훅(`useProjectRoute` · `useResourceRoute`)은 `sceneId` prop 으로,

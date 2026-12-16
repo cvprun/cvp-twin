@@ -60,7 +60,6 @@ export {
   channelTypeOf,
   defaultChannelKey,
   isChannelKey,
-  mergeSnapshot,
   staleKeysAt,
   type ChannelKeyProblem,
 } from '@/lib/twin/values';

@@ -1,6 +1,6 @@
 /**
- * 값 채널의 순수 함수. 채널은 별칭 키(`line-1.temp`)로 REST · CLI 에 드러나고, 서버(값 저장소)가 값을 보관한다
- * (docs/plans/twin-values-api-roadmap.md §4.7).
+ * 값 채널의 순수 함수. 채널은 별칭 키(`line-1.temp`)로 host 의 값 저장소에 드러난다. 값을 주고받는 응답을 합치는
+ * 일은 host 의 것이라 여기에 없다.
  */
 import {valueKey} from '@/lib/twin/provider';
 import {TWIN_CHANNEL_KEY_MAX, TWIN_CHANNEL_KEY_PATTERN} from '@/types/twin';
@@ -10,7 +10,6 @@ import type {
   TwinChannelType,
   TwinChannelValue,
   TwinValueReading,
-  TwinValuesSnapshot,
 } from '@/types/twin';
 
 /** 키 형식에 맞게 다듬는다: 소문자로, 허용하지 않는 글자는 `-` 로, 겹친 `-` 는 하나로, 앞뒤의 구분 글자는 뗀다. */
@@ -85,38 +84,6 @@ export function channelKeyProblems(
     }
   }
   return problems;
-}
-
-function sameReading(a: TwinValueReading, b: TwinValueReading): boolean {
-  return a.value === b.value && a.at === b.at;
-}
-
-/**
- * 앞 응답에 새 응답을 합친다. `full` 이면 새 것이 전부다(사라진 키는 빠진다). 아니면 변경분을 얹는다. 값과 `at` 이
- * 같은 채널은 앞의 객체를 그대로 둔다 — 같은 값으로 새 객체를 만들면 그 채널을 읽는 화면이 다시 그려진다. 바뀐 것이
- * 없으면 `values` 도 앞의 객체다.
- */
-export function mergeSnapshot(
-  prev: TwinValuesSnapshot | undefined,
-  next: TwinValuesSnapshot
-): TwinValuesSnapshot {
-  if (!prev) {
-    return next;
-  }
-  const base = next.full ? {} : prev.values;
-  let changed =
-    next.full && Object.keys(prev.values).length !== Object.keys(next.values).length;
-  const values: Record<string, TwinValueReading> = {...base};
-  for (const [key, reading] of Object.entries(next.values)) {
-    const old = prev.values[key];
-    if (old && sameReading(old, reading)) {
-      values[key] = old;
-    } else {
-      values[key] = reading;
-      changed = true;
-    }
-  }
-  return {...next, values: changed ? values : prev.values};
 }
 
 /**

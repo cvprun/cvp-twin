@@ -17,8 +17,7 @@ import type {
   TwinSceneDetail,
   TwinScreenImage,
   TwinScreenImageDeleted,
-  TwinValuesSnapshot,
-  TwinValuesWriteResult,
+  TwinValueReading,
 } from '@/types/twin';
 
 /**
@@ -70,8 +69,17 @@ export interface TwinSceneQuery extends HostQuery<TwinSceneDetail | null> {
   refetch(): Promise<{data?: TwinSceneDetail | null}>;
 }
 
-/** 채널 값. `offsetMs` 는 서버 시각 − 이 컴퓨터의 시각(ms)이다(끊김 판정 · 갱신 시각을 서버 시각으로 잰다). */
-export interface TwinValuesData extends TwinValuesSnapshot {
+/**
+ * 채널 값. 화면이 읽는 것은 이 둘뿐이다. 값을 받아 오는 방법(전부 · 변경분 · 기준점 · 밀어 넣기)은 host 의 것이라
+ * 여기에 없다. host 는 자기 캐시의 객체를 그대로 넘겨도 된다(더 넓어도 된다).
+ */
+export interface TwinValuesData {
+  /**
+   * 별칭 키 → 값 · 받은 시각. 한 번도 쓰지 않은 채널은 없거나 `at` 이 `null` 이다. 값과 `at` 이 같은 채널은 앞의
+   * 객체를 그대로 두고, 바뀐 것이 없으면 이 객체도 앞의 것이어야 한다(화면이 그 참조로 다시 그릴지 정한다).
+   */
+  values: Readonly<Record<string, TwinValueReading>>;
+  /** 서버 시각 − 이 컴퓨터의 시각(ms). 끊김 판정 · 갱신 시각을 서버 시각으로 잰다. */
   offsetMs: number;
 }
 
@@ -92,8 +100,8 @@ export interface TwinValuesWriter {
   pending: boolean;
   /** 마지막 쓰기가 실패한 까닭. 다음 쓰기가 성공하면 걷힌다. */
   error: Error | null;
-  /** 마지막 쓰기에서 거절된 키. */
-  rejected: TwinValuesWriteResult['rejected'];
+  /** 마지막 쓰기에서 거절된 키. host 는 더 넓은 항목(거절한 까닭 등)을 넘겨도 된다. */
+  rejected: readonly {key: string}[];
   /** 실패 · 거절 표시를 걷는다. */
   dismiss(): void;
 }

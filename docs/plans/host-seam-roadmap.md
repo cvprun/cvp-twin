@@ -399,20 +399,27 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 1. 값 읽기의 꼴을 좁힌다 (S2)
 
-- [ ] `src/host/host.ts`: `TwinValuesData` 를 §4.1 의 꼴로 바꾼다
-- [ ] `src/types/twin.ts`: 네 이름을 지운다. `src/lib/twin/values.ts` 에서 `mergeSnapshot` 과 `sameReading` 을 지우고
+- [x] `src/host/host.ts`: `TwinValuesData` 를 §4.1 의 꼴로 바꾼다
+- [x] `src/types/twin.ts`: 네 이름을 지운다. `src/lib/twin/values.ts` 에서 `mergeSnapshot` 과 `sameReading` 을 지우고
       머리 주석의 앱 경로를 걷는다. `src/core.ts` 의 내보내기에서 뺀다
-- [ ] `src/lib/twin/values.test.ts` 에서 `mergeSnapshot` 절을 지운다. `scripts/entry-weight.mjs` 의 경우에서 이름을
+- [x] `src/lib/twin/values.test.ts` 에서 `mergeSnapshot` 절을 지운다. `scripts/entry-weight.mjs` 의 경우에서 이름을
       빼고 `docs/guides/publishing.md` 의 표를 다시 잰 값으로 고친다
-- [ ] `src/host/fake-host.ts` · `demo/host/host.ts`: `cursor` · `full` · `now` 를 지운다. 같은 값이면 같은 객체를 주는
+- [x] `src/host/fake-host.ts` · `demo/host/host.ts`: `cursor` · `full` · `now` 를 지운다. 같은 값이면 같은 객체를 주는
       것은 그대로 둔다
-- [ ] 시험의 준비물에서 지운 필드를 걷는다(`useTwinLiveData.test.tsx` · `useTwinValueControls.test.tsx` ·
+- [x] 시험의 준비물에서 지운 필드를 걷는다(`useTwinLiveData.test.tsx` · `useTwinValueControls.test.tsx` ·
       `TwinViewer.test.tsx` · `fake-host.test.tsx` · `demo/host/host.test.tsx`)
-- [ ] `docs/guides/host-port.md` 의 `useValues` 와 "twin.cvp.run 의 훅과의 대응", `document-format.md` · `origin.md`
+- [x] `docs/guides/host-port.md` 의 `useValues` 와 "twin.cvp.run 의 훅과의 대응", `document-format.md` · `origin.md`
       의 언급을 고친다
-- [ ] 검증: `git grep -nE "TwinValuesSnapshot|TwinValuesWriteResult|mergeSnapshot|TWIN_VALUE_REJECT" -- src demo scripts`
+- [x] 검증: `git grep -nE "TwinValuesSnapshot|TwinValuesWriteResult|mergeSnapshot|TWIN_VALUE_REJECT" -- src demo scripts`
       가 0건이다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- `TwinValuesWriter` 의 `rejected` 가 `TwinValuesWriteResult` 를 가리키고 있었다. 이 Phase 에서 `readonly {key: string}[]`
+  로 좁혔다(쓰는 이 자체는 Phase 2 에서 지운다)
+- 무게를 재는 경우("문서 · 기록 · 값 함수")의 이름은 `mergeSnapshot` 대신 `staleKeysAt` 으로 바꿨다. 3,634 B → 3,581 B
+- 시험은 2,826건 → 2,821건이다(`mergeSnapshot` 의 다섯 건이 host 로 간다)
 
 ### Phase 2. 값 쓰기를 L2 로 옮긴다 (S3)
 

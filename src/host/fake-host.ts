@@ -129,7 +129,6 @@ export function createFakeHost(
   const writable = seed.writable ?? true;
   const listeners = new Set<() => void>();
   let serial = 0;
-  let cursor = 0;
 
   const nextId = (prefix: string) => `${prefix}-${++serial}`;
   const subscribe = (listener: () => void) => {
@@ -138,7 +137,6 @@ export function createFakeHost(
   };
   const update = (patch: Partial<FakeTwinHostState>) => {
     state = {...state, ...patch};
-    cursor += 1;
     listeners.forEach(listener => listener());
   };
   function useSlice<T>(pick: (current: FakeTwinHostState) => T): T {
@@ -153,13 +151,7 @@ export function createFakeHost(
   const readValues = (): TwinValuesData => {
     if (valuesFor !== state.values || !valuesData) {
       valuesFor = state.values;
-      valuesData = {
-        cursor: String(cursor),
-        full: true,
-        now: new Date().toISOString(),
-        values: state.values,
-        offsetMs: 0,
-      };
+      valuesData = {values: state.values, offsetMs: 0};
     }
     return valuesData;
   };

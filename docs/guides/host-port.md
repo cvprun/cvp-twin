@@ -41,7 +41,7 @@ export interface HostMutation<V, R = unknown> {
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useScene(sceneId)`               | 씬의 머리 · 문서 · 바인딩(`TwinSceneDetail`, 아래 "행의 꼴"). 없는 씬은 `null`(읽기 실패와 갈린다). `isError` · `error` 와 `refetch()`(저장 충돌 뒤 "다시 불러오기")가 있다                                                                                           |
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                                                                                                                         |
-| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: 스냅숏 + `offsetMs`). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                                                                                                                              |
+| `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: `values` + `offsetMs`. 아래 "채널 값의 꼴"). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                                                                                                       |
 | `useWriteValues(sceneId)`         | 채널 값 쓰는 이(`TwinValuesWriter`: `write` · `pending` · `error` · `rejected` · `dismiss`). `write({key: null})` 은 처음 값으로 되돌린다                                                                                                                             |
 | `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다                                                                                                         |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                                                                                                                |
@@ -109,6 +109,22 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
   값으로 자기 카탈로그를 채우므로 열을 그대로 둔다
 - **열을 더할 때**: 화면이 새 열을 읽게 되면 `src/types/twin.ts` 와 열의 집합을 고정한 `src/types/twin.test.ts`, 이
   표, `CHANGELOG.md` 를 함께 고친다. 필수 열을 더하는 것은 host 의 타입을 어긋나게 하는 변경이다
+
+## 채널 값의 꼴
+
+`useValues` 가 돌려주는 `data`(`TwinValuesData`)에는 화면이 읽는 것만 있다.
+
+| 필드       | 뜻                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `values`   | 별칭 키 → `TwinValueReading`(`value` · `at`). 한 번도 쓰지 않은 채널은 없거나 `at` 이 `null` 이다 |
+| `offsetMs` | 서버 시각 − 이 컴퓨터의 시각(ms). 서버가 없는 host 는 0 이다                                      |
+
+- 값을 받아 오는 방법은 host 가 정한다(주기적으로 전부 읽기 · 변경분 읽기 · 밀어 넣기). 기준점 · 변경분 표시 · 서버
+  시각 같은 응답의 필드와 응답을 합치는 계산은 host 의 것이고 라이브러리에 없다. host 는 자기 캐시의 객체를 그대로
+  넘겨도 된다(더 넓어도 된다)
+- **참조를 지킨다.** 값과 `at` 이 같은 채널은 앞의 객체를 그대로 두고, 바뀐 것이 없으면 `values` 도 앞의 객체여야
+  한다. 화면은 그 참조로 다시 그릴지 정한다. 렌더마다 새 객체를 주면 값에 걸린 effect 가 되풀이된다
+- `at` 은 서버가 받은 시각이다. 끊김 판정(`staleAfterSec`)과 값 패널의 갱신 시각을 이것과 `offsetMs` 로 잰다
 
 ## 선택 묶음
 
@@ -212,7 +228,7 @@ twin.cvp.run(React Query)이 이 포트를 구현할 때의 대응이다.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useScene`                                          | `useTwinScene(projectId, sceneId)`                                                                                                                      |
 | `useWritable`                                       | `useProjectRole(projectId).hasRoleAtLeast('editor')`                                                                                                    |
-| `useValues` · `useWriteValues`                      | `useTwinValues` · `useWriteTwinValues`(`offsetMs` 를 포함한 꼴이 같다)                                                                                  |
+| `useValues` · `useWriteValues`                      | `useTwinValues`(캐시의 객체를 그대로 넘긴다. `values` · `offsetMs` 가 들어 있다) · `useWriteTwinValues`                                                 |
 | `useAssets` · `assetModelUrl` · `assetThumbnailUrl` | `useTwinAssets` · 에셋의 GLB 경로 · `twinAssetThumbnailUrl(slug, thumbnail_version)`                                                                    |
 | `modelContentUrl`                                   | 프로젝트의 모델 내려받기 경로. 경로가 `modelId` · `key` 만으로 정해지므로 `models.stableContentUrl` 은 참이다                                           |
 | `useSaveDocument` · `useReplaceBindings`            | `useSaveTwinDocument` · `useReplaceTwinBindings`                                                                                                        |

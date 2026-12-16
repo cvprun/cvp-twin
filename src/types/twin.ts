@@ -65,31 +65,14 @@ export const TWIN_VALUE_TEXT_MAX = 256;
 /** 끊김 기준(`staleAfterSec`)의 상한. 하루다. */
 export const TWIN_STALE_AFTER_MAX_SEC = 86_400;
 
-/** `GET …/values` 의 채널 하나. `at` 이 null 이면 아무도 쓰지 않아 처음 값이다. */
+/**
+ * 채널 하나의 읽기. `at` 이 null 이면 아무도 쓰지 않아 처음 값이다. 값을 주고받는 응답의 꼴(변경분 · 기준점 ·
+ * 거절 사유)은 host 의 것이고 여기에 없다. 화면은 host 가 준 `{values, offsetMs}` 만 읽는다(`TwinValuesData`).
+ */
 export interface TwinValueReading {
   value: TwinChannelValue;
   /** 서버가 받은 시각(ISO 8601). */
   at: string | null;
-}
-
-/** `GET …/values`. `full` 이 false 면 `since` 뒤로 바뀐 채널만 실렸다. */
-export interface TwinValuesSnapshot {
-  /** 다음 변경분 읽기의 기준점(`<epoch>.<rev>`). */
-  cursor: string;
-  full: boolean;
-  /** 서버 시각. 화면이 시계 차이를 보정한다. */
-  now: string;
-  values: Record<string, TwinValueReading>;
-}
-
-export const TWIN_VALUE_REJECT_REASONS = ['unknown_key', 'type_mismatch'] as const;
-export type TwinValueRejectReason = (typeof TWIN_VALUE_REJECT_REASONS)[number];
-
-/** `PATCH …/values`. 모르는 키 · 자료형이 다른 값은 그 키만 거절하고 나머지는 반영한다(D9). */
-export interface TwinValuesWriteResult {
-  cursor: string;
-  applied: number;
-  rejected: {key: string; reason: TwinValueRejectReason}[];
 }
 
 // ── 씬 ────────────────────────────────────────────────

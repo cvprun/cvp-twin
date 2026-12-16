@@ -52,20 +52,12 @@ export function createDemoHost(store: Store<DemoState>): TwinHost {
   const dateTime = createDateTimeFormat();
 
   // 값 읽기는 같은 값이면 같은 객체여야 한다(렌더마다 새 객체면 그 값에 걸린 effect 가 되풀이된다).
-  let cursor = 0;
   let valuesFor: Record<string, TwinValueReading> | null = null;
   let valuesData: TwinValuesData | null = null;
   const readValues = (state: DemoState): TwinValuesData => {
     if (valuesFor !== state.values || !valuesData) {
       valuesFor = state.values;
-      cursor += 1;
-      valuesData = {
-        cursor: String(cursor),
-        full: true,
-        now: new Date().toISOString(),
-        values: state.values,
-        offsetMs: 0,
-      };
+      valuesData = {values: state.values, offsetMs: 0};
     }
     return valuesData;
   };

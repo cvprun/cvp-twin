@@ -52,7 +52,7 @@ export const ENTRY_WEIGHT_CASES = [
       'serializeTwinDocument',
       'encodeSegment',
       'decodeSegment',
-      'mergeSnapshot',
+      'staleKeysAt',
     ],
     limit: 16_000,
   },
