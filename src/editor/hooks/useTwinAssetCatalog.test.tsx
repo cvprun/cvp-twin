@@ -7,7 +7,7 @@ import {useTwinAssetCatalog} from '@/editor/hooks/useTwinAssetCatalog';
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost} from '@/host/fake-host';
 import type {TwinHost} from '@/host/host';
-import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
+import {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
 import type {TwinAsset} from '@/types/twin';
 
 function catalogOf(host: TwinHost) {

@@ -8,7 +8,7 @@ import type {
   TwinValuesPatch,
 } from '@/host/host';
 import {EMPTY_TWIN_DOCUMENT} from '@/lib/twin/document';
-import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
+import {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
 import type {TwinSample} from '@/lib/twin/recording';
 import type {
   TwinAsset,

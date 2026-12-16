@@ -62,7 +62,12 @@ export const ENTRY_WEIGHT_CASES = [
     names: ['defaultTwinNodes'],
     limit: 21_000,
   },
-  {name: 'core: builtinTwinAssets', entry: './core', names: ['builtinTwinAssets']},
+  {
+    name: 'core: builtinTwinAssets',
+    entry: './core',
+    names: ['builtinTwinAssets'],
+    limit: 80_000,
+  },
   {name: '루트: twinI18n 만', entry: '.', names: ['twinI18n'], limit: 64_000},
   {
     name: '루트: createThumbnailSession 만',

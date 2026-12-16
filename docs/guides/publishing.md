@@ -39,8 +39,8 @@
   (`sideEffects` 는 CSS 뿐이다). 여러 모듈을 한 조각으로 합치면 그 조각의 맨 위 코드(빌더 레지스트리 · 문구 객체)가
   쓰지 않아도 남는다. `0.4.0` 까지가 그랬다
 - **소스**(`src/boundary.test.ts` 의 "bundle weight"): 스키마가 파라메트릭 빌더에 닿지 않는다 · 문구 묶음이 `i18n/`
-  밖의 모듈과 바깥 패키지에 닿지 않는다 · 새 씬의 첫 노드가 빌더 레지스트리에 닿지 않는다 · 정적 가져오기에 순환이
-  없다(모듈을 보존한 빌드에서는 순환이 실행 순서의 오류가 된다)
+  밖의 모듈과 바깥 패키지에 닿지 않는다 · 새 씬의 첫 노드가 빌더 레지스트리에 닿지 않는다 · 내장 카탈로그가 빌더와
+  바깥 패키지에 닿지 않는다 · 정적 가져오기에 순환이 없다(모듈을 보존한 빌드에서는 순환이 실행 순서의 오류가 된다)
 - **tarball**(`pack:check`): 설치된 tarball 로 아래를 재서 한도를 넘으면 실패한다. 재는 경우와 한도는
   `scripts/entry-weight.mjs` 의 `ENTRY_WEIGHT_CASES` 에 있다
 
@@ -53,7 +53,7 @@
 | `/core` 의 상수만                  | 345,613 B | 56 B      | 없음     |
 | `/core` 의 문서 · 기록 · 값 함수   | 349,255 B | 3,581 B   | 16,000 B |
 | `/core` 의 `defaultTwinNodes`      | 347,470 B | 13,368 B  | 21,000 B |
-| `/core` 의 `builtinTwinAssets`     | 346,599 B | 343,528 B | 없음     |
+| `/core` 의 `builtinTwinAssets`     | 346,599 B | 60,267 B  | 80,000 B |
 | 루트의 `twinI18n` 만               | 391,743 B | 40,404 B  | 64,000 B |
 | 루트의 `createThumbnailSession` 만 | 359,293 B | 350,468 B | 없음     |
 | `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 351,416 B | 81 B      | 4,000 B  |
@@ -63,7 +63,10 @@
 - 한도는 잰 값에 여유를 둔 위쪽 경계다. 코드가 자라 한도에 닿으면 무엇이 새로 닿았는지 먼저 본다
   (`./node scripts/entry-weight.mjs --verbose` 는 묶음이 가져오는 바깥 패키지도 적는다). 까닭이 맞으면 한도와 이
   표를 함께 올린다
-- `builtinTwinAssets` · `createThumbnailSession` · 두 화면은 빌더 전부를 쓰므로 한도를 두지 않는다
+- `createThumbnailSession` · 두 화면은 빌더 전부를 쓰므로 한도를 두지 않는다
+- `builtinTwinAssets` 는 `0.5.0` 까지 빌더 전부를 실행해 행을 만들었다(343,528 B). 지금은 미리 만든 행
+  (`src/lib/twin/parametric/catalog-rows.ts`, 생성 파일)을 읽으므로 빌더가 따라오지 않는다. 남은 무게는 113종의
+  파라미터 정의다. 서버 · CLI 가 이 묶음을 싣는다
 - 문구만 가져온 묶음은 `0.4.0` 에서 바깥 패키지 15개(React · Radix 등)를 함께 가져왔다. 지금은 0개다
 
 ## 의존성

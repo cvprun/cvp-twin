@@ -743,6 +743,18 @@ describe('bundle weight', () => {
     ]);
   });
 
+  it('내장 카탈로그(parametric/catalog.ts)는 빌더 레지스트리 · 빌더 · 바깥 패키지에 닿지 않는다', () => {
+    // 서버 · CLI 가 카탈로그를 실을 때 빌더 백여 개와 메시 계산이 따라오지 않아야 한다.
+    const closure = closureOf('src/lib/twin/parametric/catalog.ts');
+    expect(closure).toEqual([
+      'src/lib/twin/parametric/catalog-rows.ts',
+      'src/lib/twin/parametric/catalog.ts',
+    ]);
+    expect(closure.flatMap(path => packageSpecifiers(join(REPO_DIR, path)))).toEqual(
+      []
+    );
+  });
+
   it('라이브러리 소스의 정적 가져오기에 순환이 없다', () => {
     const graph = staticImportGraph();
     expect(graph.size).toBeGreaterThan(100);

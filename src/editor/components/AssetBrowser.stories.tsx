@@ -1,5 +1,5 @@
 import AssetBrowser from '@/editor/components/AssetBrowser';
-import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
+import {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
 import type {TwinModel} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';

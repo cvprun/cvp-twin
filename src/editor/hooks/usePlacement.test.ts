@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest';
 import {createTwinEditor} from '@/editor/hooks/useTwinEditor';
 import {usePlacement} from '@/editor/hooks/usePlacement';
 import {createTwinNode} from '@/lib/twin/document';
-import {builtinTwinAssets} from '@/lib/twin/parametric/seed';
+import {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
 import type {TwinAsset} from '@/types/twin';
 
 function asset(slug: string): TwinAsset {

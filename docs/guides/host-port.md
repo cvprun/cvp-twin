@@ -43,7 +43,7 @@ export interface HostMutation<V, R = unknown> {
 | `useWritable(sceneId)`            | 쓸 수 있는가. 거짓이면 편집기는 읽기 전용이고, 뷰어는 값 쓰기 · 시나리오 저장 · 녹화를 막는다                                                                                                                                                                         |
 | `useValues(sceneId, {enabled})`   | 채널 값(`TwinValuesData`: `values` + `offsetMs`. 아래 "채널 값의 꼴"). 값 바인딩이 없으면 `enabled` 가 거짓이다(읽지 않는다). `isError` 는 마지막 읽기의 실패다                                                                                                       |
 | `writeValues(sceneId, values)`    | 채널 값을 쓴다(훅이 아닌 함수). `values` 는 키 → 값이고 `null` 은 처음 값으로 되돌린다. 요청 하나를 보내고 `{rejected}`(반영하지 못한 키)로 답한다. 쓰지 못하면 던진다. 아래 "채널 값의 꼴"                                                                           |
-| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려주고, 서버가 있는 host 는 그 행으로 자기 카탈로그 표를 채운다                                                                                                         |
+| `useAssets()`                     | 에셋 카탈로그(`TwinListQuery<TwinAsset>`). 카탈로그가 없는 host 는 `builtinTwinAssets()` 를 돌려준다. 서버가 있는 host 는 그 행을 자기 표에 베끼지 않고, 자기만 아는 것(썸네일 · GLB 에셋)을 합쳐 답한다(아래 "카탈로그를 내는 법")                                   |
 | `assetModelUrl(slug)`             | 카탈로그 에셋의 GLB 주소. `null` 이면 그 노드는 자리 표시다(파라메트릭 에셋은 주소 없이 빌더로 그린다)                                                                                                                                                                |
 | `assetThumbnailUrl(asset)`        | 카탈로그 에셋의 썸네일 주소(구워 둔 그림). `null` 이면 파라메트릭 에셋은 브라우저가 그려 메모리에 두고, 그 밖은 자리 표시 도형이다. 아래 "카탈로그 썸네일"                                                                                                            |
 | `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다. 주소가 `modelId` · `key` 만으로 정해지면 `models.stableContentUrl` 로 알린다(아래 "선택 묶음") |
@@ -107,10 +107,30 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 - 각본 · 기록이 어느 씬의 것인지는 host 가 가른다(`useScenarios(sceneId)` · `useRecordings(sceneId)` 가 그 씬의 것만
   돌려준다). 행에 씬을 가리키는 열이 없다
 - 포트가 행을 host 로 되돌려 주는 자리는 `assetThumbnailUrl(asset)` 하나다. 나머지 변경은 id 를 받는다
-- `TwinAsset`(카탈로그의 한 줄)은 성격이 다르다. 라이브러리가 스스로 만드는 행이고(`builtinTwinAssets()`) host 가 이
-  값으로 자기 카탈로그를 채우므로 열을 그대로 둔다
+- `TwinAsset`(카탈로그의 한 줄)은 성격이 다르다. 라이브러리가 스스로 만드는 행이고(`builtinTwinAssets()`) host 가 그
+  행을 그대로 내므로 열을 그대로 둔다
 - **열을 더할 때**: 화면이 새 열을 읽게 되면 `src/types/twin.ts` 와 열의 집합을 고정한 `src/types/twin.test.ts`, 이
   표, `CHANGELOG.md` 를 함께 고친다. 필수 열을 더하는 것은 host 의 타입을 어긋나게 하는 변경이다
+
+## 카탈로그를 내는 법
+
+내장 카탈로그(`@cvprun/twin/core` 의 `builtinTwinAssets()`)는 빌더 레지스트리에서 미리 만들어 둔 정적 자료다. 빌더를
+실행하지 않고 React · three 에 닿지 않으므로 브라우저 · 서버 · CLI 어디서나 부른다. 부를 때마다 같은 배열이다.
+
+| host                            | `useAssets` 가 돌려주는 것                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 서버가 없다                     | `builtinTwinAssets()` 그대로                                                                                                   |
+| 서버가 썸네일을 구워 둔다       | 서버가 `builtinTwinAssets()` 의 행에 `thumbnail_version` 만 채워 답한다. 서버의 표에는 slug 와 썸네일의 키만 둔다              |
+| 서버에 자기 에셋(GLB)이 더 있다 | 위에 자기 표의 행을 이어 붙인다. 그 행은 `is_parametric: false` · `builder_id: null` 이고 slug 가 내장 것과 겹치지 않아야 한다 |
+
+- **내장 행을 자기 표에 베끼지 않는다.** 베끼면 라이브러리를 올릴 때마다 표를 다시 채워야 하고, 그 차례를 놓치면
+  화면의 빌더와 표의 발자국 · 파라미터가 어긋난다. 라이브러리가 아는 열(이름 키 · 분류 · 파라미터 정의 · 발자국 ·
+  채널)은 라이브러리의 버전을 따라가게 둔다
+- 서버가 합쳐 답하면 화면과 서버가 같은 버전의 라이브러리를 쓰는지에 기대지 않는다. 화면이 따로 합치는 것보다 낫다
+- 레지스트리에 없는 빌더를 host 가 따로 뒀으면 그 행은 `builtinTwinAsset(builder)` 로 만든다. 빌더를 실행하므로(기본
+  파라미터의 메시로 발자국을 잰다) 요청마다 부르지 않고 만들어 둔다
+- 생성 파일(`src/lib/twin/parametric/catalog-rows.ts`)이 레지스트리와 같은지는 `catalog.test.ts` 가 본다. 빌더를
+  고치면 그 시험이 실패하고, `UPDATE_TWIN_CATALOG=1 ./test run src/lib/twin/parametric/catalog.test.ts` 로 다시 쓴다
 
 ## 채널 값의 꼴
 

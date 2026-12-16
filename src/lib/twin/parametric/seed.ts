@@ -1,19 +1,19 @@
 /**
- * 파라메트릭 빌더 레지스트리 → 에셋 카탈로그.
+ * 파라메트릭 빌더 하나 → 에셋 카탈로그 행.
  *
- * 카탈로그의 진실은 레지스트리(`index.ts`)다. 서버가 없는 host 는 이 행(`builtinTwinAssets()`)을 그대로 쓰고,
- * 서버가 있는 host 는 이 행으로 자기 카탈로그 표를 채운다(표의 이름 · 열 · SQL 은 host 의 것이다.
- * docs/guides/host-port.md 의 `useAssets`).
+ * 카탈로그의 진실은 레지스트리(`index.ts`)다. 이 함수가 빌더를 실행해(기본 파라미터의 메시로 발자국을 잰다) 행을
+ * 만들고, 그 결과를 미리 적어 둔 것이 정적 카탈로그(`catalog.ts` 의 `builtinTwinAssets()`)다. 둘이 같은지는
+ * `catalog.test.ts` 가 본다. 레지스트리에 없는 빌더(host 가 따로 둔 것)의 행을 만들 때도 이 함수를 쓴다.
  */
-import {PARAMETRIC_BUILDERS, defaultParams} from '@/lib/twin/parametric';
+import {defaultParams} from '@/lib/twin/parametric';
+import {
+  BUILTIN_AUTHOR,
+  BUILTIN_SOURCE_URL,
+  BUILTIN_UPDATED_AT,
+} from '@/lib/twin/parametric/catalog';
 import {meshBounds} from '@/lib/twin/parametric/mesh';
 import type {ParametricBuilder} from '@/lib/twin/parametric/types';
 import type {TwinAsset} from '@/types/twin';
-
-/** 파라메트릭 에셋의 출처. 남의 저작물이 아니므로 라이선스가 'generated' 다. */
-const AUTHOR = 'CVP';
-const SOURCE_URL =
-  'https://github.com/cvprun/cvp-twin/tree/main/src/lib/twin/parametric';
 
 /** 기본 파라미터로 만든 메시의 발자국. 에디터가 모델을 만들기 전에 필요한 값이다. */
 function bboxOf(builder: ParametricBuilder): {w: number; h: number; d: number} {
@@ -22,11 +22,8 @@ function bboxOf(builder: ParametricBuilder): {w: number; h: number; d: number} {
   return {w: round(bounds.w), h: round(bounds.h), d: round(bounds.d)};
 }
 
-/** 내장 카탈로그 행의 갱신 시각. 빌더가 코드에 있으므로 시각이 뜻이 없어 고정한다. */
-const BUILTIN_UPDATED_AT = '1970-01-01T00:00:00.000Z';
-
 /**
- * 빌더 하나의 카탈로그 행(GLB · 썸네일이 없다). 서버가 있는 host 는 이 행을 자기 표에 넣는다.
+ * 빌더 하나의 카탈로그 행(GLB · 썸네일이 없다). 빌더를 실행하므로 화면이 없는 곳에서는 `builtinTwinAssets()` 를 쓴다.
  */
 export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
   return {
@@ -34,8 +31,8 @@ export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
     name: builder.nameKey,
     category: builder.category,
     tags: [...builder.tags],
-    author: AUTHOR,
-    source_url: SOURCE_URL,
+    author: BUILTIN_AUTHOR,
+    source_url: BUILTIN_SOURCE_URL,
     license: 'generated',
     is_parametric: true,
     builder_id: builder.id,
@@ -52,15 +49,4 @@ export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
     })),
     updated_at: BUILTIN_UPDATED_AT,
   };
-}
-
-let builtinAssets: readonly TwinAsset[] | null = null;
-
-/**
- * 빌더 레지스트리로 만든 내장 카탈로그. 카탈로그 서버가 없는 host 의 `useAssets` 가 돌려준다. 행마다 기본
- * 파라미터로 메시를 한 번 만들어 발자국을 재므로 처음 부를 때 만든다.
- */
-export function builtinTwinAssets(): readonly TwinAsset[] {
-  builtinAssets ??= PARAMETRIC_BUILDERS.map(builtinTwinAsset);
-  return builtinAssets;
 }

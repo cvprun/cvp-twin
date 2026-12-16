@@ -521,15 +521,31 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 5. 내장 카탈로그를 정적 자료로 낸다 (S4)
 
-- [ ] `src/lib/twin/parametric/catalog.ts` · `catalog-rows.ts` · `catalog.test.ts` 를 만든다(§4.6). 생성은
+- [x] `src/lib/twin/parametric/catalog.ts` · `catalog-rows.ts` · `catalog.test.ts` 를 만든다(§4.6). 생성은
       `UPDATE_TWIN_CATALOG=1 ./test run src/lib/twin/parametric/catalog.test.ts` 다
-- [ ] `seed.ts` 에서 `builtinTwinAssets` 를 옮기고 `src/core.ts` 의 내보내기를 맞춘다. `seed.test.ts` 는 가져오는
+- [x] `seed.ts` 에서 `builtinTwinAssets` 를 옮기고 `src/core.ts` 의 내보내기를 맞춘다. `seed.test.ts` 는 가져오는
       경로만 바꾼다
-- [ ] 생성 파일의 행을 하나 손으로 바꿔 `catalog.test.ts` 가 실패하는지 보고 되돌린다
-- [ ] `src/boundary.test.ts` 의 "bundle weight" 에 "내장 카탈로그는 빌더 레지스트리에 닿지 않는다" 를 더한다
-- [ ] `scripts/entry-weight.mjs` 의 `core: builtinTwinAssets` 에 한도를 두고 `publishing.md` 의 표를 고친다
-- [ ] `docs/guides/host-port.md` 의 `useAssets` · 카탈로그 절, `api.md` 의 `core` 줄을 고친다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] 생성 파일의 행을 하나 손으로 바꿔 `catalog.test.ts` 가 실패하는지 보고 되돌린다
+- [x] `src/boundary.test.ts` 의 "bundle weight" 에 "내장 카탈로그는 빌더 레지스트리에 닿지 않는다" 를 더한다
+- [x] `scripts/entry-weight.mjs` 의 `core: builtinTwinAssets` 에 한도를 두고 `publishing.md` 의 표를 고친다
+- [x] `docs/guides/host-port.md` 의 `useAssets` · 카탈로그 절, `api.md` 의 `core` 줄을 고친다
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- 생성 파일은 113행 · 소스 101 KB 이고, 묶으면 `core: builtinTwinAssets` 가 343,528 B → 60,267 B 다(한도 80,000 B).
+  남은 무게는 빌더마다의 파라미터 정의다
+- `BuiltinCatalogRow` 타입은 생성 파일이 낸다(`Pick<TwinAsset, …>`). `catalog.ts` 에 두면 생성 파일이 `catalog.ts` 를
+  타입으로 되가져오게 된다. 생성 파일의 머리(주석 · 타입)도 생성기가 쓴다
+- 생성기는 `catalog.test.ts` 안에 있다. 빌더는 `@/` 별칭과 three 를 쓰는 TS 라 Node 스크립트로는 돌릴 수 없고, 시험
+  실행기가 이미 그 환경이다. 저장소의 Prettier 설정으로 맞춰 쓰므로 `format:check` 를 지난다
+- 생성 모드(`UPDATE_TWIN_CATALOG=1`)에서는 그 파일의 다른 시험이 실패할 수 있다(이미 읽어 둔 옛 행을 본다). 다시 쓴
+  뒤 보통으로 한 번 더 돌린다
+- 행 하나의 발자국을 손으로 바꾸면 첫 시험이 실패하고 다시 쓰는 법을 알린다(확인하고 되돌렸다)
+- `seed.test.ts` 는 경로만 바꾸지 않고 갈랐다. `builtinTwinAssets()` 를 보던 건은 `catalog.test.ts` 로 옮기고, 빌더
+  하나의 행을 보는 건만 남겼다
+- `docs/guides/host-port.md` 에 "카탈로그를 내는 법" 절을 더했다(서버가 있는 host 는 내장 행을 표에 베끼지 않는다)
+- 시험 2,864건 → 2,869건
 
 ### Phase 6. 변경 기록 · 버전 `0.6.0` · 전체 검증
 

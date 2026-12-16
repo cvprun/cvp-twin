@@ -122,7 +122,8 @@ export {
   resolveParams,
 } from '@/lib/twin/parametric';
 export {meshBounds} from '@/lib/twin/parametric/mesh';
-export {builtinTwinAsset, builtinTwinAssets} from '@/lib/twin/parametric/seed';
+export {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
+export {builtinTwinAsset} from '@/lib/twin/parametric/seed';
 export type {
   AnimChannel,
   AnimChannelKind,

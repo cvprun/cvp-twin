@@ -43,10 +43,11 @@
 
 ## 옮기며 바꾼 것
 
-- **내장 카탈로그**: `lib/twin/parametric/seed.ts` 에 `builtinTwinAsset` · `builtinTwinAssets` 를 더하고 시드 SQL
-  렌더러(`renderParametricSeedSql`)는 지웠다. 서버가 없는 host 는 이 행을 그대로 쓰고, 앱은 이 행으로 자기
-  카탈로그 표의 시드를 만든다(표의 이름 · 열 · SQL 은 앱의 것이다). 처음 부를 때 빌더마다 메시를 한 번 만들어
-  발자국을 재므로 상수가 아니라 함수다
+- **내장 카탈로그**: `lib/twin/parametric/seed.ts` 에 `builtinTwinAsset` 을 더하고 시드 SQL 렌더러
+  (`renderParametricSeedSql`)는 지웠다. `0.6.0` 부터 `builtinTwinAssets()` 는 빌더를 실행하지 않고 미리 만든 행
+  (`lib/twin/parametric/catalog.ts` · 생성 파일 `catalog-rows.ts`)을 읽는다. 서버가 없는 host 는 이 행을 그대로 쓰고,
+  서버가 있는 host 는 자기 표에 베끼지 않고 썸네일 · 자기 에셋만 합쳐 답한다(host-port.md 의 "카탈로그를 내는 법").
+  `0.5.0` 까지는 앱이 이 행으로 자기 카탈로그 표의 시드를 만들었다
 - **카탈로그의 임시 썸네일**: 앱은 관리자가 구워 올린 썸네일만 걸고 없으면 발자국 도형을 그린다. 여기서는 host 가
   주소를 주지 않은(또는 준 주소를 읽지 못한) 파라메트릭 에셋을 브라우저가 한 번 그려 메모리에 둔다
   (`lib/twin/asset-thumbnail-cache.ts` · `AssetBrowser`). 서버가 없는 host 에는 구운 것이 없기 때문이다. 화면에
@@ -56,7 +57,7 @@
 - **파라메트릭 에셋의 모습**: 빌더 전부의 지오메트리를 다시 다듬었다(실루엣 · 비율 · 2차 디테일 · 재질 배분).
   파라미터 · 채널 · 기준점 · 화면 사각형은 그대로다. 발자국(`bbox`)은 113종 가운데 76종이 달라졌다(0.05 m 이하
   61종 · 0.05 ~ 0.5 m 14종 · 그보다 큰 것 1종: `skyline-backdrop` 의 13.231 m). 다듬기 전의 행으로 자기 카탈로그를
-  채워 둔 host 는 `builtinTwinAssets()` 로 다시 채운다. 재질 키에 `steel` · `chrome` · `housing` ·
+  채워 둔 host 는 `builtinTwinAssets()` 로 다시 채운다(`0.6.0` 부터는 표에 베끼지 않는다). 재질 키에 `steel` · `chrome` · `housing` ·
   `safety` · `signal` · `wood` · `concrete` · `led` 를 더했고, `MeshBuilder` 에 `bevelBox` · `lathe` · `sphere` ·
   `torus` · `cylinderBetween` · `beam` 을 더했다. 재질은 뷰어와 썸네일이 같은 `parametricMaterial`
   (`lib/twin/parametric/geometry.ts`)로 만든다 — `glass` 는 비쳐 보이고, `lamp` · `led` 는 스스로 빛나며 상태색이
