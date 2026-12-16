@@ -1,6 +1,6 @@
 # host 경계 정리 로드맵
 
-> **상태: 계획 (2026-12-16). 구현 전.**
+> **상태: 구현 완료 (2026-12-16). push · 태그 · 게시 대기(§7).**
 
 받아 쓰는 앱(twin.cvp.run)이 `0.5.0` 으로 올린 뒤에도 라이브러리와 강하게 묶인 자리가 넷 남았다. 조립 화면을 통째로
 베끼는 것, 값의 전송 계약이 `core` 에 있는 것, 값 쓰기의 묶기와 낙관 반영을 host 가 맡는 것, 내장 카탈로그를 서버가
@@ -549,16 +549,28 @@ export interface TwinSceneEditorBodyProps {
 
 ### Phase 6. 변경 기록 · 버전 `0.6.0` · 전체 검증
 
-- [ ] `CHANGELOG.md` 에 `0.6.0` 절을 쓴다(영어). Breaking changes: 값 읽기의 꼴 · 지운 이름 넷과 `mergeSnapshot` ·
+- [x] `CHANGELOG.md` 에 `0.6.0` 절을 쓴다(영어). Breaking changes: 값 읽기의 꼴 · 지운 이름 넷과 `mergeSnapshot` ·
       `useWriteValues` → `writeValues`. Added: 화면 훅 둘 · 본문 둘 · `Canvas` prop · 정적
       카탈로그. Upgrade notes: §4.7
-- [ ] `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 넷을 적는다. `README.md` · `README.ko.md` 의 진입점 표를 맞춘다
-- [ ] 버전을 세 곳에서 올린다(`package.json` · `src/core.ts` 의 `VERSION` · `package-lock.json`). 변경 기록에 날짜를
+- [x] `docs/guides/origin.md` 의 "옮기며 바꾼 것" 에 넷을 적는다. `README.md` · `README.ko.md` 의 진입점 표를 맞춘다
+- [x] 버전을 세 곳에서 올린다(`package.json` · `src/core.ts` 의 `VERSION` · `package-lock.json`). 변경 기록에 날짜를
       적는다
-- [ ] `./check-all.sh` 전체 통과. 시험 수 · E2E 수 · 묶음 무게를 적는다
-- [ ] `./npm pack` 으로 tarball 을 만들어 받아 쓰는 쪽의 검증에 넘긴다(§7). tarball 은 커밋하지 않는다
-- [ ] 상태 줄을 "구현 완료(push 대기)" 로 바꾼다
-- [ ] format → check-all → checklist 갱신 → /git-commit
+- [x] `./check-all.sh` 전체 통과. 시험 수 · E2E 수 · 묶음 무게를 적는다
+- [x] `./npm pack` 으로 tarball 을 만들어 받아 쓰는 쪽의 검증에 넘긴다(§7). tarball 은 커밋하지 않는다
+- [x] 상태 줄을 "구현 완료(push 대기)" 로 바꾼다
+- [x] format → check-all → checklist 갱신 → /git-commit
+
+**구현 중 드러난 것**
+
+- 전체 검증(`./check-all.sh --skip e2e` 뒤 `./npx playwright test --workers=1`): format · lint · build · pack ·
+  storybook · test 통과. 시험 206 파일 · 2,869건(기준 202 파일 · 2,826건), E2E 20건 통과, 콘솔 블록 0건. E2E 를 워커
+  하나로 잰 까닭은 Phase 0 의 기록과 같다
+- 묶음 무게(B): `core` 의 스키마 여섯과 상수 3,041 · 문서 · 기록 · 값 함수 3,581(기준 3,634) · `defaultTwinNodes`
+  13,368 · `builtinTwinAssets` 60,267(기준 343,528, 한도 80,000 을 새로 뒀다) · `viewer: TwinViewer` 470,849(기준
+  468,135) · `editor: TwinSceneEditor` 528,730(기준 527,850). 두 화면이 는 것은 쓰기 묶기와 본문 조각이다
+- 변경 기록의 날짜는 버전을 올린 날(2026-12-16)이다. `src/core.test.ts` 가 올린 버전의 절에 날짜를 요구한다. 게시하는
+  날이 다르면 그날로 고친다
+- tarball 은 저장소 밖에 만들어 받아 쓰는 쪽의 검증에 썼다(976 파일 · 1.56 MB). 커밋하지 않는다
 
 ## 7. 사용자 실행
 

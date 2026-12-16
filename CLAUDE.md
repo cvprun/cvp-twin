@@ -15,7 +15,8 @@ cvp-twin: 디지털 트윈 npm 라이브러리(`@cvprun/twin`, `src/`)와 서버
   [앱 적용 후속 로드맵](docs/plans/adoption-followup-roadmap.md). 진행 방식은 위와 같다
 - **host 경계 정리**(받아 쓰는 쪽과 강하게 묶인 자리 넷을 고친다: 화면을 화면 훅과 본문으로 가르기 · 값의 전송 계약을
   포트에서 덜기 · 값 쓰기의 묶기와 낙관 반영을 L2 로 옮기기 · 내장 카탈로그를 정적 자료로 내기. `0.6.0`) →
-  [host 경계 정리 로드맵](docs/plans/host-seam-roadmap.md). 진행 방식은 위와 같다
+  [host 경계 정리 로드맵](docs/plans/host-seam-roadmap.md). 구현을 끝냈다(`0.6.0`). 남은 것은 로드맵 §7 의 사용자
+  실행 항목(push · 태그 · 게시)이다
 
 ## 명령어
 

@@ -113,12 +113,12 @@ const values = scenarioValuesAt(parseScenario(spec), 30_000); // values 30 s int
 components that only take props and report through callbacks, L2 hooks that connect the host port and
 the editing session, and the L3 screens that wire them together.
 
-| Entry                 | Exports                                                                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core`   | Document, schemas, bindings, values, display math, simulation, recording format, parametric builders. No React, three.js or DOM    |
-| `@cvprun/twin/editor` | `TwinSceneEditor`, the editing session (`useTwinEditor`, `useTwinEditorState`), editor hooks and components (`SceneTree`, …)       |
-| `@cvprun/twin/viewer` | `TwinViewer`, viewer hooks (`useTwinViewerScene`, `useTwinValueControls`, …) and components (`ValuesPanel`, …)                     |
-| `@cvprun/twin`        | All of the above, plus `TwinCanvas`, the shared scene frame, the host port, file inspection, `useControllableState` and `twinI18n` |
+| Entry                 | Exports                                                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`   | Document, schemas, bindings, values, display math, simulation, recording format, parametric builders, built-in catalog. No React, three.js or DOM                                                          |
+| `@cvprun/twin/editor` | `TwinSceneEditor`, its screen hook and body (`useTwinSceneEditorScreen`, `TwinSceneEditorBody`), the editing session (`useTwinEditor`, `useTwinEditorState`), editor hooks and components (`SceneTree`, …) |
+| `@cvprun/twin/viewer` | `TwinViewer`, its screen hook and body (`useTwinViewerScreen`, `TwinViewerBody`), viewer hooks (`useTwinViewerScene`, `useTwinValueControls`, …) and components (`ValuesPanel`, …)                         |
+| `@cvprun/twin`        | All of the above, plus `TwinCanvas`, the shared scene frame, the host port, file inspection, `useControllableState` and `twinI18n`                                                                         |
 
 The package ships its modules unbundled, so importing part of an entry keeps only what that part
 reaches: the schemas and limits from `@cvprun/twin/core` bundle to about 3 kB minified, and `twinI18n`

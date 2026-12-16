@@ -107,12 +107,12 @@ const values = scenarioValuesAt(parseScenario(spec), 30_000); // 각본 30초 �
 **진입점.** 두 화면은 직접 쓸 수 있는 같은 부품으로 짰다. props 만 받아 그리고 콜백으로 알리는 화면 조각(L1),
 host 포트와 편집 세션을 잇는 데이터 훅(L2), 그 둘을 잇는 다 짠 화면(L3)이다.
 
-| 진입점                | 내보내는 것                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `@cvprun/twin/core`   | 문서 · 스키마 · 바인딩 · 값 · 표시 계산 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더. React · three.js · DOM 없음 |
-| `@cvprun/twin/editor` | `TwinSceneEditor` · 편집 세션(`useTwinEditor` · `useTwinEditorState`) · 편집기 훅과 조각(`SceneTree` …)         |
-| `@cvprun/twin/viewer` | `TwinViewer` · 뷰어 훅(`useTwinViewerScene` · `useTwinValueControls` …)과 조각(`ValuesPanel` …)                 |
-| `@cvprun/twin`        | 위 셋 전부와 `TwinCanvas` · 공용 틀 · host 포트 · 파일 검사 · `useControllableState` · `twinI18n`               |
+| 진입점                | 내보내는 것                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@cvprun/twin/core`   | 문서 · 스키마 · 바인딩 · 값 · 표시 계산 · 시뮬레이션 · 녹화 형식 · 파라메트릭 빌더 · 내장 카탈로그. React · three.js · DOM 없음                                                 |
+| `@cvprun/twin/editor` | `TwinSceneEditor` · 그 화면 훅과 본문(`useTwinSceneEditorScreen` · `TwinSceneEditorBody`) · 편집 세션(`useTwinEditor` · `useTwinEditorState`) · 편집기 훅과 조각(`SceneTree` …) |
+| `@cvprun/twin/viewer` | `TwinViewer` · 그 화면 훅과 본문(`useTwinViewerScreen` · `TwinViewerBody`) · 뷰어 훅(`useTwinViewerScene` · `useTwinValueControls` …)과 조각(`ValuesPanel` …)                   |
+| `@cvprun/twin`        | 위 셋 전부와 `TwinCanvas` · 공용 틀 · host 포트 · 파일 검사 · `useControllableState` · `twinI18n`                                                                               |
 
 패키지는 모듈을 합치지 않고 낸다. 진입점의 일부만 가져오면 거기서 닿는 모듈만 남는다. `@cvprun/twin/core` 의 스키마와
 한도만 가져온 묶음은 줄여서 3 kB 남짓이고, `twinI18n` 만 가져오면 React 가 따라오지 않는다.

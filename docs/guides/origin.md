@@ -101,7 +101,9 @@
   `useProjectRole().hasRoleAtLeast('editor')` 는 포트의 `useWritable` 로, 편집기로 가는 `navigate` 는
   `onOpenEditor` 로 바꿨다. 앱의 페이지 머리(`ProjectPageHeader`: 프로젝트 빵부스러기 · 씬 이름 · 단추)는 뷰어가
   그리는 제목 줄(씬 이름 · 화면의 단추)과 host 가 채우는 `headerStart`(빵부스러기 · 뒤로 가기) · `headerEnd`
-  (설정 등)로 갈랐다. 뷰어는 받은 영역을 채운다(`h-full`)
+  (설정 등)로 갈랐다. 뷰어는 받은 영역을 채운다(`h-full`). 자기 페이지 머리를 그대로 쓰는 앱은 `0.6.0` 부터 조립을
+  베끼지 않고 화면 훅(`useTwinViewerScreen`)과 본문(`TwinViewerBody`)을 쓴다. 캔버스의 지연 로드 · 시험 대역은 본문의
+  `Canvas` 로 넣는다
 - **선택 묶음에 따라 단추를 가린다**: 시나리오 묶음이 없으면 What-if, 녹화 묶음이 없으면 기록 · 되감기 단추가 없다
 - **기록 수 한도**: 앱은 기록을 시작하지 못한 까닭이 플랜 한도이면(`twinPlanLimitOf`) 한도 문구를 띠에 보였다.
   한도는 host 의 일이라 뷰어는 host 의 `errorText` 를 띠에 보인다
@@ -118,7 +120,8 @@
   와 `onOpenViewer` 로 바꾸고, 바뀐 것이 있으면 편집기가 먼저 묻는다(앱의 편집기 페이지는 창을 닫거나 새로 고칠 때의 `beforeunload` 확인만
   걸고, 페이지 안에서 떠날 때는 묻지 않았다). 바뀜 상태는
   `onDirtyChange` 로 알린다. 저장 충돌(`scene_conflict`)은 `saveConflict`, 쓰이는 모델 지우기(`model_in_use`)는
-  `models.modelInUse`, 썸네일 올리기는 `thumbnail.save` 다. 썸네일 묶음이 없으면 캔버스를 찍지 않는다
+  `models.modelInUse`, 썸네일 올리기는 `thumbnail.save` 다. 썸네일 묶음이 없으면 캔버스를 찍지 않는다. 뷰어와 같이
+  `0.6.0` 부터 화면 훅(`useTwinSceneEditorScreen`)과 본문(`TwinSceneEditorBody`)으로 자기 제목 줄을 둔다
 - **`projectId` prop 을 지웠다**: 화면 그림 · 모델 가져오기 · 에셋 카탈로그는 포트를 읽는 훅
   (`useScreenImageLibrary` · `useModelImport` · `useTwinAssetCatalog`)이 잇고, 조각은 그 값을 props 로 받는다.
   `AssetBrowser` 는 모델 목록(`models`)이 없으면 올린 모델 탭을, `BindingPanel` 은 화면 그림(`screenImages`)이

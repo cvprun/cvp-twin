@@ -138,4 +138,4 @@ export type {
 } from '@/lib/twin/parametric/types';
 
 /** 패키지 버전. */
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';

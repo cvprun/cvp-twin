@@ -4,6 +4,86 @@ Changes to `@cvprun/twin` that a consumer of the package can see, newest first. 
 versions are listed. Each version has the sections that apply: breaking changes, additions, fixes and
 what to do when upgrading.
 
+## 0.6.0 (2026-12-16)
+
+This release moves the seam between the library and its host. The host keeps its wire format and
+does less work per call; the library keeps the screen behavior that every host would otherwise copy.
+
+### Breaking changes
+
+- **Channel value reads carry only what the screens read.** The data of `TwinHost.useValues` is
+  `{values, offsetMs}` (`TwinValuesData`). The transport fields `cursor`, `full` and `now` are no
+  longer part of the type. A host may still return a wider object.
+- **The value wire format left the library.** `TwinValuesSnapshot`, `TwinValuesWriteResult`,
+  `TWIN_VALUE_REJECT_REASONS`, `TwinValueRejectReason` and `mergeSnapshot` are removed from
+  `@cvprun/twin/core`. Delta reads, cursors and rejection reasons describe one server's responses, so
+  they belong to the host. `TwinValueReading` (`{value, at}`) stays.
+- **Channel value writes are one function.** `TwinHost.useWriteValues(sceneId)`, a hook that
+  returned a `TwinValuesWriter`, is replaced by `TwinHost.writeValues(sceneId, values)`. It sends the
+  patch once and resolves to `{rejected}` (`TwinValuesWriteOutcome`), or throws when the write fails.
+  The `TwinValuesWriter` type is removed.
+
+### Added
+
+- **The library batches and previews value writes.** `useTwinValueControls` collects writes for
+  150 ms into one `writeValues` call, draws a written value before the host confirms it, and takes
+  it back when the write fails or the key is rejected. Leaving the screen sends what is still
+  waiting. A host no longer implements any of this.
+- **Screen hooks and bodies**, for a screen that draws its own header and its own loading, error and
+  not-found frames. `useTwinViewerScreen` and `TwinViewerBody` from `@cvprun/twin/viewer`, and
+  `useTwinSceneEditorScreen` and `TwinSceneEditorBody` from `@cvprun/twin/editor`. The hook does the
+  assembly that `TwinViewer` and `TwinSceneEditor` do and returns `phase`, `scene`, `retry`,
+  `header` and `body`; the body draws everything below the header. `TwinViewer` and
+  `TwinSceneEditor` are now these two plus `SceneHeader` and `ScenePhaseFrame`, and behave as
+  before.
+- A `Canvas` prop on both bodies, typed `TwinCanvasComponent` (exported from `@cvprun/twin`). Use it
+  to put a test double in place of the WebGL canvas, or to load the canvas lazily.
+- **The built-in catalog is static data.** `builtinTwinAssets()` reads rows generated ahead of time
+  and no longer runs the parametric builders, so a server or a CLI can call it. Importing it alone
+  takes about 60 kB minified (344 kB before). The rows are the same as in 0.5.0.
+
+### Upgrade notes
+
+1. **Value reads.** Return `{values, offsetMs}` from the host's `useValues`. Declare
+   `TwinValuesSnapshot`, `TwinValuesWriteResult` and the rejection reasons in your own application if
+   your server speaks that format, and keep your own copy of `mergeSnapshot` if you merge delta
+   reads. Keep `values` the same object while nothing changed, and keep the reading object of a
+   channel whose value and time did not change, as `mergeSnapshot` did.
+2. **Value writes.** Replace `useWriteValues` with `writeValues(sceneId, values)`: send one request,
+   throw on failure, and return `{rejected}`. Delete your batching, optimistic cache updates and
+   rollback. Two things remain the host's: an applied value must show up in `useValues` (the next
+   poll, a refetch, or writing the response into the cache), and a read that started before the
+   write must not land after it (with React Query, cancel the values query when you send).
+3. **Screens with your own frame.** If you copied the assembly of `TwinViewer` or `TwinSceneEditor`
+   to draw your own header, replace the copy with the screen hook and the body:
+
+   ```tsx
+   const viewer = useTwinViewerScreen(sceneId, {onOpenEditor});
+   if (viewer.phase !== 'ready' || !viewer.scene) {
+     return <MyFrame phase={viewer.phase} onRetry={viewer.retry} />;
+   }
+   return (
+     <div className="flex h-full min-h-0 flex-col">
+       <MyHeader
+         title={viewer.scene.name}
+         actions={<ViewerHeaderActions {...viewer.header} />}
+       />
+       <TwinViewerBody {...viewer.body} />
+     </div>
+   );
+   ```
+
+   The body renders several siblings, so its parent must be a column flex box with a height. The
+   editor hook also returns `skeleton` (props for `EditorSkeleton`) and `editor` (the session), and
+   `header.onExit` and `header.onOpenViewer` ask before leaving with unsaved changes.
+
+4. **Canvas doubles in tests.** A test that replaced the canvas by mocking a module can pass the
+   double as `Canvas` instead.
+5. **Catalog.** Stop copying `builtinTwinAssets()` into your own table. Answer the catalog from
+   `builtinTwinAssets()` and add only what your server knows: fill `thumbnail_version` for rows you
+   baked a thumbnail for, and append your own GLB assets. Remove the seed step from your release
+   procedure. `builtinTwinAsset(builder)` still builds a row for a builder outside the registry.
+
 ## 0.5.0 (2026-12-15)
 
 ### Breaking changes

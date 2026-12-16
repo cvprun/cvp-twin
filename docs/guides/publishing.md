@@ -57,8 +57,8 @@
 | 루트의 `twinI18n` 만               | 391,743 B | 40,404 B  | 64,000 B |
 | 루트의 `createThumbnailSession` 만 | 359,293 B | 350,468 B | 없음     |
 | `/viewer` 의 `TWIN_VR_DEFAULTS` 만 | 351,416 B | 81 B      | 4,000 B  |
-| `/viewer` 의 `TwinViewer`          | 471,244 B | 468,135 B | 없음     |
-| `/editor` 의 `TwinSceneEditor`     | 527,743 B | 527,824 B | 없음     |
+| `/viewer` 의 `TwinViewer`          | 471,244 B | 470,849 B | 없음     |
+| `/editor` 의 `TwinSceneEditor`     | 527,743 B | 528,730 B | 없음     |
 
 - 한도는 잰 값에 여유를 둔 위쪽 경계다. 코드가 자라 한도에 닿으면 무엇이 새로 닿았는지 먼저 본다
   (`./node scripts/entry-weight.mjs --verbose` 는 묶음이 가져오는 바깥 패키지도 적는다). 까닭이 맞으면 한도와 이
