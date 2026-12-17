@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from 'vitest';
 
 import TwinHostProvider from '@/host/HostProvider';
 import {createFakeHost, fakeScene, FakeHostError} from '@/host/fake-host';
+import {twinHostContract} from '@/host/host-contract';
 import type {TwinHost} from '@/host/host';
 import {
   useAssets,
@@ -571,6 +572,44 @@ describe('createFakeHost — 서버가 하는 일', () => {
       });
     });
     expect(host.state.scene?.bindings).toHaveLength(1);
+  });
+});
+
+describe('createFakeHost — 포트의 적합성 건', () => {
+  const cases = twinHostContract({
+    create: () => ({host: createFakeHost(), sceneId: 'scene-1'}),
+    harness: {renderHook, act},
+  });
+
+  it.each(cases)('$name', ({run}) => run());
+
+  it('건이 어긋난 host 를 잡는다(충돌을 읽지 못하는 host)', async () => {
+    const broken = twinHostContract({
+      create: () => ({
+        host: createFakeHost({}, {saveConflict: () => null}),
+        sceneId: 'scene-1',
+      }),
+      harness: {renderHook, act},
+    });
+    const conflict = broken.find(entry => entry.name.includes('saveConflict'));
+
+    await expect(conflict?.run()).rejects.toThrow(/twinHostContract: saveConflict/);
+  });
+
+  it('건이 어긋난 host 를 잡는다(읽을 때마다 새 목록을 내는 host)', async () => {
+    const broken = twinHostContract({
+      create: () => ({
+        host: createFakeHost(
+          {},
+          {useAssets: () => ({data: [...builtinTwinAssets()], isLoading: false})}
+        ),
+        sceneId: 'scene-1',
+      }),
+      harness: {renderHook, act},
+    });
+    const assets = broken.find(entry => entry.name.includes('useAssets'));
+
+    await expect(assets?.run()).rejects.toThrow(/new array after a re-render/);
   });
 });
 

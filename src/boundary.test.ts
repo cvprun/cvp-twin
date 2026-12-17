@@ -406,7 +406,11 @@ const TESTING_FORBIDDEN_PACKAGES: readonly RegExp[] = [
 ];
 
 /** 제품 진입점에서 닿으면 안 되는 모듈. 시험 도구 진입점만 낸다. */
-const TEST_DOUBLE_FILES = ['src/host/fake-host.ts', 'src/canvas/canvas-double.tsx'];
+const TEST_DOUBLE_FILES = [
+  'src/host/fake-host.ts',
+  'src/host/host-contract.ts',
+  'src/canvas/canvas-double.tsx',
+];
 
 /** 제품 진입점. 시험 도구 진입점을 뺀 나머지다. */
 const PRODUCT_ENTRY_FILES = [

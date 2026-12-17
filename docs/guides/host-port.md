@@ -338,6 +338,42 @@ const stale = stored.look !== builtinAssetLook(slug);
 
 새로 매기는 id(바인딩 · 모델 · 화면 그림 · 각본 · 기록)는 UUID 꼴이다.
 
+## 포트의 적합성 건
+
+자기 host 가 포트의 약속을 지키는지는 `twinHostContract`(`@cvprun/twin/testing`)로 본다. 건의 목록을 돌려주고, 받은
+쪽이 자기 시험 틀에 얹는다. 시험 틀을 가져오지 않으므로 훅을 그리는 도구를 인자로 준다.
+
+```ts
+import {act, renderHook} from '@testing-library/react';
+import {twinHostContract} from '@cvprun/twin/testing';
+
+const cases = twinHostContract({
+  // 건마다 부른다. 쓸 수 있는 씬 하나를 가진 새 host 를 준다.
+  create: () => ({host: createMyHost(), sceneId: 'scene-1'}),
+  // Provider 가 필요한 host 는 감싼 renderHook 을 준다.
+  harness: {renderHook, act},
+});
+
+for (const entry of cases) {
+  it(entry.name, entry.run);
+}
+```
+
+| 건                                                                                               | 약속                                                                   |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `useScene` 이 씬을 내고 다시 그려도 같은 객체이며, 없는 id 는 `null` 이다                        | 위 "필수 항목" 의 `useScene`. 없는 씬은 읽기 실패(`isError`)가 아니다  |
+| 읽은 버전으로 저장하면 더 큰 `version` 을 주고, 그 버전으로 다시 저장된다                        | `useSaveDocument`. 화면은 답의 버전을 다음 저장의 기대 버전으로 보낸다 |
+| 낡은 버전의 저장은 거절되고 `saveConflict(error)` 가 지금 버전을 준다. 다른 오류에는 `null` 이다 | `saveConflict`                                                         |
+| `useReplaceBindings` 가 id 를 매긴 바인딩을 주고 `useScene` 의 `bindings` 에 보인다              | `useReplaceBindings`                                                   |
+| `writeValues` 의 답이 `{rejected}` 이고 쓴 값이 `useValues` 에 보인다                            | `writeValues` · `useValues`                                            |
+| `useAssets().data` 가 다시 그려도 같은 배열이다                                                  | `useAssets`. 렌더마다 새 배열이면 카탈로그에 걸린 계산이 되풀이된다    |
+
+- 건은 씬에 노드 하나(`twin-host-contract-node`)를 저장하고 그 노드에 값 바인딩 하나(`twin-host-contract.speed`)를 건다.
+  서버를 읽는 host 는 시험용 씬을 준다
+- 없는 씬의 id 가 정해진 꼴(UUID 등)이어야 하는 host 는 `create()` 가 `missingSceneId` 를 함께 준다
+- 읽기가 늦게 오는 host(서버)는 값이 올 때까지 1초를 기다린다
+- 이 저장소에서는 가짜 host(`src/host/fake-host.test.tsx`)와 데모 host(`demo/host/host.test.tsx`)에 돌린다
+
 받아 쓰는 쪽은 진입점 `@cvprun/twin/testing` 에서 가져온다(`createFakeHost` · `fakeScene` · `FakeHostError`. 캔버스의
 대역 `createTwinCanvasDouble` 도 같은 진입점이 낸다. [공개 API](api.md) 의 "시험 도구"). 포트를 구현한 자기 host 를
 시험하는 것이 아니라, 뷰어 · 편집기를 그리는 화면의 시험에서 서버 없이 포트를 채울 때 쓴다.

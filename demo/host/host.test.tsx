@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {TwinHostProvider, useTwinModelUrls} from '@cvprun/twin';
 import {createTwinNode, serializeTwinDocument} from '@cvprun/twin/core';
+import {twinHostContract} from '@cvprun/twin/testing';
 
 import {addModel, newScene, openTwinFile, placedModelIds} from '~/host/actions';
 import {createDemoHost} from '~/host/host';
@@ -33,6 +34,15 @@ const BINDING = {
   target: {initial: 1},
   rules: {},
 };
+
+describe('데모 host — 포트의 적합성 건', () => {
+  const cases = twinHostContract({
+    create: () => ({host: setup().host, sceneId: SCENE_ID}),
+    harness: {renderHook, act},
+  });
+
+  it.each(cases)('$name', ({run}) => run());
+});
 
 describe('데모 host', () => {
   it('새 씬은 빈 문서의 씬 하나이고 바뀜이 없다', () => {

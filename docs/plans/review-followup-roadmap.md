@@ -326,14 +326,22 @@ export interface SceneToolbarProps {
 
 ### Phase 2 — host 적합성 건 (L6)
 
-- [ ] `src/host/host-contract.ts` 와 `src/testing.ts` 의 내보내기(§4.1). 이 파일은 `react` 와 타입만 가져온다
-- [ ] 건 여섯을 쓴다. 어긋나면 던지는 `Error` 의 글에 건의 이름과 본 값을 싣는다
-- [ ] `src/host/fake-host.test.tsx` 와 `demo/host/host.test.tsx` 가 건을 돌린다
-- [ ] 건이 실제로 잡는지 본다: 가짜 host 의 `saveConflict` 가 늘 `null` 을 주게 잠깐 고쳐 그 건이 실패하는 것을 보고 되돌린다
-- [ ] `src/boundary.test.ts` 의 시험 도구 목록에 `src/host/host-contract.ts` 를 더한다(제품 진입점에서 닿지 않는다)
-- [ ] `docs/guides/api.md` 의 `testing` 절에 `twinHostContract` 를 적는다
-- [ ] 검증: `./test run src/host demo/host` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/host/host-contract.ts` 와 `src/testing.ts` 의 내보내기(§4.1). 이 파일은 `react` 와 타입만 가져온다
+- [x] 건 여섯을 쓴다. 어긋나면 던지는 `Error` 의 글에 건의 이름과 본 값을 싣는다
+- [x] `src/host/fake-host.test.tsx` 와 `demo/host/host.test.tsx` 가 건을 돌린다
+- [x] 건이 실제로 잡는지 본다: 가짜 host 의 `saveConflict` 가 늘 `null` 을 주게 잠깐 고쳐 그 건이 실패하는 것을 보고 되돌린다
+- [x] `src/boundary.test.ts` 의 시험 도구 목록에 `src/host/host-contract.ts` 를 더한다(제품 진입점에서 닿지 않는다)
+- [x] `docs/guides/api.md` 의 `testing` 절에 `twinHostContract` 를 적는다
+- [x] 검증: `./test run src/host demo/host` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 건의 이름과 오류 글은 영어로 적었다(받아 쓰는 쪽의 시험 보고서에 그대로 실린다)
+- `create()` 의 답에 `missingSceneId`(선택)를 더했다. 씬 id 가 정해진 꼴(UUID 등)인 host 가 없는 씬의 id 를 그 꼴로 준다
+- "잠깐 고쳐 실패하는 것을 본다" 는 남는 시험 둘로 바꿨다. 충돌을 읽지 못하는 host 와 읽을 때마다 새 목록을 내는 host 를 건이 잡는다(`fake-host.test.tsx`)
+- 건은 편집기가 보내는 꼴(`serializeTwinDocument`)로 문서를 저장한다. 그래서 `host-contract.ts` 는 `lib/twin/document` 를 값으로 가져온다(가짜 host 도 같은 모듈을 가져온다)
+- 시험은 2,995건이 됐다(가짜 host 8건 · 데모 host 6건)
 
 ### Phase 3 — 저장이 저장 중의 편집을 지키고 겹치지 않는다 (L1 · L2)
 
