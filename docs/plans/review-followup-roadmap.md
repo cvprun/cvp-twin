@@ -488,17 +488,36 @@ export interface SceneToolbarProps {
 
 ### Phase 9 — 씬 그래프 함수를 꺼내 시험한다 (L7 · L9)
 
-- [ ] 함수를 `src/lib/twin/scene-objects.ts` 로 옮긴다(§4.8). 옮긴 본문이 글자 그대로인지 `git diff --color-moved` 로 본다
-- [ ] 시험 `src/lib/twin/scene-objects.test.ts`(실제 three, GLB 로더는 `vi.mock`)
+- [x] 함수를 `src/lib/twin/scene-objects.ts` 로 옮긴다(§4.8). 옮긴 본문이 글자 그대로인지 `git diff --color-moved` 로 본다
+- [x] 시험 `src/lib/twin/scene-objects.test.ts`(실제 three, GLB 로더는 `vi.mock`)
   - `geometrySignature`: 매개변수 · 애니메이션의 매개변수 · GLB 의 주소가 바뀌면 달라지고, 같으면 같다
   - `populate`: 기본 도형은 메시 하나 · 아는 빌더는 `materialOrder` 의 차례로 재질을 가진 메시 · 모르는 빌더(`nope` · `toString`)는 자리 표시 · 주소가 없는 에셋은 자리 표시 · 주소가 있으면 로더가 준 것의 사본 · 받는 사이에 취소되면 그룹에 더하지 않는다
   - `setEmissive` 는 `userData.lamp` 재질을 건너뛴다 · `applyTint` · `setFlow` · `syncScreenPlanes`(화면 수가 맞고 남는 것을 치운다)
-- [ ] 시험 `src/lib/twin/asset-loader.test.ts`(`fetch` 와 `GLTFLoader` 대역): 두 번째는 캐시에서 온다 · 겹친 요청은 하나로 합친다 · 실패는 `null` 이고 다음에 다시 받는다 · 48개를 넘으면 가장 오래 안 쓴 것을 버리고 치운다
-- [ ] 시험 `src/lib/twin/parametric/geometry.test.ts`: `toBufferGeometry` 의 속성 · 그룹, `parametricMaterial` 의 빛나는 재질(`userData.lamp`) · 비치는 재질(`depthWrite`)
-- [ ] 시험 `src/lib/twin/asset-thumbnail.test.ts`: `thumbnailCamera(bbox)` 가 상자를 화면 안에 담는다(납작한 것 · 긴 것 · 0 크기)
-- [ ] 시험 `src/lib/errors.test.ts`
-- [ ] 검증: `./test run src/lib src/canvas` 와 `./e2e --workers=1` 통과. `TwinCanvas.tsx` 의 줄 수와 커버리지를 다시 재어 적는다
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] 시험 `src/lib/twin/asset-loader.test.ts`(`fetch` 와 `GLTFLoader` 대역): 두 번째는 캐시에서 온다 · 겹친 요청은 하나로 합친다 · 실패는 `null` 이고 다음에 다시 받는다 · 48개를 넘으면 가장 오래 안 쓴 것을 버리고 치운다
+- [x] 시험 `src/lib/twin/parametric/geometry.test.ts`: `toBufferGeometry` 의 속성 · 그룹, `parametricMaterial` 의 빛나는 재질(`userData.lamp`) · 비치는 재질(`depthWrite`)
+- [x] 시험 `src/lib/twin/asset-thumbnail.test.ts`: `thumbnailCamera(bbox)` 가 상자를 화면 안에 담는다(납작한 것 · 긴 것 · 0 크기)
+- [x] 시험 `src/lib/errors.test.ts`
+- [x] 검증: `./test run src/lib src/canvas` 와 `./e2e --workers=1` 통과. `TwinCanvas.tsx` 의 줄 수와 커버리지를 다시 재어 적는다
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 옮긴 줄 392줄을 새 모듈과 한 줄씩 대조했다. 다른 것은 가져오기 줄과, `export` 를 붙여 prettier 가 줄을 바꾼 `setFlow` 의 머리 하나뿐이다. 두 상수(`FLOW_MARKERS` · `FRUSTUM_COLOR`)도 함께 옮겼다(`FLOW_MARKERS` 는 캔버스가 표시자를 흘릴 때도 읽어 내보낸다). 따로 떨어져 있던 서명의 주석은 `geometrySignature` 바로 위로 붙였다
+- `TwinCanvas.tsx` 는 1,766줄에서 1,409줄이 됐다
+- 시험 다섯 파일 · 47건을 더했다(`scene-objects` 25 · `asset-loader` 6 · `geometry` 6 · `errors` 5 · `thumbnailCamera` 의 화면 안 5). 모두 처음부터 통과했다. 이 Phase 는 결함이 아니라 시험이 빈 곳(L7 · L9)이라 재현 시험이 없다
+- `thumbnailCamera` 는 이미 시험 6건이 있었다. 상자의 여덟 꼭짓점을 실제 카메라로 투영해 화면 안(|NDC| ≤ 1)인지 보는 건을 더했다(정육면체 · 납작한 판 · 긴 컨베이어 · 높은 탑 · 0 크기)
+- 커버리지(`@vitest/coverage-v8@5.1.2` 를 `--no-save` 로 설치해 `./npx vitest run --coverage --coverage.provider=v8` 로 쟀다. 잰 뒤 `./npm prune` 으로 걷었다):
+
+  | 파일                                     | 기준(§2.1)        | 지금                                                                       |
+  | ---------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
+  | `src/canvas/TwinCanvas.tsx`              | 18.3% · 612 / 749 | 22.7% · 461 / 596                                                          |
+  | `src/lib/twin/scene-objects.ts`(새 파일) | —                 | 98.7% · 2 / 153                                                            |
+  | `src/lib/twin/asset-loader.ts`           | 14.9% · 40 / 47   | 93.6% · 3 / 47                                                             |
+  | `src/lib/twin/parametric/geometry.ts`    | 5.3% · 18 / 19    | 100% · 0 / 19                                                              |
+  | `src/lib/errors.ts`                      | 0% · 24 / 24      | 100% · 0 / 24                                                              |
+  | `src/lib/twin/asset-thumbnail.ts`        | 10.7% · 92 / 103  | 10.6% · 93 / 104(렌더 세션은 WebGL 이 있어야 돈다. Playwright 15번이 돈다) |
+
+- 전체 수치는 잰 범위에 따라 다르다. 기본 범위(시험이 읽은 파일, `demo/` 포함 373 파일)로 줄 93.8% · 분기 83.9% · 함수 88.9% 이고, `--coverage.include='src/**'`(스토리 등 시험이 읽지 않는 파일까지)로 줄 89.5% · 분기 83.7% · 함수 83.2% 다. §2.1 의 전체 수치를 어느 범위로 쟀는지 남기지 않았으므로 전체는 견주지 않고 파일별로 견준다. Phase 14 는 두 범위를 모두 적는다
 
 ### Phase 10 — 빌더의 매개변수가 메시에 닿는다 (L8)
 

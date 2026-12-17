@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import {describe, expect, it} from 'vitest';
 
 import {
@@ -6,6 +7,7 @@ import {
   THUMBNAIL_SIZE,
   thumbnailCamera,
 } from '@/lib/twin/asset-thumbnail';
+import {THUMBNAIL_STYLE} from '@/lib/twin/thumbnail-style';
 
 const RAD2DEG = 180 / Math.PI;
 
@@ -72,6 +74,38 @@ describe('thumbnailCamera', () => {
     for (const bbox of [{}, {w: 0, h: 0, d: 0}, {w: -1, h: Number.NaN, d: undefined}]) {
       expect(thumbnailCamera(bbox).distance).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('thumbnailCamera — the box stays in the frame', () => {
+  /** Projects the eight corners of a box centred on the origin and returns the largest |NDC| coordinate. */
+  function widestCorner(bbox: {w: number; h: number; d: number}): number {
+    const view = thumbnailCamera(bbox);
+    const {near, far} = THUMBNAIL_STYLE.camera;
+    const camera = new THREE.PerspectiveCamera(view.fov, 1, near, far);
+    camera.position.set(...view.offset);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    let widest = 0;
+    for (const x of [-bbox.w / 2, bbox.w / 2]) {
+      for (const y of [-bbox.h / 2, bbox.h / 2]) {
+        for (const z of [-bbox.d / 2, bbox.d / 2]) {
+          const corner = new THREE.Vector3(x, y, z).project(camera);
+          widest = Math.max(widest, Math.abs(corner.x), Math.abs(corner.y));
+        }
+      }
+    }
+    return widest;
+  }
+
+  it.each([
+    ['a cube', {w: 1, h: 1, d: 1}],
+    ['a flat slab', {w: 20, h: 0.1, d: 12}],
+    ['a long conveyor', {w: 30, h: 1, d: 0.8}],
+    ['a tall tower', {w: 0.5, h: 12, d: 0.5}],
+    ['an empty asset', {w: 0, h: 0, d: 0}],
+  ])('keeps every corner of %s inside the frame', (_name, bbox) => {
+    expect(widestCorner(bbox)).toBeLessThanOrEqual(1);
   });
 });
 
