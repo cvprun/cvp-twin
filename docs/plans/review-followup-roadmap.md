@@ -586,12 +586,20 @@ export interface SceneToolbarProps {
 
 ### Phase 13 — 문서 · 변경 기록 · 버전
 
-- [ ] `CHANGELOG.md` 의 `0.8.0` 절(§4.10)
-- [ ] `docs/guides/api.md` · `host-port.md` · `README.md` · `README.ko.md` 가 Phase 1~12 의 결과와 맞는지 한 번에 읽는다
-- [ ] `CLAUDE.md` 의 "경계" 절(허용 목록 · node 환경 시험 · 시험 도구 목록)
-- [ ] 버전을 세 곳에서 올린다(`package.json` · `src/core.ts` 의 `VERSION` · 잠금 파일)
-- [ ] `./npm pack` 으로 tarball 을 만들어 받아 쓰는 앱의 플랜이 쓰게 둔다(저장소 밖의 폴더)
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `CHANGELOG.md` 의 `0.8.0` 절(§4.10)
+- [x] `docs/guides/api.md` · `host-port.md` · `README.md` · `README.ko.md` 가 Phase 1~12 의 결과와 맞는지 한 번에 읽는다
+- [x] `CLAUDE.md` 의 "경계" 절(허용 목록 · node 환경 시험 · 시험 도구 목록)
+- [x] 버전을 세 곳에서 올린다(`package.json` · `src/core.ts` 의 `VERSION` · 잠금 파일)
+- [x] `./npm pack` 으로 tarball 을 만들어 받아 쓰는 앱의 플랜이 쓰게 둔다(저장소 밖의 폴더)
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- `CHANGELOG.md` 의 `0.8.0` 절은 §4.10 의 목록에 Phase 10 · 11 이 찾은 결함(`roof-canopy` · `sensor-post` · 각본 저장의 오류 · 진행 막대의 값)과 `roof-canopy` 의 `bbox.h` 변화, CSP 의 jitless 순서를 더했다. 적합성 건의 설명은 실제 건 여섯(씬 읽기 · 저장의 버전 · 낡은 저장과 충돌 · 바인딩 바꾸기 · 값 쓰기 · 에셋 목록)에 맞췄다
+- 문서를 한 번에 읽어 낡은 곳 넷을 고쳤다: `README.md` · `README.ko.md` 의 jitless 문장(시작할 때 한 번 → 따로 둔 모듈을 가장 먼저 가져온다, Phase 1 뒤의 수정이 README 에 닿지 않았다), `api.md` 의 `ScreenImageLibrary` · `ModelImportDialog` 줄(`maxBytes?` 와 기본값 → 필수), `useTwinScenarioSet` 줄(`dialog.error`)
+- `CLAUDE.md` 의 경계 절: core 의 허용 목록 · node 프로젝트와 Node 스모크 · L1 의 도달성 · 시험 도구 목록 · 진입점 이름의 스냅숏
+- 버전은 `package.json` · `package-lock.json`(두 줄) · `src/core.ts` 의 `VERSION` 에서 올렸다
+- tarball 은 `/home/zer0/Projects/cvp.run/.twin-tarballs/cvprun-twin-0.8.0.tgz` 다(1,588,240 B · 파일 996개 · `story` 선언 없음). 받아 쓰는 앱의 플랜이 `--no-save` 로 설치한다
 
 ### Phase 14 — 전체 검증
 

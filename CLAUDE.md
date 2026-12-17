@@ -53,15 +53,21 @@ React · three 없음) · `@cvprun/twin/editor`(편집기 화면 · 세션 · �
 ## 경계
 
 - `src/`(라이브러리)는 `@/…`(자기 `src/`)와 npm 패키지만 가져온다. 상대 경로 · `~/…` · 자기 패키지 이름은 안 된다
-- `src/core.ts` 에서 닿는 모듈은 `react` · `react-dom` · `three` · DOM 전역을 쓰지 않는다
+- `src/core.ts` 에서 닿는 모듈이 실행할 때 가져오는 바깥 패키지는 `zod` 뿐이다(허용 목록). DOM 전역도 쓰지 않는다.
+  `src/*.node.test.ts` 는 DOM 이 없는 vitest 프로젝트(`core-node`, 준비 파일 없음)에서 돌고, `pack:check` 가 설치한
+  tarball 의 `/core` 를 Node 로 가져온다(`config.nodeSmokeEntries`)
 - `src/` 는 층으로 나뉜다. L1 화면 조각(`*/components/` · `scene/*.tsx` · `canvas/*.tsx`)은 host · 세션 스토어 · 데이터
   훅 · `localStorage` 를 쓰지 않고 props 로 받는다. L2 데이터 훅(`*/hooks/` · `scene/use*.ts` · `canvas/use*.ts`)만
   host 포트를 부른다. 세션 스토어(`editor/state/`)는 React · host 를 쓰지 않는다. `lib/` 는 화면 · host 쪽 폴더를
-  가져오지 않는다. L3(`TwinSceneEditor` · `TwinViewer`)는 L2 · L1 을 조립한다
+  가져오지 않는다. L3(`TwinSceneEditor` · `TwinViewer`)는 L2 · L1 을 조립한다. L1 은 도우미를 거쳐서도 host 를 읽는 모듈
+  (`host/hooks.ts` · `host/context.ts`)과 세션 스토어에 닿지 않는다
 - 진입점 모듈(`@/core` · `@/editor` · `@/viewer` · `@/index` · `@/testing`)은 진입점 파일끼리만 가져온다(시험 · 스토리는
   예외). 층 규칙의 예외 목록(`scripts/boundary-exceptions.mjs`)은 비워 둔다
 - `src/testing.ts` 에서 닿는 모듈은 시험 틀(vitest · Testing Library · Storybook)과 three 를 가져오지 않는다. 제품
-  진입점(`index` · `core` · `editor` · `viewer`)에서 닿는 모듈에는 가짜 host · 캔버스 대역이 없다
+  진입점(`index` · `core` · `editor` · `viewer`)에서 닿는 모듈에는 시험 도구(가짜 host · 적합성 건 · 캔버스 대역 ·
+  스토리의 host 와 씬 · `*.testing.ts` · `testing.tsx`)가 없다. 타입 빌드도 이것들의 선언을 내지 않는다
+- 진입점이 실행할 때 내는 이름은 `src/test/contract/exports.test.ts` 의 스냅숏에 있다. 이름을 더하거나 빼면 그 스냅숏과
+  `CHANGELOG.md` 를 함께 고친다
 - `demo/`(데모 앱)는 `~/…`(자기 `demo/`) · 자기 패키지 이름(공개 진입점) · npm 패키지만 가져온다
 - ESLint 와 `src/boundary.test.ts` 가 지킨다. 자세한 것은 [데모 앱 안내서](docs/guides/demo-app.md) 의 "경계"
 - host 포트를 바꾸면 [host 포트 안내서](docs/guides/host-port.md) · `src/host/fake-host.ts` · `demo/host/` 를 함께 고친다

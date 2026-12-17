@@ -4,6 +4,111 @@ Changes to `@cvprun/twin` that a consumer of the package can see, newest first. 
 versions are listed. Each version has the sections that apply: breaking changes, additions, fixes and
 what to do when upgrading.
 
+## 0.8.0 (2026-12-17)
+
+This release follows up a code review of 0.7.0. It fixes how the editor saves (edits made while a
+save runs are kept, and saves no longer overlap), makes the thumbnail fingerprint follow what is
+actually drawn, splits the scene tools from the selection bar, and drops two catalog columns no
+screen read. The fake host can now hold requests and reject writes like a server, and a set of
+conformance cases checks your own host against the port.
+
+### Breaking changes
+
+- **Saving reports what was sent.** The editor store's `markSaved` takes the snapshot that was sent,
+  `markSaved({nodes, bindings, savedBindings?})` (`TwinEditorSaved`). It clears the dirty flag of
+  the nodes and of the bindings only when the session still holds the very arrays that were sent, so
+  an edit made while the request ran stays unsaved. `useTwinSceneEditing` does this for you.
+- **`TwinAsset` drops `params_schema` and `anim_slots`, and the type `TwinAssetAnimSlot` is gone.**
+  No screen read them: the parameters come from the builder registry and the animation channels from
+  the builder. `builtinTwinAssets()` shrinks from 62,815 B to 19,082 B.
+
+  | Type        | Columns now                                                                                    | Removed                       |
+  | ----------- | ---------------------------------------------------------------------------------------------- | ----------------------------- |
+  | `TwinAsset` | `slug`, `name`, `category`, `tags`, `author`, `license`, `is_parametric`, `builder_id`, `bbox` | `params_schema`, `anim_slots` |
+
+- **The scene tools have their own toolbar.** `SelectionToolbar` keeps only the tools for the
+  selection (`onDuplicate`, `onDropToFloor`, `onAlign`, `onDelete`). DXF import, wall drawing and
+  the floorplan picture move to the new `SceneToolbar`, which shows on an empty scene too. Neither
+  bar positions itself any more: `TwinSceneEditorBody` takes `sceneToolbar` next to
+  `selectionToolbar` and lays both out in one row at the bottom of the canvas.
+- **`maxBytes` is required** on `ModelImportDialog` and `ScreenImageLibrary`. The value must be the
+  limit the check used, so there is no default; `useModelImport()` and `useScreenImageLibrary()`
+  return it.
+- **`resolveTwinLimits` throws a `RangeError`** for a limit that is not a finite positive number
+  (`TwinHost.limits.<name> must be a finite positive number`). A missing limit still falls back to
+  the default.
+- **`model.reject.tooManyTriangles` interpolates `{{max}}`**, the triangle limit written with
+  `countLimitText`. With the default limit the text reads as before.
+- **Every `builtinAssetLook` value changed.** The fingerprint now hashes the built mesh, the three.js
+  materials, the thumbnail settings (renderer, camera, lighting) and the three.js revision. The
+  `roof-canopy` builder also changed shape (see the fixes), which changes its `bbox.h` from 5.298 to
+  5.511.
+- **The fake host behaves more like a server.** `createFakeHost` assigns UUID-shaped ids, and its
+  `useReplaceBindings` validates the request with `twinBindingsReplaceSchema`, so a binding with
+  unknown columns (a server row with `id`) is rejected.
+
+### Added
+
+- **`SceneToolbar`** and `SceneToolbarProps` from `@cvprun/twin/editor`. `useTwinSceneEditorScreen`
+  returns `sceneToolbar` for the body. New messages `editor.sceneTools` and
+  `editor.selectionTools` name the two toolbars for assistive technology.
+- **`twinHostContract({create, harness})`** from `@cvprun/twin/testing`: conformance cases for the
+  host port (reading a scene, saving with versions, stale saves and conflicts, replacing bindings,
+  writing values, a stable asset list). Run them against your own host with your test framework; a
+  failing case throws an `Error` that names the case and the value it saw.
+- **The fake host can hold and reject.** `hold()` keeps the following mutations pending until
+  `release()`, so a test can see `isPending` and what the screen does meanwhile. The seed option
+  `rejectValueKeys` makes value writes to those keys come back in `rejected`.
+- `countLimitText(count, locale?)` and `TWIN_MODEL_NAME_MAX` from `@cvprun/twin/core`.
+- `useTwinSceneEditing` returns `saving`, and `useTwinScenarioSet().dialog` carries `error`.
+
+### Fixes
+
+- Edits and bindings added while a save runs are no longer marked saved or overwritten by the
+  bindings the server returned. A second `save()` while one runs does nothing, and the expected
+  version follows the version the session last read or saved, so two saves in a row no longer
+  conflict with each other.
+- Lookups by builder id, primitive kind, choice value and binding target kind ignore prototype keys
+  (`toString`, `constructor`, `__proto__`): a node or binding that names one is treated as unknown
+  instead of reaching `Object.prototype`. A document with two nodes that share an id gives the second
+  one a new id.
+- The model import dialog keeps the result of the file chosen last when an earlier inspection
+  finishes later, and drops a pending inspection when it closes.
+- Limits in messages round down (`byteLimitText`, `countLimitText`), so the text never promises
+  more than the check allows.
+- `roof-canopy` raised its deck by too little for its pitch: a deep, steep roof sank below the floor
+  and its front columns turned inside out. `sensor-post` kept its head above the floor only when it
+  was level, so a large head tilted down on a short post went through the floor.
+- `useTwinScenarioSet` caught no error when saving a scenario failed: the reason never showed and
+  the rejection went unhandled. The dialog now shows the reason and stays open.
+- The progress bar in the model import dialog reports its value to assistive technology
+  (`aria-valuenow`); it read as indeterminate.
+
+### Upgrade notes
+
+1. **Saving.** If you call `markSaved` yourself, pass the `nodes` and `bindings` arrays you sent (and
+   the bindings the server returned as `savedBindings`). With `useTwinSceneEditing` there is nothing
+   to do.
+2. **Toolbars.** If you render `TwinSceneEditorBody` yourself, pass `sceneToolbar` from
+   `useTwinSceneEditorScreen`. If you render `SelectionToolbar` yourself, move `onImportDxf`,
+   `drawing`, `onDrawingChange`, `underlayActive` and `onUnderlayToggle` to a `SceneToolbar`, and
+   place both bars, since they no longer position themselves.
+3. **Limits.** Pass `maxBytes` where you render `ModelImportDialog` or `ScreenImageLibrary` yourself
+   (spreading the hook's value does it). Make sure every value in `TwinHost.limits` is a finite
+   positive number, or leave it out.
+4. **Messages.** If you override `model.reject.tooManyTriangles`, put `{{max}}` where the number was.
+   Add `editor.sceneTools` and `editor.selectionTools` if you ship your own bundles.
+5. **Catalog rows.** Remove `params_schema` and `anim_slots` from your row types and your wire format
+   if you filled them from `TwinAsset`, and drop uses of `TwinAssetAnimSlot`.
+6. **Baked thumbnails.** Every stored fingerprint is now stale. Rebake the built-in thumbnails and
+   store the new `builtinAssetLook(slug)` values.
+7. **Tests.** Do not hard-code ids the fake host assigns; read them from what it returns. Send
+   bindings in the session shape (no `id`). Use `hold()` and `release()` to test pending states, and
+   run `twinHostContract` against your own host.
+8. **CSP without `'unsafe-eval'`.** Call `z.config({jitless: true})` in a module of its own and
+   import it first in your entry file. zod probes for `eval` while the schemas are built, which
+   happens when the library's modules load, so a call in the body of the entry file comes too late.
+
 ## 0.7.0 (2026-12-16)
 
 This release settles who owns what. Things that belong to the host's storage (upload limits, the

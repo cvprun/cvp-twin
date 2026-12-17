@@ -178,7 +178,9 @@ your first screen light.
 **Content Security Policy**: GLB models compressed with Meshopt need `script-src 'wasm-unsafe-eval'`,
 and their textures need `blob:` in `img-src` and `connect-src`. The catalog thumbnails the editor draws
 also use `blob:` in `img-src`. Without `'unsafe-eval'`, call
-`z.config({jitless: true})` from `zod` once at startup. [`public/_headers`](public/_headers) is a
+`z.config({jitless: true})` from `zod` in a module of its own and import that module first in your
+entry file: zod probes for `eval` while the schemas are built, which happens when the library's modules
+load, so a call in the body of the entry file comes too late. [`public/_headers`](public/_headers) is a
 working example.
 
 ## Repository layout

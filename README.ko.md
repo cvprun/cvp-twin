@@ -170,7 +170,8 @@ function MyEditor() {
 
 **CSP**: Meshopt 로 압축한 GLB 는 `script-src 'wasm-unsafe-eval'` 이, 그 텍스처는 `img-src` · `connect-src` 의
 `blob:` 이 필요하다. 편집기가 그리는 카탈로그 썸네일도 `img-src` 의 `blob:` 을 쓴다. `'unsafe-eval'` 이 없으면
-시작할 때 `zod` 의 `z.config({jitless: true})` 를 한 번 부른다.
+`zod` 의 `z.config({jitless: true})` 를 따로 둔 모듈에서 부르고, 시작 모듈이 그 모듈을 가장 먼저 가져온다. zod 는
+스키마를 만들 때(라이브러리의 모듈을 읽을 때) eval 을 떠보므로 시작 모듈의 본문에서 부르면 늦다.
 [`public/_headers`](public/_headers) 가 동작하는 예다.
 
 ## 저장소 구성
