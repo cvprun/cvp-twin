@@ -90,8 +90,10 @@
 | `three` · `three-addons`       | 839 KB | 212 KB |
 | zod · 검사 공용(`model-id` 등) | 91 KB  | 26 KB  |
 
-zod 4 는 처음 검사할 때 `Function('')` 으로 eval 을 써도 되는지 떠본다. CSP 가 그 시도를 위반으로 적으므로
-`demo/main.tsx` 가 `z.config({jitless: true})` 로 떠보기를 끈다.
+zod 4 는 객체 스키마를 만들 때 `Function('')` 으로 eval 을 써도 되는지 떠본다. CSP 가 그 시도를 위반으로 적으므로
+`demo/zod-jitless.ts` 가 `z.config({jitless: true})` 로 떠보기를 끈다. `demo/main.tsx` 가 이 모듈을 앱보다 먼저
+가져온다. 앱이 가져오는 데모 host 가 `@cvprun/twin/core` 의 스키마를 쓰므로, 본문에서 부르면 스키마가 이미 만들어진
+뒤다.
 
 ## 경계
 
