@@ -93,6 +93,23 @@ describe('데모 host', () => {
     expect(store.getState().scene?.bindings).toEqual(saved);
   });
 
+  it('겹친 (노드, 채널)의 바인딩은 통째로 거절하고 씬을 그대로 둔다', async () => {
+    const {store, host} = setup();
+    const {result} = renderHook(() => host.useReplaceBindings());
+
+    const failure = await result.current
+      .mutateAsync({
+        sceneId: SCENE_ID,
+        bindings: [BINDING, {...BINDING, key: 'belt-1.rate'}],
+      })
+      .catch((error: unknown) => error);
+
+    expect(host.errorText(failure)).toBe(
+      '데이터 연결이 겹치거나 형식에 맞지 않습니다.'
+    );
+    expect(store.getState().scene?.bindings).toEqual([]);
+  });
+
   it('값을 쓰면 답이 풀릴 때 읽기에 보이고, null 은 처음 값으로 되돌린다', async () => {
     const {host} = setup();
     const {result} = renderHook(() => host.useValues(SCENE_ID, {enabled: true}));

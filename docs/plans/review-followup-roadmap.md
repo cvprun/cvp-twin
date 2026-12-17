@@ -307,15 +307,22 @@ export interface SceneToolbarProps {
 
 ### Phase 1 — host 대역이 지연과 거절을 흉내 낸다 (L4 · L6)
 
-- [ ] `src/host/fake-host.ts`: `hold()` · `release()` 와 진행 중인 수를 읽는 `isPending`(§4.1). `hold()` 를 부르지 않으면 동작이 지금과 같다
-- [ ] `rejectValueKeys` 씨앗: 그 키는 쓰지 않고 `rejected` 에 싣는다
-- [ ] `useReplaceBindings` 가 `twinBindingsReplaceSchema` 로 검사한다
-- [ ] id 를 UUID 꼴로 낸다. 저장소의 시험 · 스토리에 글자로 적힌 `image-1` · `binding-1` 등을 고친다(`git grep -nE "'(image|binding|model|scenario|recording)-[0-9]+'"`)
-- [ ] `demo/host/`: 바인딩 바꾸기가 같은 스키마로 검사한다
-- [ ] `src/boundary.test.ts` 의 "React 밖의 바깥 패키지" 건: 기대를 `['react', 'zod']` 로 고친다(함정 2)
-- [ ] 시험 `src/host/fake-host.test.tsx`: 붙든 동안 `isPending` 이 참이고 메모리가 그대로다 · `release()` 뒤 부른 차례대로 반영된다 · 거절 키가 `rejected` 에 오고 메모리에 없다 · 겹친 슬롯의 바인딩을 거절한다 · 올린 그림의 id 가 `twinScreenImageTargetSchema` 를 통과한다
-- [ ] 검증: `./test run src/host` 통과. 가짜 host 를 쓰는 기존 시험이 고친 id 말고는 그대로 통과한다
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/host/fake-host.ts`: `hold()` · `release()` 와 진행 중인 수를 읽는 `isPending`(§4.1). `hold()` 를 부르지 않으면 동작이 지금과 같다
+- [x] `rejectValueKeys` 씨앗: 그 키는 쓰지 않고 `rejected` 에 싣는다
+- [x] `useReplaceBindings` 가 `twinBindingsReplaceSchema` 로 검사한다
+- [x] id 를 UUID 꼴로 낸다. 저장소의 시험 · 스토리에 글자로 적힌 `image-1` · `binding-1` 등을 고친다(`git grep -nE "'(image|binding|model|scenario|recording)-[0-9]+'"`)
+- [x] `demo/host/`: 바인딩 바꾸기가 같은 스키마로 검사한다
+- [x] `src/boundary.test.ts` 의 "React 밖의 바깥 패키지" 건: 기대를 `['react', 'zod']` 로 고친다(함정 2)
+- [x] 시험 `src/host/fake-host.test.tsx`: 붙든 동안 `isPending` 이 참이고 메모리가 그대로다 · `release()` 뒤 부른 차례대로 반영된다 · 거절 키가 `rejected` 에 오고 메모리에 없다 · 겹친 슬롯의 바인딩을 거절한다 · 올린 그림의 id 가 `twinScreenImageTargetSchema` 를 통과한다
+- [x] 검증: `./test run src/host` 통과. 가짜 host 를 쓰는 기존 시험이 고친 id 말고는 그대로 통과한다
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 저장소의 시험이 글자로 적은 `image-1` · `model-1` 은 대부분 시험이 씨앗으로 넣은 행의 id 다(가짜 host 가 매긴 것이 아니다). 가짜 host 가 매긴 id 에 기댄 곳은 둘이었다(`fake-host.test.tsx` 의 바인딩 id · `hooks.test.tsx` 의 모델 주소). 받은 id 를 쓰게 고쳤다
+- 바인딩 검사가 시험 하나를 잡았다. `useTwinSceneEditing.test.tsx` 가 서버의 행(`id` 가 있다)을 세션의 바인딩으로 넣어 보냈고, 스키마는 모르는 열을 거절한다. 시험이 세션의 꼴(`id` 없음)을 넣게 고쳤다
+- 값 쓰기가 모두 거절되면 값의 객체를 그대로 둔다(포트의 약속: 바뀐 것이 없으면 앞의 객체다)
+- 시험은 2,974건에서 2,981건이 됐다(가짜 host 6건 · 데모 host 1건)
 
 ### Phase 2 — host 적합성 건 (L6)
 

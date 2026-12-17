@@ -649,17 +649,18 @@ L2 훅(`useTwinSceneEditing` 의 `canvasRef` · `useEditorCamera` · `useTwinVie
 WebGL 이 없는 곳(jsdom)에서 캔버스의 자리를 채울 것이다. 받아 쓰는 쪽이 이것을 손으로 짜면 포트나 캔버스의 통로가 바뀔
 때마다 따로 고쳐야 하므로 라이브러리가 낸다.
 
-- 시험 틀(vitest · Testing Library · Storybook)을 가져오지 않는다. 시험 틀이 무엇이든 쓴다. `react` 만 있으면 된다
+- 시험 틀(vitest · Testing Library · Storybook)을 가져오지 않는다. 시험 틀이 무엇이든 쓴다. `react` 와 `zod`(둘 다 피어
+  의존이다)만 있으면 된다
 - three 에 닿지 않는다. 캔버스를 대역으로 바꾼 시험은 three 를 읽지 않는다
 - 제품 코드에서는 가져오지 않는다. 다른 진입점은 이 모듈들에 닿지 않고 루트도 다시 내지 않는다(`src/boundary.test.ts`)
 
-| 이름                                | 뜻                                                                                                                                                                                                                                  |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createFakeHost(seed?, overrides?)` | host 포트의 가짜 구현(`FakeTwinHost`). 씬 · 값 · 모델 · 화면 그림 · 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내 낸다([host 포트](host-port.md) 의 "가짜 host") |
-| `fakeScene(overrides?)`             | 기본 씬(`scene-1`, 빈 문서). `{...fakeScene(), document}` 처럼 고쳐 쓴다                                                                                                                                                            |
-| `FakeHostError`                     | 가짜 host 가 던지는 오류(`code` · `body`). 저장 충돌은 `scene_conflict`(`body.version`), 놓인 모델의 삭제는 `model_in_use`(`body.scenes`)다                                                                                         |
-| `createTwinCanvasDouble(options?)`  | 캔버스의 대역(`TwinCanvasDouble`: `{Canvas, props}`). 아래                                                                                                                                                                          |
-| `TWIN_CANVAS_DOUBLE_TEST_ID`        | 대역이 그리는 상자의 기본 `data-testid`(`twin-canvas-double`)                                                                                                                                                                       |
+| 이름                                | 뜻                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createFakeHost(seed?, overrides?)` | host 포트의 가짜 구현(`FakeTwinHost`). 씬 · 값 · 모델 · 화면 그림 · 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내 낸다. `hold()` · `release()` 로 요청이 도는 동안을, 씨앗의 `rejectValueKeys` 로 값 쓰기의 거절을 만든다([host 포트](host-port.md) 의 "가짜 host") |
+| `fakeScene(overrides?)`             | 기본 씬(`scene-1`, 빈 문서). `{...fakeScene(), document}` 처럼 고쳐 쓴다                                                                                                                                                                                                                                                               |
+| `FakeHostError`                     | 가짜 host 가 던지는 오류(`code` · `body`). 저장 충돌은 `scene_conflict`(`body.version`), 놓인 모델의 삭제는 `model_in_use`(`body.scenes`), 검사를 통과하지 못한 바인딩은 `invalid_bindings`(`body.issues`)다                                                                                                                           |
+| `createTwinCanvasDouble(options?)`  | 캔버스의 대역(`TwinCanvasDouble`: `{Canvas, props}`). 아래                                                                                                                                                                                                                                                                             |
+| `TWIN_CANVAS_DOUBLE_TEST_ID`        | 대역이 그리는 상자의 기본 `data-testid`(`twin-canvas-double`)                                                                                                                                                                                                                                                                          |
 
 **캔버스의 대역.** `createTwinCanvasDouble({handle?, testId?})` 는 `TwinCanvas` 의 자리에 넣을 컴포넌트와, 그 컴포넌트가
 받은 props 를 읽는 창을 준다.

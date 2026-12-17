@@ -29,6 +29,7 @@ import {
 } from '@/host/hooks';
 import {createTwinNode, EMPTY_TWIN_DOCUMENT} from '@/lib/twin/document';
 import {builtinTwinAssets} from '@/lib/twin/parametric/catalog';
+import {twinScreenImageTargetSchema} from '@/schemas/twin';
 
 function hook<T>(host: TwinHost, run: () => T) {
   return renderHook(run, {
@@ -39,6 +40,7 @@ function hook<T>(host: TwinHost, run: () => T) {
 }
 
 const BBOX = {w: 1, h: 2, d: 3, minY: 0};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe('createFakeHost — 필수 항목', () => {
   it('씬을 읽고, 없는 씬은 null 이다(읽기 실패가 아니다)', async () => {
@@ -177,7 +179,7 @@ describe('createFakeHost — 필수 항목', () => {
     });
 
     expect(result.current.scene.data?.bindings).toHaveLength(1);
-    expect(result.current.scene.data?.bindings[0].id).toMatch(/^binding-/);
+    expect(result.current.scene.data?.bindings[0].id).toMatch(UUID);
   });
 
   it('시각 표시와 오류 문구', () => {
@@ -398,6 +400,177 @@ describe('createFakeHost — 선택 묶음', () => {
       await host.recordings!.finalize(recordingId);
     });
     expect(result.current.list.data?.[0].ended_at).not.toBeNull();
+  });
+});
+
+describe('createFakeHost — 서버가 하는 일', () => {
+  const document = {
+    ...EMPTY_TWIN_DOCUMENT,
+    nodes: [createTwinNode({kind: 'primitive', primitive: 'box', params: {}})],
+  };
+  const binding = (slot: string, key: string) => ({
+    nodeId: 'n1',
+    slot,
+    kind: 'value' as const,
+    key,
+    target: {initial: 0},
+    rules: {},
+  });
+
+  it('붙든 변경은 메모리에 닿지 않고, 그동안 그 변경만 진행 중이다', async () => {
+    const host = createFakeHost();
+    const {result} = hook(host, () => ({
+      save: useSaveDocument(),
+      replace: useReplaceBindings(),
+    }));
+    expect(result.current.save.isPending).toBe(false);
+
+    host.hold();
+    let saved: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saved = result.current.save.mutateAsync({
+        sceneId: 'scene-1',
+        expectedVersion: 1,
+        document,
+      });
+    });
+
+    expect(result.current.save.isPending).toBe(true);
+    expect(result.current.replace.isPending).toBe(false);
+    expect(host.state.scene?.version).toBe(1);
+
+    await act(async () => {
+      host.release();
+      await saved;
+    });
+    expect(result.current.save.isPending).toBe(false);
+    expect(host.state.scene?.version).toBe(2);
+    await expect(saved).resolves.toEqual({version: 2});
+  });
+
+  it('풀면 부른 차례대로 끝내고, 그 뒤의 변경은 부른 자리에서 끝난다', async () => {
+    const host = createFakeHost();
+    const order: string[] = [];
+
+    host.hold();
+    const thumbnail = host.thumbnail!.save('scene-1', 'data:image/png;base64,AA==');
+    void thumbnail.then(() => order.push('thumbnail'));
+    const values = host.writeValues('scene-1', {'belt.speed': 2});
+    void values.then(() => order.push('values'));
+    await Promise.resolve();
+    expect(host.state.thumbnails).toEqual({});
+    expect(host.state.values).toEqual({});
+
+    host.release();
+    await Promise.all([thumbnail, values]);
+    expect(order).toEqual(['thumbnail', 'values']);
+    expect(host.state.thumbnails['scene-1']).toBeDefined();
+    expect(host.state.values['belt.speed'].value).toBe(2);
+
+    // 붙들기가 끝났다. 쓴 값이 약속을 기다리지 않아도 메모리에 있다.
+    void host.writeValues('scene-1', {'belt.speed': 3});
+    expect(host.state.values['belt.speed'].value).toBe(3);
+  });
+
+  it('붙든 변경이 실패하면 풀린 뒤에 거절된다', async () => {
+    const host = createFakeHost();
+    const {result} = hook(host, () => useSaveDocument());
+
+    host.hold();
+    let failure: unknown;
+    let saved: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saved = result.current
+        .mutateAsync({sceneId: 'scene-1', expectedVersion: 9, document})
+        .catch((error: unknown) => {
+          failure = error;
+        });
+    });
+    expect(failure).toBeUndefined();
+
+    await act(async () => {
+      host.release();
+      await saved;
+    });
+    expect(host.saveConflict(failure)).toEqual({version: 1});
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('거절할 키는 쓰지 않고 답의 rejected 에 싣는다', async () => {
+    const host = createFakeHost({rejectValueKeys: ['lamp.on']});
+    const {result} = hook(host, () => useValues('scene-1', {enabled: true}));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await host.writeValues('scene-1', {'belt.speed': 3, 'lamp.on': true});
+    });
+
+    expect(outcome).toEqual({rejected: [{key: 'lamp.on'}]});
+    expect(host.state.values['belt.speed'].value).toBe(3);
+    expect(host.state.values['lamp.on']).toBeUndefined();
+
+    // 쓴 것이 없으면 값의 객체가 그대로다.
+    const before = result.current.data;
+    await act(async () => {
+      await host.writeValues('scene-1', {'lamp.on': false});
+    });
+    expect(result.current.data).toBe(before);
+  });
+
+  it('겹친 (노드, 채널) · 겹친 별칭 키 · 모르는 열의 바인딩을 통째로 거절한다', async () => {
+    const host = createFakeHost();
+    const {result} = hook(host, () => useReplaceBindings());
+    const rejectedWith = async (bindings: unknown[]) =>
+      result.current
+        .mutateAsync({sceneId: 'scene-1', bindings: bindings as never})
+        .catch((error: unknown) => error);
+
+    for (const bindings of [
+      [binding('speed', 'belt.speed'), binding('speed', 'belt.rate')],
+      [binding('speed', 'belt.speed'), binding('rate', 'belt.speed')],
+      [{...binding('speed', 'belt.speed'), id: 'b1'}],
+    ]) {
+      const failure = await rejectedWith(bindings);
+      expect(failure).toBeInstanceOf(FakeHostError);
+      expect((failure as FakeHostError).code).toBe('invalid_bindings');
+    }
+    expect(host.state.scene?.bindings).toEqual([]);
+  });
+
+  it('올린 화면 그림의 id 를 화면 바인딩이 받는다(UUID 꼴이다)', async () => {
+    const host = createFakeHost();
+    const {result} = hook(host, () => ({
+      upload: useUploadScreenImage(),
+      replace: useReplaceBindings(),
+    }));
+
+    let imageId = '';
+    await act(async () => {
+      const image = await result.current.upload.mutateAsync({
+        file: new Blob(['x']),
+        name: 'Layout',
+        width: 4,
+        height: 3,
+      });
+      imageId = image.id;
+    });
+
+    expect(twinScreenImageTargetSchema.safeParse({imageId}).success).toBe(true);
+    await act(async () => {
+      await result.current.replace.mutateAsync({
+        sceneId: 'scene-1',
+        bindings: [
+          {
+            nodeId: 'n1',
+            slot: 'screen',
+            kind: 'screen_image',
+            target: {imageId},
+            rules: {},
+          },
+        ],
+      });
+    });
+    expect(host.state.scene?.bindings).toHaveLength(1);
   });
 });
 

@@ -5,6 +5,7 @@
 import {
   EMPTY_TWIN_DOCUMENT,
   parseTwinDocument,
+  twinBindingsReplaceSchema,
   type TwinBinding,
   type TwinBindingInput,
   type TwinChannelValue,
@@ -28,7 +29,11 @@ import type {TwinFile} from '~/intake/export';
 export class DemoHostError extends Error {
   constructor(
     readonly code:
-      'not_found' | 'scene_conflict' | 'model_in_use' | 'segment_out_of_order',
+      | 'not_found'
+      | 'scene_conflict'
+      | 'invalid_bindings'
+      | 'model_in_use'
+      | 'segment_out_of_order',
     readonly detail: Record<string, number> = {}
   ) {
     super(code);
@@ -154,7 +159,12 @@ export function replaceBindings(
   input: {sceneId: string; bindings: TwinBindingInput[]}
 ): TwinBinding[] {
   const scene = sceneOf(store.getState(), input.sceneId);
-  const bindings = input.bindings.map(
+  // 서버가 하는 검사다. 겹친 (노드, 채널) · 겹친 별칭 키를 통째로 거절한다.
+  const parsed = twinBindingsReplaceSchema.safeParse({bindings: input.bindings});
+  if (!parsed.success) {
+    throw new DemoHostError('invalid_bindings');
+  }
+  const bindings = parsed.data.bindings.map(
     binding => ({...binding, id: uuid()}) as TwinBinding
   );
   store.setState(state => ({

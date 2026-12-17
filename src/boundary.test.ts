@@ -486,14 +486,15 @@ describe('testing entry', () => {
     expect(found).toEqual([]);
   });
 
-  it('src/testing.ts 에서 닿는 모듈은 React 밖의 바깥 패키지를 가져오지 않는다', () => {
+  // 가짜 host 가 서버의 검사를 흉내 내려고 바인딩 스키마(zod)를 읽는다. zod 는 피어 의존이라 받아 쓰는 쪽에 늘 있다.
+  it('src/testing.ts 에서 닿는 모듈은 React · zod 밖의 바깥 패키지를 가져오지 않는다', () => {
     const packages = new Set(
       closureOf('src/testing.ts').flatMap(file =>
         packageSpecifiers(join(REPO_DIR, file))
       )
     );
 
-    expect([...packages].sort()).toEqual(['react']);
+    expect([...packages].sort()).toEqual(['react', 'zod']);
   });
 
   it.each(PRODUCT_ENTRY_FILES)('%s 에서 닿는 모듈에 시험 도구 모듈이 없다', entry => {

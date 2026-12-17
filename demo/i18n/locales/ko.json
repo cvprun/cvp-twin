@@ -61,6 +61,7 @@
   "hostError": {
     "not_found": "씬을 찾지 못했습니다.",
     "scene_conflict": "다른 곳에서 먼저 저장했습니다.",
+    "invalid_bindings": "데이터 연결이 겹치거나 형식에 맞지 않습니다.",
     "model_in_use": "씬에 놓인 모델입니다.",
     "segment_out_of_order": "녹화 조각의 순서가 맞지 않습니다."
   },

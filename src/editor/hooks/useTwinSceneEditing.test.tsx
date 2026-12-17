@@ -42,6 +42,10 @@ const BINDING = {
   rules: {},
 } as TwinBinding;
 
+/** 세션이 드는 꼴(서버가 매긴 id 가 없다). 서버는 모르는 키가 있는 바인딩을 거절한다. */
+const {id: _bindingId, ...BINDING_REST} = BINDING;
+const BINDING_INPUT = BINDING_REST as TwinBindingInput;
+
 const SCENE = fakeScene({
   version: 3,
   document: {version: 2, units: 'meter', nodes: NODES},
@@ -210,7 +214,7 @@ describe('useTwinSceneEditing — 저장', () => {
     act(() =>
       editor.actions.setBindings([
         ...editor.store.getState().bindings,
-        {...BINDING, slot: 'speed', key: 'lamp-1.speed'} as TwinBindingInput,
+        {...BINDING_INPUT, slot: 'speed', key: 'lamp-1.speed'} as TwinBindingInput,
       ])
     );
 

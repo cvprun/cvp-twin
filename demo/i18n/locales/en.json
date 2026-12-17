@@ -61,6 +61,7 @@
   "hostError": {
     "not_found": "Could not find the scene.",
     "scene_conflict": "Someone else saved first.",
+    "invalid_bindings": "The data bindings overlap or are malformed.",
     "model_in_use": "The model is placed in the scene.",
     "segment_out_of_order": "A recording segment arrived out of order."
   },

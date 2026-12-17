@@ -229,6 +229,8 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
   로 부른다. `enabled` 가 거짓이면 읽지 않고 `data` 는 `undefined`, `isLoading` 은 거짓으로 돌려준다(React Query 라면
   `enabled` 를 그대로 넘긴다). 인자를 무시하는 host 도 타입이 맞고 동작은 `0.4.0` 과 같다(화면을 열 때 읽는다). 다른
   목록(`useModels` · `useScenarios` · `useRecordings`)에는 이 인자가 없다
+- **화면 그림의 id 는 UUID 다.** 화면 바인딩의 저장 형식(`twinScreenImageTargetSchema`)이 `imageId` 를 UUID 로 본다.
+  `useUploadScreenImage` 가 돌려주는 행의 `id` 가 UUID 가 아니면 그 그림을 건 바인딩이 미완성으로 남아 저장이 막힌다
 - **모델 가져오기**: GLB 검사(`inspectGlb`)와 발자국 · 삼각형 수 계산은 라이브러리가 한다. host 는
   `{file, name, triangleCount, bbox, onProgress?, signal?}` 를 받아 올리고 모델 행을 돌려준다. 모델의 `key` 는 host
   가 정하는 글자다(라이브러리는 뜻을 모른다). 올리는 중에 편집기가 사라지면 `signal` 을 중단한다(`useModelImport`).
@@ -323,6 +325,18 @@ const stale = stored.look !== builtinAssetLook(slug);
 시나리오 · 녹화를 메모리에 두고 포트대로 동작한다(쓰면 읽기에 곧바로 보인다). 선택 묶음은 모두 주고, 묶음을 빼려면
 `overrides` 에 `{recordings: undefined}` 처럼 준다. `state` 로 메모리를 읽고 `setValues` 로 바깥의 값 변경을 흉내
 낸다. 올리기 한도(`limits`)처럼 가짜 host 가 주지 않는 선택 항목도 `overrides` 로 준다.
+
+서버가 하는 일 셋을 흉내 낸다.
+
+- **요청이 도는 동안.** `hold()` 뒤의 변경(저장 · 바인딩 · 썸네일 · 값 쓰기 · 모델 · 화면 그림 · 각본 · 기록)은
+  `release()` 까지 메모리에 닿지 않고, 훅으로 받은 변경은 그동안 `isPending` 이 참이다. `release()` 는 붙든 것을 부른
+  차례대로 끝내고 붙들기를 그친다. 저장의 다음 단계도 붙들려면 `release()` 바로 뒤에 `hold()` 를 다시 부른다. `hold()`
+  를 부르지 않으면 변경은 부른 자리에서 끝난다
+- **값 쓰기의 거절.** 씨앗의 `rejectValueKeys` 에 든 키는 쓰지 않고 답의 `rejected` 에 싣는다
+- **바인딩의 검사.** `useReplaceBindings` 는 `twinBindingsReplaceSchema` 로 검사해, 겹친 (노드, 채널) · 겹친 별칭 키 ·
+  모르는 열이 있으면 `FakeHostError('invalid_bindings')` 로 통째로 거절한다
+
+새로 매기는 id(바인딩 · 모델 · 화면 그림 · 각본 · 기록)는 UUID 꼴이다.
 
 받아 쓰는 쪽은 진입점 `@cvprun/twin/testing` 에서 가져온다(`createFakeHost` · `fakeScene` · `FakeHostError`. 캔버스의
 대역 `createTwinCanvasDouble` 도 같은 진입점이 낸다. [공개 API](api.md) 의 "시험 도구"). 포트를 구현한 자기 host 를
