@@ -448,14 +448,22 @@ export interface SceneToolbarProps {
 
 ### Phase 7 — `TwinAsset` 에서 읽지 않는 열을 뺀다 (L10)
 
-- [ ] `src/types/twin.ts` 와 `src/types/twin.test.ts`(열의 목록이 아홉이다)
-- [ ] `seed.ts` · `catalog.ts` · `catalog.test.ts` · `seed.test.ts` 를 고치고 생성 파일을 다시 쓴다
-- [ ] 시험 · 스토리 · 데모가 적은 두 열을 지운다(`git grep -n "params_schema\|anim_slots"` 가 0줄이다)
-- [ ] `TwinAssetAnimSlot` 타입을 지운다(지금 쓰는 곳은 `TwinAsset.anim_slots` 하나다)
-- [ ] `./node scripts/entry-weight.mjs` 로 `core` 의 무게를 앞뒤로 재어 이 Phase 아래에 적는다
-- [ ] `docs/guides/host-port.md` 의 행 표와 `docs/guides/api.md`
-- [ ] 검증: `./test run src/types src/lib/twin/parametric` 통과. `./run pack:check` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/types/twin.ts` 와 `src/types/twin.test.ts`(열의 목록이 아홉이다)
+- [x] `seed.ts` · `catalog.ts` · `catalog.test.ts` · `seed.test.ts` 를 고치고 생성 파일을 다시 쓴다
+- [x] 시험 · 스토리 · 데모가 적은 두 열을 지운다(`git grep -n "params_schema\|anim_slots"` 가 0줄이다)
+- [x] `TwinAssetAnimSlot` 타입을 지운다(지금 쓰는 곳은 `TwinAsset.anim_slots` 하나다)
+- [x] `./node scripts/entry-weight.mjs` 로 `core` 의 무게를 앞뒤로 재어 이 Phase 아래에 적는다
+- [x] `docs/guides/host-port.md` 의 행 표와 `docs/guides/api.md`
+- [x] 검증: `./test run src/types src/lib/twin/parametric` 통과. `./run pack:check` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 화면 코드는 두 열을 읽지 않았다(지운 뒤 타입 검사가 시험 · 생성 파일 밖에서 오류를 내지 않았다). 지적 L10 은 사실이다
+- `core` 의 `builtinTwinAssets` 를 가져오는 묶음이 62,815 B 에서 19,082 B 로 줄었다(생성 파일이 3,664줄 줄었다). 나머지 경우는 그대로다. 한도를 80,000 B 에서 32,000 B 로 낮추고 `publishing.md` 의 "묶음 무게" 표를 고쳤다(빼낸 열이 되돌아오면 `pack:check` 가 잡는다)
+- `seed.test.ts` 에 "매개변수 정의 · 애니메이션 채널을 행에 싣지 않는다"(행의 열 아홉을 본다)를 더했다
+- `CHANGELOG.md` 의 `0.7.0` 절에 있는 옛 열 목록은 그 판의 기록이라 고치지 않았다. 바뀐 것은 Phase 13 의 `0.8.0` 절에 적는다
+- `git grep` 으로 두 이름이 남은 곳은 플랜 문서와 `CHANGELOG.md` 의 옛 절뿐이다
 
 ### Phase 8 — 씬 도구를 선택에서 뗀다 (L11)
 

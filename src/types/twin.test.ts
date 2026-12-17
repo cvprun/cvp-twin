@@ -30,9 +30,7 @@ const COLUMNS = {
     | 'license'
     | 'is_parametric'
     | 'builder_id'
-    | 'params_schema'
     | 'bbox'
-    | 'anim_slots'
   >,
   scene: true satisfies Equal<keyof TwinScene, 'id' | 'name' | 'version'>,
   sceneDetail: true satisfies Equal<
@@ -89,9 +87,7 @@ describe('host 포트의 행', () => {
       license: 'cc0' as const,
       is_parametric: false,
       builder_id: null,
-      params_schema: {},
       bbox: {w: 1, h: 2, d: 3},
-      anim_slots: [],
       source_url: 'https://example.test/press',
       has_model: true,
       thumbnail_version: '1k9',

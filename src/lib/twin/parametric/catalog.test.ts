@@ -37,9 +37,7 @@ const ROW_KEYS = [
   'name',
   'category',
   'tags',
-  'params_schema',
   'bbox',
-  'anim_slots',
   'look',
 ] as const satisfies readonly (keyof BuiltinCatalogRow)[];
 
@@ -51,9 +49,7 @@ function rowOf(builder: ParametricBuilder): BuiltinCatalogRow {
     name: asset.name,
     category: asset.category,
     tags: asset.tags,
-    params_schema: asset.params_schema,
     bbox: asset.bbox,
-    anim_slots: asset.anim_slots,
     look: lookOf(builder),
   };
 }
@@ -78,7 +74,7 @@ import type {TwinAsset} from '@/types/twin';
 /** 빌더마다 다른 열. 나머지 열은 모든 행이 같아 \`catalog.ts\` 가 채운다. */
 export type BuiltinCatalogRow = Pick<
   TwinAsset,
-  'slug' | 'name' | 'category' | 'tags' | 'params_schema' | 'bbox' | 'anim_slots'
+  'slug' | 'name' | 'category' | 'tags' | 'bbox'
 > & {
   /** 구운 그림의 표지. 빌더 · 재질 · 썸네일 설정이 바뀌어 그림이 달라지면 바뀐다(\`look.testing.ts\`). */
   look: string;
@@ -167,7 +163,7 @@ describe.skipIf(UPDATE)('내장 카탈로그(적어 둔 행)', () => {
     expect(builtinAssetOf(row)).toMatchObject({
       slug: row.slug,
       builder_id: row.slug,
-      params_schema: row.params_schema,
+      bbox: row.bbox,
     });
   });
 

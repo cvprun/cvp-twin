@@ -28,9 +28,7 @@ export function builtinAssetOf(row: BuiltinCatalogRow): TwinAsset {
     is_parametric: true,
     // 파라메트릭 행의 slug 는 빌더 id 다.
     builder_id: row.slug,
-    params_schema: row.params_schema,
     bbox: row.bbox,
-    anim_slots: row.anim_slots,
   };
 }
 

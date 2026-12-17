@@ -213,12 +213,6 @@ export interface TwinAssetBBox {
   d?: number;
 }
 
-/** 애니메이션의 용도 표. 바인딩 값을 어느 클립에 걸지 정한다. */
-export interface TwinAssetAnimSlot {
-  name: string;
-  clip: string;
-}
-
 /**
  * 에셋 카탈로그의 한 줄. 씬 문서는 slug 로 에셋을 가리킨다.
  *
@@ -235,7 +229,5 @@ export interface TwinAsset {
   license: TwinAssetLicense;
   is_parametric: boolean;
   builder_id: string | null;
-  params_schema: Record<string, unknown>;
   bbox: TwinAssetBBox;
-  anim_slots: TwinAssetAnimSlot[];
 }

@@ -51,10 +51,8 @@ function asset(overrides: Partial<StoredAsset> & {slug: string}): StoredAsset {
     license: 'generated',
     is_parametric: true,
     builder_id: 'b',
-    params_schema: {},
     thumbnail_version: null,
     bbox: {w: 2, h: 1, d: 1},
-    anim_slots: [],
     ...overrides,
   };
 }

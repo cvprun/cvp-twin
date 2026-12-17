@@ -46,9 +46,7 @@ const CONVEYOR: CatalogAsset = {
   license: 'generated',
   is_parametric: true,
   builder_id: 'conveyor-belt',
-  params_schema: {},
   bbox: {w: 6, h: 1, d: 1},
-  anim_slots: [],
 };
 const CATALOG = [CONVEYOR];
 

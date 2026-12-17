@@ -31,14 +31,6 @@ export function builtinTwinAsset(builder: ParametricBuilder): TwinAsset {
     license: 'generated',
     is_parametric: true,
     builder_id: builder.id,
-    params_schema: JSON.parse(JSON.stringify(builder.params)) as Record<
-      string,
-      unknown
-    >,
     bbox: bboxOf(builder),
-    anim_slots: (builder.anim ?? []).map(channel => ({
-      name: channel.name,
-      clip: channel.kind,
-    })),
   };
 }

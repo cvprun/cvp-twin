@@ -17,9 +17,7 @@ function asset(builderId: string, overrides: Partial<TwinAsset> = {}): TwinAsset
     license: 'generated',
     is_parametric: true,
     builder_id: builderId,
-    params_schema: {},
     bbox: {w: 1, h: 1, d: 1},
-    anim_slots: [],
     ...overrides,
   };
 }
