@@ -86,8 +86,25 @@ export interface TwinEditorActions {
     nodes: readonly TwinNode[];
     bindings: readonly TwinBindingInput[];
   }) => void;
-  /** 저장이 끝났다. 두 바뀜 표시를 걷고, `bindings` 를 주면 저장된 데이터 연결로 바꾼다. */
-  markSaved: (input?: {bindings?: readonly TwinBindingInput[]}) => void;
+  /**
+   * 저장이 끝났다. 보낸 것이 지금 것일 때만 그 바뀜 표시를 걷는다. 저장이 도는 동안의 편집은 저장되지 않았으므로
+   * 바뀐 것으로 남는다. 보낸 것은 저장을 시작할 때 세션에서 읽은 배열 그대로다(참조로 견준다. 고칠 때마다 새 배열이
+   * 된다).
+   */
+  markSaved: (sent: TwinEditorSaved) => void;
+}
+
+/** 저장이 보낸 것(`markSaved`). */
+export interface TwinEditorSaved {
+  /** 저장을 시작할 때의 `nodes`. */
+  nodes: readonly TwinNode[];
+  /** 저장을 시작할 때의 `bindings`. */
+  bindings: readonly TwinBindingInput[];
+  /**
+   * host 가 받은 데이터 연결(씬에 없는 노드의 것을 떨군 목록). 보낸 `bindings` 가 지금 것일 때만 이것으로 바꾼다.
+   * 데이터 연결을 보내지 않았으면 주지 않는다.
+   */
+  savedBindings?: readonly TwinBindingInput[];
 }
 
 export type TwinEditorState = TwinEditorSnapshot & TwinEditorActions;
@@ -358,12 +375,18 @@ export function createTwinEditorStore(init: TwinEditorInit = {}): TwinEditorStor
           store.temporal.getState().clear();
         },
 
-        markSaved: input => {
+        markSaved: sent => {
+          const current = get();
+          // 참조가 같으면 저장을 시작한 뒤로 고친 것이 없다(되돌려서 같아진 것도 같은 배열이다).
+          const nodesSaved = current.nodes === sent.nodes;
+          const bindingsSaved = current.bindings === sent.bindings;
           withoutHistory(() =>
             set({
-              dirty: false,
-              bindingsDirty: false,
-              ...(input?.bindings ? {bindings: [...input.bindings]} : {}),
+              ...(nodesSaved && {dirty: false}),
+              ...(bindingsSaved && {
+                bindingsDirty: false,
+                ...(sent.savedBindings && {bindings: [...sent.savedBindings]}),
+              }),
             })
           );
         },

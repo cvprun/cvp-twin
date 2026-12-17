@@ -217,7 +217,7 @@ describe('twin editor store', () => {
     editorStore.getState().renameNode('n0', 'Renamed');
     expect(editorStore.getState().dirty).toBe(true);
 
-    editorStore.getState().markSaved();
+    editorStore.getState().markSaved(editorStore.getState());
     expect(editorStore.getState().dirty).toBe(false);
   });
 });
@@ -372,13 +372,16 @@ describe('데이터 연결', () => {
     expect(store.getState().bindingsDirty).toBe(true);
   });
 
-  it('markSaved 는 두 바뀜을 걷고, 준 데이터 연결로 바꾼다', () => {
+  it('markSaved 는 보낸 것이 지금 것이면 두 바뀜을 걷고, 저장된 데이터 연결로 바꾼다', () => {
     const store = createTwinEditorStore({nodes: nodes(1)});
     store.getState().renameNode('n0', 'Renamed');
     store.getState().setBindings([BINDING, {...BINDING, slot: 'other'}]);
     const pastStates = store.temporal.getState().pastStates.length;
 
-    store.getState().markSaved({bindings: [BINDING]});
+    const {nodes: sentNodes, bindings: sentBindings} = store.getState();
+    store
+      .getState()
+      .markSaved({nodes: sentNodes, bindings: sentBindings, savedBindings: [BINDING]});
 
     expect(store.getState().dirty).toBe(false);
     expect(store.getState().bindingsDirty).toBe(false);
@@ -386,14 +389,78 @@ describe('데이터 연결', () => {
     expect(store.temporal.getState().pastStates).toHaveLength(pastStates);
   });
 
-  it('markSaved 에 데이터 연결을 주지 않으면 지금 것을 둔다', () => {
+  it('markSaved 에 저장된 데이터 연결을 주지 않으면 지금 것을 둔다', () => {
     const store = createTwinEditorStore({bindings: [BINDING]});
     store.getState().setBindings([]);
 
-    store.getState().markSaved();
+    store.getState().markSaved(store.getState());
 
     expect(store.getState().bindings).toEqual([]);
     expect(store.getState().bindingsDirty).toBe(false);
+  });
+
+  it('markSaved 는 보낸 뒤에 고친 쪽의 바뀜을 두고, 그 데이터 연결을 덮지 않는다', () => {
+    const store = createTwinEditorStore({nodes: nodes(1), bindings: [BINDING]});
+    store.getState().renameNode('n0', 'Renamed');
+    const sent = {nodes: store.getState().nodes, bindings: store.getState().bindings};
+
+    // 노드만 더 고쳤다.
+    store.getState().renameNode('n0', 'Renamed again');
+    store.getState().markSaved({...sent, savedBindings: []});
+    expect(store.getState().dirty).toBe(true);
+    expect(store.getState().bindingsDirty).toBe(false);
+    expect(store.getState().bindings).toEqual([]);
+
+    // 데이터 연결만 더 고쳤다.
+    const next = {nodes: store.getState().nodes, bindings: store.getState().bindings};
+    store.getState().setBindings([BINDING, {...BINDING, slot: 'other'}]);
+    store.getState().markSaved({...next, savedBindings: []});
+    expect(store.getState().dirty).toBe(false);
+    expect(store.getState().bindingsDirty).toBe(true);
+    expect(store.getState().bindings).toHaveLength(2);
+  });
+
+  // markSaved 는 배열의 참조로 "보낸 뒤에 고쳤는가" 를 본다. 고치는 동작이 배열을 제자리에서 바꾸면 이 판정이 틀린다.
+  it('노드 · 데이터 연결을 고치는 동작은 늘 새 배열을 만든다', () => {
+    const store = createTwinEditorStore({nodes: nodes(2), bindings: [BINDING]});
+    const transform = {
+      position: [1, 0, 0] as [number, number, number],
+      rotation: [0, 0, 0] as [number, number, number],
+      scale: [1, 1, 1] as [number, number, number],
+    };
+    const edits: (() => void)[] = [
+      () => store.getState().renameNode('n0', 'Renamed'),
+      () => store.getState().setNodeColor('n0', '#ff0000'),
+      () => store.getState().setNodeVisible('n0', false),
+      () => store.getState().setNodeLocked('n1', true),
+      () => store.getState().setNodeTransform('n0', transform),
+      () => {
+        store.getState().beginTransform();
+        store.getState().commitTransform('n0', {...transform, position: [2, 0, 0]});
+      },
+      () => store.getState().addNode({kind: 'asset', slug: 'press'}),
+      () => {
+        store.getState().selectNode('n0');
+        store.getState().duplicateSelected();
+      },
+      () => {
+        store.getState().selectNode('n0');
+        store.getState().dropSelectedToFloor();
+      },
+      () => {
+        store.getState().selectNode('n0');
+        store.getState().removeSelected();
+      },
+    ];
+    for (const edit of edits) {
+      const before = store.getState().nodes;
+      edit();
+      expect(store.getState().nodes).not.toBe(before);
+    }
+
+    const before = store.getState().bindings;
+    store.getState().setBindings(before);
+    expect(store.getState().bindings).not.toBe(before);
   });
 });
 

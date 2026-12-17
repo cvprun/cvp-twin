@@ -55,10 +55,12 @@ export interface TwinSceneEditing {
   /** 씬을 다시 받는다(받기 실패 뒤). */
   retry: () => void;
   /**
-   * 저장. 문서는 읽은 버전(`expectedVersion`)을 들고 가고, 그사이에 남이 저장했으면 거절된다 — 그때는 `conflict`
-   * 를 남긴다. `overVersion` 은 "덮어쓰기" 가 지금 서버 버전을 기대값으로 다시 보내는 것이다.
+   * 저장. 문서는 세션이 읽은 버전(`expectedVersion`)을 들고 가고, 그사이에 남이 저장했으면 거절된다 — 그때는
+   * `conflict` 를 남긴다. `overVersion` 은 "덮어쓰기" 가 지금 서버 버전을 기대값으로 다시 보내는 것이다. 저장이 도는
+   * 동안 다시 부르면 아무것도 하지 않는다.
    */
   save: (options?: {overVersion?: number}) => Promise<void>;
+  /** 저장이 도는 중이다. 검사를 지난 뒤부터 문서 · 썸네일 · 바인딩이 모두 끝날 때까지 참이다. */
   saving: boolean;
   /** 저장(또는 `showError` 로 받은 일)의 실패 문구. 다음 저장을 시작하면 걷힌다. */
   saveError: string | null;
@@ -102,6 +104,14 @@ export function useTwinSceneEditing(
 
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{version: number} | null>(null);
+  // 저장 전체(검사 뒤 문서 → 썸네일 → 바인딩)의 진행. host 의 `isPending` 은 문서 요청 하나만 알고, 단계 사이에는
+  // 거짓이다. ref 는 같은 렌더에서 두 번 불린 저장을 막고, state 는 화면에 알린다.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  // 세션의 문서가 나온 버전. 저장의 기대 버전은 이것이다. host 의 `useScene` 이 뒤에서 다시 읽혀 버전이 올라도
+  // 세션의 문서는 그대로이므로, 그 버전을 보내면 남의 저장을 충돌 없이 덮는다. host 가 저장 뒤 자기 캐시의 버전을
+  // 올리는지에도 기대지 않는다.
+  const baseVersionRef = useRef<number | null>(null);
   const onSavedRef = useRef(onSaved);
   useLayoutEffect(() => {
     onSavedRef.current = onSaved;
@@ -124,11 +134,12 @@ export function useTwinSceneEditing(
     const current = sceneRef.current;
     if (current && current.id === loadedSceneId) {
       loadInto(editor, current);
+      baseVersionRef.current = current.version;
     }
   }, [loadedSceneId, editor]);
 
   const save = async ({overVersion}: {overVersion?: number} = {}) => {
-    if (!scene) {
+    if (!scene || savingRef.current) {
       return;
     }
     setSaveError(null);
@@ -140,12 +151,14 @@ export function useTwinSceneEditing(
       setSaveError(t('editor.bindingsIncomplete'));
       return;
     }
+    savingRef.current = true;
+    setSaving(true);
     try {
       let saved: TwinDocumentSaved;
       try {
         saved = await saveDocument.mutateAsync({
           sceneId,
-          expectedVersion: overVersion ?? scene.version,
+          expectedVersion: overVersion ?? baseVersionRef.current ?? scene.version,
           document: serializeTwinDocument(editing.nodes),
         });
       } catch (error) {
@@ -156,6 +169,8 @@ export function useTwinSceneEditing(
         }
         throw error;
       }
+      // 문서는 저장됐다. 뒤의 썸네일 · 바인딩이 실패해도 다음 저장은 이 버전에서 이어진다.
+      baseVersionRef.current = saved.version;
 
       // 썸네일 실패가 저장을 막지 않는다. 배치는 사용자가 방금 한 일이고, 미리보기 이미지는 다음 저장에 다시
       // 찍히면 충분하다. 문서 뒤에 올린다 — 문서가 거절되면 그림만 바뀐 씬이 남지 않게.
@@ -167,11 +182,12 @@ export function useTwinSceneEditing(
 
       // 씬에 더 이상 없는 노드의 바인딩은 여기서 떨군다(저장이 그 정리를 겸하는 유일한 지점이다).
       const live = liveBindings(editing.nodes, editing.bindings);
+      const sent = {nodes: editing.nodes, bindings: editing.bindings};
       if (editing.bindingsDirty || live.length !== editing.bindings.length) {
         await replaceBindings.mutateAsync({sceneId, bindings: live});
-        editor.actions.markSaved({bindings: live});
+        editor.actions.markSaved({...sent, savedBindings: live});
       } else {
-        editor.actions.markSaved();
+        editor.actions.markSaved(sent);
       }
       onSavedRef.current?.({
         sceneId,
@@ -181,6 +197,9 @@ export function useTwinSceneEditing(
       });
     } catch (error) {
       setSaveError(errorText(error));
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -189,6 +208,7 @@ export function useTwinSceneEditing(
     const data = await reload();
     if (data) {
       loadInto(editor, data);
+      baseVersionRef.current = data.version;
     }
   };
 
@@ -198,7 +218,7 @@ export function useTwinSceneEditing(
     canAuthor,
     retry,
     save,
-    saving: saveDocument.isPending,
+    saving,
     saveError,
     showError: setSaveError,
     conflict,

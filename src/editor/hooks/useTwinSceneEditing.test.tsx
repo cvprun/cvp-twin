@@ -388,3 +388,366 @@ describe('useTwinSceneEditing — 충돌', () => {
     expect(parseTwinDocument(host.state.scene?.document)).toHaveLength(2);
   });
 });
+
+/** `belt-1` 을 x 자리로 끌어 옮긴다. */
+function moveTo(editor: TwinEditor, x: number) {
+  act(() => {
+    editor.actions.beginTransform();
+    editor.actions.commitTransform('belt-1', {
+      position: [x, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+    });
+  });
+}
+
+/** host 에 저장된 `belt-1` 의 x 자리. */
+function savedX(host: FakeTwinHost) {
+  return parseTwinDocument(host.state.scene?.document)[0].position[0];
+}
+
+/** 붙든 요청이 풀린 뒤의 단계가 다음 요청을 보낼 때까지 기다린다. */
+const nextStage = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+/**
+ * 저장의 세 요청을 부른 차례로 남긴다. 요청은 host 의 것을 그대로 지나므로 `hold` · `release` 가 단계마다 붙든다
+ * (`recordingHost` 는 썸네일을 자기 것으로 바꿔 붙들리지 않는다).
+ */
+function steppedHost() {
+  const calls: string[] = [];
+  const host = createFakeHost({scene: SCENE});
+  const save = host.useSaveDocument;
+  const replace = host.useReplaceBindings;
+  const thumbnail = host.thumbnail!.save;
+  Object.assign(host, {
+    useSaveDocument: () => {
+      const mutation = save();
+      return {
+        ...mutation,
+        mutateAsync: (input: Parameters<typeof mutation.mutateAsync>[0]) => {
+          calls.push('document');
+          return mutation.mutateAsync(input);
+        },
+      };
+    },
+    useReplaceBindings: () => {
+      const mutation = replace();
+      return {
+        ...mutation,
+        mutateAsync: (input: Parameters<typeof mutation.mutateAsync>[0]) => {
+          calls.push('bindings');
+          return mutation.mutateAsync(input);
+        },
+      };
+    },
+    thumbnail: {
+      save: (sceneId: string, dataUrl: string) => {
+        calls.push('thumbnail');
+        return thumbnail(sceneId, dataUrl);
+      },
+    },
+  } satisfies Partial<TwinHost>);
+  return {host, calls};
+}
+
+const SECOND_BINDING = {
+  ...BINDING_INPUT,
+  slot: 'speed',
+  key: 'lamp-1.speed',
+} as TwinBindingInput;
+const THIRD_BINDING = {
+  ...BINDING_INPUT,
+  slot: 'level',
+  key: 'lamp-1.level',
+} as TwinBindingInput;
+
+describe('useTwinSceneEditing — 저장이 도는 동안', () => {
+  it('옮긴 노드는 끝난 뒤에도 바뀐 것으로 남고, 다음 저장이 그 이동을 보낸다', async () => {
+    const {result, editor, host} = await renderEditing();
+    moveTo(editor, 5);
+
+    host.hold();
+    let saving = Promise.resolve();
+    act(() => {
+      saving = result.current.save();
+    });
+    moveTo(editor, 9);
+    await act(async () => {
+      host.release();
+      await saving;
+    });
+
+    // 보낸 것은 x=5 다. 그 뒤의 이동은 아직 저장되지 않았다.
+    expect(savedX(host)).toBe(5);
+    expect(editor.store.getState().dirty).toBe(true);
+
+    await act(() => result.current.save());
+    expect(savedX(host)).toBe(9);
+    expect(editor.store.getState().dirty).toBe(false);
+  });
+
+  it('옮겼다가 되돌려 보낸 것과 같아지면 바뀜이 걷힌다', async () => {
+    const {result, editor, host} = await renderEditing();
+    moveTo(editor, 5);
+
+    host.hold();
+    let saving = Promise.resolve();
+    act(() => {
+      saving = result.current.save();
+    });
+    moveTo(editor, 9);
+    act(() => editor.history.undo());
+    await act(async () => {
+      host.release();
+      await saving;
+    });
+
+    expect(editor.store.getState().nodes[0].position).toEqual([5, 0, 0]);
+    expect(editor.store.getState().dirty).toBe(false);
+  });
+
+  it('더한 데이터 연결은 저장된 목록으로 덮이지 않고 바뀐 것으로 남는다', async () => {
+    const {result, editor, host} = await renderEditing();
+    act(() =>
+      editor.actions.setBindings([...editor.store.getState().bindings, SECOND_BINDING])
+    );
+
+    host.hold();
+    let saving = Promise.resolve();
+    act(() => {
+      saving = result.current.save();
+    });
+    act(() =>
+      editor.actions.setBindings([...editor.store.getState().bindings, THIRD_BINDING])
+    );
+    await act(async () => {
+      host.release();
+      await saving;
+    });
+
+    expect(host.state.scene?.bindings).toHaveLength(2);
+    expect(editor.store.getState().bindings).toHaveLength(3);
+    expect(editor.store.getState().bindingsDirty).toBe(true);
+
+    await act(() => result.current.save());
+    expect(host.state.scene?.bindings).toHaveLength(3);
+    expect(editor.store.getState().bindingsDirty).toBe(false);
+  });
+
+  it('데이터 연결이 그대로였던 저장도 그사이에 더한 연결을 저장된 것으로 치지 않는다', async () => {
+    const {result, editor, host} = await renderEditing();
+    moveTo(editor, 5);
+
+    host.hold();
+    let saving = Promise.resolve();
+    act(() => {
+      saving = result.current.save();
+    });
+    act(() =>
+      editor.actions.setBindings([...editor.store.getState().bindings, SECOND_BINDING])
+    );
+    await act(async () => {
+      host.release();
+      await saving;
+    });
+
+    expect(host.state.scene?.bindings).toHaveLength(1);
+    expect(editor.store.getState().bindingsDirty).toBe(true);
+  });
+
+  it('문서 · 썸네일 · 바인딩의 어느 단계에서 다시 불러도 요청을 더 보내지 않고, 끝까지 저장 중이다', async () => {
+    const {host, calls} = steppedHost();
+    const {result, editor} = await renderEditing(host, {
+      canvasRef: canvasWith(() => 'data:image/webp;base64,AA=='),
+    });
+    moveTo(editor, 5);
+    act(() =>
+      editor.actions.setBindings([...editor.store.getState().bindings, SECOND_BINDING])
+    );
+
+    host.hold();
+    let saving = Promise.resolve();
+    act(() => {
+      saving = result.current.save();
+    });
+    expect(calls).toEqual(['document']);
+    expect(result.current.saving).toBe(true);
+    act(() => void result.current.save());
+    expect(calls).toEqual(['document']);
+
+    await act(async () => {
+      host.release();
+      host.hold();
+      await nextStage();
+    });
+    expect(calls).toEqual(['document', 'thumbnail']);
+    expect(result.current.saving).toBe(true);
+    act(() => void result.current.save());
+    expect(calls).toEqual(['document', 'thumbnail']);
+
+    await act(async () => {
+      host.release();
+      host.hold();
+      await nextStage();
+    });
+    expect(calls).toEqual(['document', 'thumbnail', 'bindings']);
+    expect(result.current.saving).toBe(true);
+    act(() => void result.current.save());
+    expect(calls).toEqual(['document', 'thumbnail', 'bindings']);
+
+    await act(async () => {
+      host.release();
+      await saving;
+    });
+    expect(result.current.saving).toBe(false);
+    expect(host.state.scene?.version).toBe(4);
+    expect(host.state.scene?.bindings).toHaveLength(2);
+  });
+
+  it('검사에서 막힌 저장은 저장 중으로 남지 않는다', async () => {
+    const {result, editor} = await renderEditing();
+    act(() => editor.actions.setBindings([{...BINDING, target: {}} as TwinBinding]));
+
+    await act(() => result.current.save());
+
+    expect(result.current.saving).toBe(false);
+    act(() => editor.actions.setBindings([BINDING_INPUT, SECOND_BINDING]));
+    await act(() => result.current.save());
+    expect(result.current.saveError).toBeNull();
+  });
+});
+
+describe('useTwinSceneEditing — 기대 버전', () => {
+  /** 문서 저장의 요청을 적고 버전을 하나씩 올려 답하는 host. `useScene` 의 버전은 3 에 머문다. */
+  function countingVersions(overrides: Partial<TwinHost> = {}) {
+    const expected: number[] = [];
+    let version = SCENE.version;
+    const host = createFakeHost(
+      {scene: SCENE},
+      {
+        useSaveDocument: () => ({
+          mutate: () => {},
+          mutateAsync: async ({expectedVersion}) => {
+            expected.push(expectedVersion);
+            version += 1;
+            return {version};
+          },
+          isPending: false,
+        }),
+        ...overrides,
+      }
+    );
+    return {host, expected};
+  }
+
+  it('host 의 씬이 남의 저장으로 앞서가도 세션이 읽은 버전을 보내 충돌이 난다', async () => {
+    const host = createFakeHost({scene: SCENE});
+    const {result, editor} = await renderEditing(host);
+    const other = renderHook(() => host.useSaveDocument());
+    moveTo(editor, 5);
+
+    // 남이 저장했고, host 가 뒤에서 씬을 다시 읽어 `useScene` 의 버전이 올랐다. 세션의 문서는 버전 3 의 것이다.
+    await act(async () => {
+      await other.result.current.mutateAsync({
+        sceneId: 'scene-1',
+        expectedVersion: 3,
+        document: {version: 2, units: 'meter', nodes: [NODES[1]]},
+      });
+    });
+    expect(result.current.scene?.version).toBe(4);
+
+    await act(() => result.current.save());
+
+    expect(result.current.conflict).toEqual({version: 4});
+    expect(parseTwinDocument(host.state.scene?.document)).toHaveLength(1);
+    expect(editor.store.getState().dirty).toBe(true);
+  });
+
+  it('host 가 저장 뒤 useScene 의 버전을 올리지 않아도 다음 저장은 받은 버전을 보낸다', async () => {
+    const {host, expected} = countingVersions();
+    const {result, editor} = await renderEditing(host);
+
+    moveTo(editor, 5);
+    await act(() => result.current.save());
+    moveTo(editor, 9);
+    await act(() => result.current.save());
+
+    expect(result.current.scene?.version).toBe(3);
+    expect(expected).toEqual([3, 4]);
+    expect(result.current.conflict).toBeNull();
+  });
+
+  it('문서 뒤의 바인딩 저장이 실패해도 다음 저장은 방금 받은 버전을 보낸다', async () => {
+    const replace = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(async ({bindings}) => bindings);
+    const {host, expected} = countingVersions({
+      useReplaceBindings: () => ({
+        mutate: () => {},
+        mutateAsync: replace,
+        isPending: false,
+      }),
+    });
+    const {result, editor} = await renderEditing(host);
+    act(() => editor.actions.setBindings([BINDING_INPUT, SECOND_BINDING]));
+
+    await act(() => result.current.save());
+    expect(result.current.saveError).toBe('offline');
+    expect(editor.store.getState().bindingsDirty).toBe(true);
+
+    await act(() => result.current.save());
+    expect(expected).toEqual([3, 4]);
+    expect(result.current.saveError).toBeNull();
+    expect(editor.store.getState().bindingsDirty).toBe(false);
+  });
+
+  it('덮어쓴 뒤의 저장은 덮어쓰기가 받은 버전에서 이어진다', async () => {
+    const mutateAsync = vi
+      .fn()
+      .mockRejectedValueOnce(new FakeHostError('scene_conflict', {version: 7}))
+      .mockResolvedValueOnce({version: 8})
+      .mockResolvedValueOnce({version: 9});
+    const host = createFakeHost(
+      {scene: SCENE},
+      {useSaveDocument: () => ({mutate: () => {}, mutateAsync, isPending: false})}
+    );
+    const {result, editor} = await renderEditing(host);
+
+    moveTo(editor, 5);
+    await act(() => result.current.save());
+    await act(() =>
+      result.current.save({overVersion: result.current.conflict?.version})
+    );
+    moveTo(editor, 9);
+    await act(() => result.current.save());
+
+    expect(mutateAsync.mock.calls.map(([input]) => input.expectedVersion)).toEqual([
+      3, 7, 8,
+    ]);
+  });
+
+  it('다시 불러온 뒤의 저장은 받은 씬의 버전에서 이어진다', async () => {
+    const host = createFakeHost({scene: SCENE});
+    const {result, editor} = await renderEditing(host);
+    const other = renderHook(() => host.useSaveDocument());
+    moveTo(editor, 5);
+    await act(async () => {
+      await other.result.current.mutateAsync({
+        sceneId: 'scene-1',
+        expectedVersion: 3,
+        document: {version: 2, units: 'meter', nodes: NODES},
+      });
+    });
+    await act(() => result.current.save());
+    expect(result.current.conflict).toEqual({version: 4});
+
+    await act(() => result.current.reloadAfterConflict());
+    moveTo(editor, 9);
+    await act(() => result.current.save());
+
+    expect(result.current.conflict).toBeNull();
+    expect(host.state.scene?.version).toBe(5);
+    expect(savedX(host)).toBe(9);
+  });
+});

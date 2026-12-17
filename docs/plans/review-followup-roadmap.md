@@ -286,7 +286,7 @@ export interface SceneToolbarProps {
 
 1. 결함을 고치는 Phase 는 재현 시험을 먼저 쓰고 실패를 본다(D2). 실패하지 않으면 지적이 틀린 것이다. 그 사실을 Phase 아래에 적고 그 항목을 닫는다
 2. 구현한다. 엔진의 동작은 지적이 가리킨 것만 바꾼다
-3. `./run format` → `./check-all.sh --skip e2e` 통과를 본다. 화면이 바뀐 Phase 는 `./e2e --workers=1` 도 본다
+3. `./run format` → `./check-all.sh --skip e2e` 통과를 본다. 화면이나 `demo/` 가 바뀐 Phase 는 `./e2e --workers=1` 도 본다
 4. 이 파일의 체크리스트를 고친다(`[ ]` → `[x]`). 구현하며 드러난 사실은 그 Phase 아래 "구현 중 드러난 것" 에 적는다
 5. `/git-commit` 으로 커밋한다. Phase 하나가 커밋 하나다
 6. 공개 저장소다. 비밀 · 사람 이름 · 다른 저장소의 경로를 적지 않는다
@@ -345,7 +345,7 @@ export interface SceneToolbarProps {
 
 ### Phase 3 — 저장이 저장 중의 편집을 지키고 겹치지 않는다 (L1 · L2)
 
-- [ ] 재현 시험을 먼저 쓴다(`src/editor/hooks/useTwinSceneEditing.test.tsx`, 가짜 host 의 `hold`). 고치기 전에 실패하는 것을 본다
+- [x] 재현 시험을 먼저 쓴다(`src/editor/hooks/useTwinSceneEditing.test.tsx`, 가짜 host 의 `hold`). 고치기 전에 실패하는 것을 본다
   - 저장이 도는 동안 노드를 옮기면 끝난 뒤에도 `dirty` 가 참이고, 다음 저장이 그 이동을 보낸다
   - 저장이 도는 동안 바인딩을 더하면 끝난 뒤에도 세션에 남고 `bindingsDirty` 가 참이다
   - 저장이 도는 동안(문서 · 썸네일 · 바인딩 단계마다) `save()` 를 다시 불러도 요청이 더 가지 않는다
@@ -353,12 +353,22 @@ export interface SceneToolbarProps {
   - host 의 씬 버전이 저장 없이 올라가도(남의 저장) 세션이 읽은 버전을 보내 충돌이 난다
   - host 가 저장 뒤 `useScene` 의 버전을 올리지 않아도 다음 저장이 받은 버전을 보낸다
   - 다시 불러오기 · 덮어쓰기 뒤의 저장이 그 버전에서 이어진다
-- [ ] `src/editor/state/store.ts`: `markSaved(sent)`(§4.2). 스토어 시험에 "고칠 때마다 `nodes` · `bindings` 가 새 배열이다" 를 더한다(함정 4)
-- [ ] `src/editor/hooks/useTwinSceneEditing.ts`: 진행 중 가드 · `saving` 상태 · `baseVersionRef`
-- [ ] `markSaved` 를 부르는 다른 곳이 있으면 새 인자로 고친다(`git grep -n markSaved`)
-- [ ] `docs/guides/host-port.md` 의 `useSaveDocument` 줄과 `TwinDocumentSaved` 줄
-- [ ] 검증: 위 시험이 통과한다. 기존 저장 시험 14건이 고치지 않은 채 통과한다. `./e2e --workers=1` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/editor/state/store.ts`: `markSaved(sent)`(§4.2). 스토어 시험에 "고칠 때마다 `nodes` · `bindings` 가 새 배열이다" 를 더한다(함정 4)
+- [x] `src/editor/hooks/useTwinSceneEditing.ts`: 진행 중 가드 · `saving` 상태 · `baseVersionRef`
+- [x] `markSaved` 를 부르는 다른 곳이 있으면 새 인자로 고친다(`git grep -n markSaved`)
+- [x] `docs/guides/host-port.md` 의 `useSaveDocument` 줄과 `TwinDocumentSaved` 줄
+- [x] 검증: 위 시험이 통과한다. 기존 저장 시험 14건이 고치지 않은 채 통과한다. `./e2e --workers=1` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 재현 시험 9건이 고치기 전에 모두 실패했다(저장 중의 이동 · 바인딩 셋 · 겹친 저장 · 기대 버전 다섯). 지적 L1 · L2 는 사실이다
+- 바인딩을 보내지 않은 저장도 그사이에 더한 바인딩을 저장된 것으로 쳤다(`markSaved()` 가 `bindingsDirty` 를 조건 없이 내렸다). 같은 판정으로 고쳤다
+- 문서 뒤의 바인딩 저장이 실패하면, 고치기 전에는 다음 저장이 옛 버전을 보내 자기 저장과 충돌했다(host 가 `useScene` 의 버전을 올리지 않으면). 문서가 저장되면 곧바로 세션의 기준 버전을 올린다
+- 검사에서 막힌 저장은 `saving` 을 세우지 않는다(검사를 지난 뒤에 세운다)
+- `markSaved` 의 인자가 바뀌어 `TwinEditorSaved` 타입을 `editor` 진입점으로 낸다(Breaking: `markSaved()` 를 인자 없이 부를 수 없다)
+- **Phase 1 의 회귀를 이 Phase 의 Playwright 가 잡았다.** 데모 host 가 바인딩 스키마를 쓰게 되어 첫 조각이 `core` 의 스키마를 만들고, zod 가 `main.tsx` 본문의 `z.config({jitless: true})` 보다 먼저 eval 을 떠봐 모든 쪽이 CSP 위반을 냈다. 설정을 앱보다 먼저 가져오는 모듈(`demo/zod-jitless.ts`)로 옮기고 안내서에 받아 쓰는 쪽도 그렇게 하라고 적었다(커밋 `fix(demo)`). 데모를 고친 Phase 1 에서 Playwright 를 돌리지 않아 늦게 드러났다. 이 뒤로는 `demo/` 를 고친 Phase 도 Playwright 를 돌린다
+- 시험은 3,008건이 됐다(저장 훅 11건 · 스토어 2건)
 
 ### Phase 4 — 문서의 글자가 프로토타입 키여도 안전하다 (L3)
 

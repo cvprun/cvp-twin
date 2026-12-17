@@ -49,7 +49,7 @@ export interface HostMutation<V, R = unknown> {
 | `modelContentUrl({modelId, key})` | 올린 GLB 의 주소. `null` 이면 그 노드는 자리 표시다. 화면은 `models.useModels()` 의 목록이 바뀔 때 주소를 다시 읽으므로, 주소가 생기거나 바뀌면 목록도 새 객체로 낸다. 주소가 `modelId` · `key` 만으로 정해지면 `models.stableContentUrl` 로 알린다(아래 "선택 묶음") |
 | `useFormatDateTime()`             | 시각 표시(`formatTime` · `toISOString`)                                                                                                                                                                                                                               |
 | `errorText(error)`                | 오류를 사람이 읽을 문구로                                                                                                                                                                                                                                             |
-| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version}`(`TwinDocumentSaved`)이다. 읽은 버전이 낡았으면 던진다                                                                                                                                   |
+| `useSaveDocument()`               | `{sceneId, expectedVersion, document}` 로 문서를 저장한다. 결과는 `{version}`(`TwinDocumentSaved`)이다. 읽은 버전이 낡았으면 던진다. 편집기는 답의 `version` 을 다음 저장의 `expectedVersion` 으로 보낸다(아래)                                                       |
 | `useReplaceBindings()`            | `{sceneId, bindings}` 로 씬의 바인딩을 통째로 바꾼다. 결과는 id 를 매긴 바인딩이다                                                                                                                                                                                    |
 | `saveConflict(error)`             | 저장 실패가 "그사이 남이 저장했다" 이면 `{version}`(서버의 지금 버전). 아니면 `null`. 편집기는 "다시 불러오기 · 덮어쓰기" 를 묻는다(덮어쓰기는 그 버전으로)                                                                                                           |
 
@@ -60,6 +60,10 @@ export interface HostMutation<V, R = unknown> {
 - 값 쓰기에서 host 가 하는 일은 요청 하나를 보내는 것뿐이다(`writeValues`). 쓰기를 묶고(슬라이더를 끄는 동안
   쏟아지지 않게) 답을 기다리는 동안 쓴 값을 먼저 그리고 실패 · 거절된 키를 되돌리는 일은 라이브러리
   (`useTwinValueControls`)가 한다. 아래 "채널 값의 꼴"
+- **저장의 기대 버전은 편집 세션이 든다.** 씬을 세션에 실을 때의 `version` 에서 시작해, 저장의 답 · 다시 불러오기 ·
+  덮어쓰기가 받은 버전으로 바뀐다. `useScene` 이 뒤에서 다시 읽혀 버전이 올라도 세션의 문서는 그대로이므로, 다음 저장은
+  세션이 읽은 버전을 보내고 충돌로 거절된다(남의 저장을 조용히 덮지 않는다). host 가 저장 뒤 `useScene` 의 버전을 따라
+  올리지 않아도 된다. 올리면 목록 · 제목 줄이 새 값을 보인다
 - 주소 · 화면 이동은 host 가 맡는다(props 의 `onOpenEditor` · `onExit` 등). 제목 줄의 앞 · 끝(`headerStart` ·
   `headerEnd`)에 host 의 빵부스러기 · 단추를 둔다. 불러오는 중 · 읽기 실패 · 없는 씬은 화면이 그린다
 
@@ -126,9 +130,9 @@ function ProjectTwinViewer({projectId, sceneId}: {projectId: string; sceneId: st
 
 | 타입                | 열                                                                                                                                      | 쓰는 곳                                                                                                |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `TwinScene`         | `id` · `name` · `version`                                                                                                               | 제목 줄의 이름, 저장 요청의 `expectedVersion`                                                          |
+| `TwinScene`         | `id` · `name` · `version`                                                                                                               | 제목 줄의 이름, 세션에 실을 때의 `version`(첫 저장의 `expectedVersion`)                                |
 | `TwinSceneDetail`   | 위에 더해 `document` · `bindings`                                                                                                       | `useScene` 의 결과. 캔버스와 데이터 연결                                                               |
-| `TwinDocumentSaved` | `version`                                                                                                                               | `useSaveDocument` 의 결과. 다음 저장이 되돌려 보낼 버전                                                |
+| `TwinDocumentSaved` | `version`                                                                                                                               | `useSaveDocument` 의 결과. 편집기가 다음 저장의 `expectedVersion` 으로 보낸다                          |
 | `TwinScenario`      | `id` · `name` · `description` · `spec`                                                                                                  | 각본 목록 · 재생. `description` 은 화면이 읽지 않고 입력 스키마와 내보내기 파일의 각본 항목이 싣는다   |
 | `TwinRecording`     | `id` · `name` · `ended_at` · `segment_count`                                                                                            | 기록 목록 · 되감기(조각을 0 번부터 `segment_count` 개 읽는다). 진행 중이면 `ended_at` 이 `null` 이다   |
 | `TwinModel`         | `id` · `name` · `file_name` · `byte_size` · `triangle_count` · `bbox`                                                                   | 모델 탭의 카드 · 놓기(`file_name` 이 놓은 노드의 `key` 가 된다) · 바닥에 앉히기(`bbox`)                |

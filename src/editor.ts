@@ -37,6 +37,7 @@ export {
 export type {
   TwinEditorActions,
   TwinEditorInit,
+  TwinEditorSaved,
   TwinEditorSnapshot,
   TwinEditorState,
   TwinEditorStore,

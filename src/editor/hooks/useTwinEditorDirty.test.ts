@@ -18,7 +18,7 @@ describe('useTwinEditorDirty', () => {
 
     act(() => editor.actions.renameNode('belt-1', '컨베이어'));
     expect(result.current).toBe(true);
-    act(() => editor.actions.markSaved());
+    act(() => editor.actions.markSaved(editor.store.getState()));
     expect(result.current).toBe(false);
 
     act(() =>
@@ -34,7 +34,7 @@ describe('useTwinEditorDirty', () => {
       ])
     );
     expect(result.current).toBe(true);
-    act(() => editor.actions.markSaved({bindings: editor.store.getState().bindings}));
+    act(() => editor.actions.markSaved(editor.store.getState()));
     expect(result.current).toBe(false);
   });
 });
