@@ -2,16 +2,20 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {GlbInspection} from '@/lib/twin/model-import';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({t: (key: string) => key}),
+  useTranslation: () => ({t: (key: string) => key, i18n: {language: 'ko'}}),
 }));
 
 vi.mock('@/i18n/useTwinI18n', () => ({
   twinNs: 'cvpTwin',
   useTwinI18n: () => ({t: (key: string) => key}),
 }));
+
+/** 기본 한도. 부품은 한도를 받기만 한다(검사가 쓴 값과 같아야 한다). */
+const MAX_BYTES = TWIN_DEFAULT_LIMITS.modelMaxBytes;
 
 /** 검사에 통과한 GLB(`useModelImport` 의 `inspection`). */
 const PASSED: GlbInspection = {
@@ -29,14 +33,14 @@ function importButton() {
 
 describe('ModelImportDialog', () => {
   it('파일을 고르기 전에는 가져오기가 잠겨 있다', () => {
-    render(<ModelImportDialog open />);
+    render(<ModelImportDialog maxBytes={MAX_BYTES} open />);
 
     expect(importButton()).toBeDisabled();
   });
 
   it('고른 파일을 넘긴다', () => {
     const onFileChange = vi.fn();
-    render(<ModelImportDialog open onFileChange={onFileChange} />);
+    render(<ModelImportDialog maxBytes={MAX_BYTES} open onFileChange={onFileChange} />);
 
     const file = new File(['GLB'], 'hall.glb', {type: 'model/gltf-binary'});
     fireEvent.change(screen.getByLabelText('model.fileLabel'), {
@@ -47,13 +51,15 @@ describe('ModelImportDialog', () => {
   });
 
   it('검사하는 중이면 그렇다고 말한다', () => {
-    render(<ModelImportDialog open inspecting />);
+    render(<ModelImportDialog maxBytes={MAX_BYTES} open inspecting />);
 
     expect(screen.getByText('model.inspecting')).toBeInTheDocument();
   });
 
   it('검사에 통과하면 치수와 삼각형 수를 보인다', () => {
-    render(<ModelImportDialog open inspection={PASSED} name="hall" />);
+    render(
+      <ModelImportDialog maxBytes={MAX_BYTES} open inspection={PASSED} name="hall" />
+    );
 
     expect(screen.getByText('model.sizeValue')).toBeInTheDocument();
     expect(screen.getByText('1,200')).toBeInTheDocument();
@@ -64,6 +70,7 @@ describe('ModelImportDialog', () => {
   it('거부되면 사유를 보이고 가져오기를 잠근다', () => {
     render(
       <ModelImportDialog
+        maxBytes={MAX_BYTES}
         open
         name="hall"
         inspection={{
@@ -84,6 +91,7 @@ describe('ModelImportDialog', () => {
   it('경고는 보이되 가져오기를 막지 않는다', () => {
     render(
       <ModelImportDialog
+        maxBytes={MAX_BYTES}
         open
         name="hall"
         inspection={{
@@ -102,7 +110,9 @@ describe('ModelImportDialog', () => {
   });
 
   it('이름이 비면 가져오기를 잠근다', () => {
-    render(<ModelImportDialog open inspection={PASSED} name="  " />);
+    render(
+      <ModelImportDialog maxBytes={MAX_BYTES} open inspection={PASSED} name="  " />
+    );
 
     expect(importButton()).toBeDisabled();
   });
@@ -112,6 +122,7 @@ describe('ModelImportDialog', () => {
     const onNameChange = vi.fn();
     render(
       <ModelImportDialog
+        maxBytes={MAX_BYTES}
         open
         inspection={PASSED}
         name="hall"
@@ -135,6 +146,7 @@ describe('ModelImportDialog', () => {
     const onOpenChange = vi.fn();
     render(
       <ModelImportDialog
+        maxBytes={MAX_BYTES}
         open
         inspection={PASSED}
         name="hall"
@@ -155,7 +167,13 @@ describe('ModelImportDialog', () => {
 
   it('업로드가 실패하면 오류를 보인다', () => {
     render(
-      <ModelImportDialog open inspection={PASSED} name="hall" error="quota exceeded" />
+      <ModelImportDialog
+        maxBytes={MAX_BYTES}
+        open
+        inspection={PASSED}
+        name="hall"
+        error="quota exceeded"
+      />
     );
 
     expect(screen.getByText('quota exceeded')).toBeInTheDocument();
@@ -163,7 +181,7 @@ describe('ModelImportDialog', () => {
 
   it('취소는 닫기를 알린다', () => {
     const onOpenChange = vi.fn();
-    render(<ModelImportDialog open onOpenChange={onOpenChange} />);
+    render(<ModelImportDialog maxBytes={MAX_BYTES} open onOpenChange={onOpenChange} />);
 
     fireEvent.click(screen.getByText('common.cancel'));
 

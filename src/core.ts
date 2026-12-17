@@ -8,11 +8,15 @@
 // (목록의 쪽 · 정렬, 만들기 · 고치기 입력, 올리기 서명, 서버 한도)은 host 의 것이라 내지 않는다.
 export * from '@/types/twin';
 export * from '@/schemas/twin';
+// 모델 이름의 길이 상한(모델 가져오기 창의 이름 칸). 씬 이름 상한과 같은 값이지만, host 가 모델 이름을 따로 검사하므로
+// 이름을 붙여 낸다.
+export {TWIN_MODEL_NAME_MAX} from '@/constants/twin';
 
 // 올리기 한도(host 가 포트의 `limits` 로 준다. 주지 않은 항목의 기본값과 문구에 넣을 글자).
 export {
   TWIN_DEFAULT_LIMITS,
   byteLimitText,
+  countLimitText,
   resolveTwinLimits,
   type TwinLimits,
 } from '@/lib/twin/limits';

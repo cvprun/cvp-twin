@@ -402,14 +402,25 @@ export interface SceneToolbarProps {
 
 ### Phase 5 — 모델 가져오기와 한도 (L12 · L13)
 
-- [ ] 재현 시험: 검사가 늦게 끝나는 A 를 고른 뒤 B 를 고르면 `file` 과 `inspection` 이 모두 B 의 것이다(`useModelImport.test.tsx`, 검사 함수를 미루는 대역). 고치기 전에 실패하는 것을 본다
-- [ ] `useModelImport.ts` 의 순서 가드(§4.7)
-- [ ] `limits.ts`: `resolveTwinLimits` 의 `RangeError` 와 `byteLimitText` 의 내림. 시험: 글자 · 0 · 무한대 · 음수는 던진다 · `undefined` 는 기본값 · 5,000,000 B 는 "4.7 MiB" · 문구의 값 이하인 크기는 검사를 통과한다
-- [ ] `ModelImportDialog` · `ScreenImageLibrary` 의 `maxBytes` 를 필수로 바꾸고 스토리 · 시험 · 조립을 고친다
-- [ ] `src/core.ts` 가 `TWIN_MODEL_NAME_MAX` 를 낸다
-- [ ] `ko.json` · `en.json` 의 `tooManyTriangles` 가 `{{max}}` 를 받고, 문구를 내는 곳이 `MODEL_LIMITS.maxTriangles` 를 넘긴다
-- [ ] 검증: `./test run src/lib/twin/limits src/editor` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] 재현 시험: 검사가 늦게 끝나는 A 를 고른 뒤 B 를 고르면 `file` 과 `inspection` 이 모두 B 의 것이다(`useModelImport.test.tsx`, 검사 함수를 미루는 대역). 고치기 전에 실패하는 것을 본다
+- [x] `useModelImport.ts` 의 순서 가드(§4.7)
+- [x] `limits.ts`: `resolveTwinLimits` 의 `RangeError` 와 `byteLimitText` 의 내림. 시험: 글자 · 0 · 무한대 · 음수는 던진다 · `undefined` 는 기본값 · 5,000,000 B 는 "4.7 MiB" · 문구의 값 이하인 크기는 검사를 통과한다
+- [x] `ModelImportDialog` · `ScreenImageLibrary` 의 `maxBytes` 를 필수로 바꾸고 스토리 · 시험 · 조립을 고친다
+- [x] `src/core.ts` 가 `TWIN_MODEL_NAME_MAX` 를 낸다
+- [x] `ko.json` · `en.json` 의 `tooManyTriangles` 가 `{{max}}` 를 받고, 문구를 내는 곳이 `MODEL_LIMITS.maxTriangles` 를 넘긴다
+- [x] 검증: `./test run src/lib/twin/limits src/editor` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 재현 시험이 고치기 전에 모두 실패했다: 늦게 끝난 앞 검사가 뒤 파일의 검사를 덮는 것 · 늦게 실패한 앞 검사가 뒤 파일의 오류로 남는 것 · 검사 중에 닫으면 늦은 검사가 비운 상태를 채우는 것(3건), 쓸 수 없는 한도 6종 · 반올림 문구 6건, 삼각형 문구 4건. 지적 L12 · L13 은 사실이다
+- 뒤 파일을 검사하는 동안 앞 파일의 검사가 화면에 남아 있어 "가져오기" 가 앞 검사로 뒤 파일을 올릴 수 있었다. 고를 때 검사를 비운다(시험 1건)
+- 닫힐 때 검사 번호를 올리는 일을 렌더에서 하면 lint(`react-hooks/refs`)가 막는다. 레이아웃 effect 에서 올린다(커밋 직후라 늦은 답이 끼어들지 못한다)
+- 삼각형 문구는 `{{max}}` 를 받고, 그 값은 새 함수 `countLimitText(count, locale)`(`Intl.NumberFormat` 의 짧은 표기 · 내림)가 만든다. 기본 상한으로 그린 글자는 고치기 전과 같다(ko "300만" · en "3 million")
+- `resolveTwinLimits` 가 던지게 되어 host 의 잘못된 한도는 편집기가 그리다가 드러난다(Breaking. 안내서에 적었다)
+- `maxBytes` 를 필수로 바꾸니 스토리 셋 · 시험 넷이 따라 고쳐졌다. 훅의 묶음에는 이미 들어 있었다
+- `core` 가 `TWIN_MODEL_NAME_MAX` · `countLimitText` 를 더 낸다
+- 시험은 3,160건이 됐다
 
 ### Phase 6 — 모습 표지가 그리는 것을 따라간다 (L5)
 

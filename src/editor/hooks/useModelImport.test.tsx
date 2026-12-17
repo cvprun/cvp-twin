@@ -111,6 +111,113 @@ describe('useModelImport — 검사', () => {
     expect(result.current.maxBytes).toBe(50 * 1024 * 1024);
   });
 
+  // 큰 파일의 검사가 끝나기 전에 다른 파일을 고를 수 있다. 늦게 끝난 앞 검사가 뒤 파일의 결과를 덮으면 "가져오기" 가
+  // 화면에 보이는 것과 다른 검사로 뒤 파일을 올린다.
+  it('검사가 늦게 끝나는 A 를 고른 뒤 B 를 고르면 파일과 검사가 모두 B 의 것이다', async () => {
+    let finishA: (value: unknown) => void = () => {};
+    h.inspectGlb
+      .mockImplementationOnce(() => new Promise(resolve => (finishA = resolve)))
+      .mockResolvedValueOnce({
+        ok: true,
+        reasons: [],
+        warnings: [],
+        bbox: {w: 2, h: 2, d: 2, minY: 0},
+        triangles: 22,
+        byteSize: 22,
+      });
+    const {result} = renderImport({open: true});
+
+    let choosingA = Promise.resolve();
+    act(() => {
+      choosingA = result.current.onFileChange(glb('a.glb'));
+    });
+    await act(() => result.current.onFileChange(glb('b.glb')));
+    expect(result.current.inspection?.triangles).toBe(22);
+
+    await act(async () => {
+      finishA({
+        ok: false,
+        reasons: [{code: 'tooManyTriangles'}],
+        warnings: [],
+        bbox: null,
+        triangles: 11,
+        byteSize: 11,
+      });
+      await choosingA;
+    });
+
+    expect(result.current.inspection?.triangles).toBe(22);
+    expect(result.current.name).toBe('b');
+    expect(result.current.inspecting).toBe(false);
+    await act(() => result.current.onSubmit());
+    expect(h.importTwinModel).toHaveBeenCalledWith(
+      expect.objectContaining({file: expect.objectContaining({name: 'b.glb'})})
+    );
+  });
+
+  it('뒤 파일을 검사하는 동안에는 앞 파일의 검사로 올리지 않는다', async () => {
+    const {result} = renderImport({open: true});
+    await act(() => result.current.onFileChange(glb('a.glb')));
+    h.inspectGlb.mockImplementationOnce(() => new Promise(() => {}));
+
+    act(() => void result.current.onFileChange(glb('b.glb')));
+
+    expect(result.current.inspection).toBeNull();
+    expect(result.current.inspecting).toBe(true);
+    await act(() => result.current.onSubmit());
+    expect(h.importTwinModel).not.toHaveBeenCalled();
+  });
+
+  it('앞 검사가 늦게 실패해도 뒤 파일의 검사를 지우지 않는다', async () => {
+    let failA: (error: Error) => void = () => {};
+    h.inspectGlb.mockImplementationOnce(
+      () => new Promise((_, reject) => (failA = reject))
+    );
+    const {result} = renderImport({open: true});
+
+    let choosingA = Promise.resolve();
+    act(() => {
+      choosingA = result.current.onFileChange(glb('a.glb'));
+    });
+    await act(() => result.current.onFileChange(glb('b.glb')));
+    await act(async () => {
+      failA(new Error('unreadable'));
+      await choosingA;
+    });
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.inspection?.triangles).toBe(1200);
+  });
+
+  it('검사 중에 닫으면 늦게 끝난 검사가 비운 상태를 채우지 않는다', async () => {
+    let finishA: (value: unknown) => void = () => {};
+    h.inspectGlb.mockImplementationOnce(
+      () => new Promise(resolve => (finishA = resolve))
+    );
+    const {result, rerender} = renderImport({open: true});
+
+    let choosingA = Promise.resolve();
+    act(() => {
+      choosingA = result.current.onFileChange(glb('a.glb'));
+    });
+    rerender({open: false});
+    await act(async () => {
+      finishA({
+        ok: true,
+        reasons: [],
+        warnings: [],
+        bbox: null,
+        triangles: 11,
+        byteSize: 11,
+      });
+      await choosingA;
+    });
+    rerender({open: true});
+
+    expect(result.current.inspection).toBeNull();
+    expect(result.current.inspecting).toBe(false);
+  });
+
   it('닫혀 있으면 받은 파일을 검사하지 않는다', () => {
     renderImport({open: false, file: glb()});
 

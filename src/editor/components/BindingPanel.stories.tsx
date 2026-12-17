@@ -3,6 +3,7 @@ import {useState} from 'react';
 import BindingPanel from '@/editor/components/BindingPanel';
 import type {BindingScreenImages} from '@/editor/components/BindingTargets';
 import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {TwinBindingInput, TwinScreenImage} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
@@ -23,7 +24,12 @@ const SCREEN_IMAGES: BindingScreenImages = {
   images: IMAGES,
   phase: 'ready',
   renderLibrary: props => (
-    <ScreenImageLibrary {...props} images={IMAGES} phase="ready" />
+    <ScreenImageLibrary
+      {...props}
+      images={IMAGES}
+      phase="ready"
+      maxBytes={TWIN_DEFAULT_LIMITS.screenImageMaxBytes}
+    />
   ),
 };
 

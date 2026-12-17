@@ -28,23 +28,45 @@ function usable(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
-/** 빠진 항목과 쓸 수 없는 값(유한한 양수가 아닌 것)을 기본값으로 채운다. */
+/**
+ * 빠진 항목(`undefined`)을 기본값으로 채운다. 쓸 수 없는 값(유한한 양수가 아닌 것)은 `RangeError` 를 던진다. 한도는
+ * host 가 서버의 값을 옮겨 적은 것이라, 틀린 값을 조용히 기본값으로 바꾸면 서버가 거절할 크기를 화면이 받는다.
+ */
 export function resolveTwinLimits(limits: Partial<TwinLimits> = {}): TwinLimits {
+  const pick = (name: keyof TwinLimits): number => {
+    const value: unknown = limits[name];
+    if (value === undefined) {
+      return TWIN_DEFAULT_LIMITS[name];
+    }
+    if (!usable(value)) {
+      throw new RangeError(`TwinHost.limits.${name} must be a finite positive number`);
+    }
+    return value;
+  };
   return {
-    modelMaxBytes: usable(limits.modelMaxBytes)
-      ? limits.modelMaxBytes
-      : TWIN_DEFAULT_LIMITS.modelMaxBytes,
-    screenImageMaxBytes: usable(limits.screenImageMaxBytes)
-      ? limits.screenImageMaxBytes
-      : TWIN_DEFAULT_LIMITS.screenImageMaxBytes,
-    screenImageMaxSide: usable(limits.screenImageMaxSide)
-      ? limits.screenImageMaxSide
-      : TWIN_DEFAULT_LIMITS.screenImageMaxSide,
+    modelMaxBytes: pick('modelMaxBytes'),
+    screenImageMaxBytes: pick('screenImageMaxBytes'),
+    screenImageMaxSide: pick('screenImageMaxSide'),
   };
 }
 
-/** 바이트 상한을 문구에 넣을 글자로 바꾼다. 1 MiB 이상은 MiB, 그 아래는 KiB 이고 소수는 한 자리까지다. */
+/**
+ * 바이트 상한을 문구에 넣을 글자로 바꾼다. 1 MiB 이상은 MiB, 그 아래는 KiB 이고 소수는 한 자리까지 내림한다(문구의
+ * 값은 "이 크기까지 된다" 는 약속이라 올리면 그보다 작은 파일이 거절된다).
+ */
 export function byteLimitText(bytes: number): string {
   const [amount, unit] = bytes >= MIB ? [bytes / MIB, 'MiB'] : [bytes / KIB, 'KiB'];
-  return `${Math.round(amount * 10) / 10} ${unit}`;
+  return `${Math.floor(amount * 10) / 10} ${unit}`;
+}
+
+/**
+ * 개수의 상한을 문구에 넣을 글자로 바꾼다. 그 언어의 짧은 표기(ko "300만" · en "3 million")이고 내림한다(올려 적으면
+ * 문구의 수보다 적은 것이 거절된다). 삼각형 수의 상한(`MODEL_LIMITS.maxTriangles`)을 적는다.
+ */
+export function countLimitText(count: number, locale?: string): string {
+  return new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    compactDisplay: 'long',
+    roundingMode: 'floor',
+  }).format(count);
 }

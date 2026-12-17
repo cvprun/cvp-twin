@@ -1,4 +1,5 @@
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {GlbInspection} from '@/lib/twin/model-import';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
@@ -16,7 +17,7 @@ const PASSED: GlbInspection = {
 const meta = {
   title: 'editor/components/ModelImportDialog',
   component: ModelImportDialog,
-  args: {open: true},
+  args: {open: true, maxBytes: TWIN_DEFAULT_LIMITS.modelMaxBytes},
 } satisfies Meta<typeof ModelImportDialog>;
 
 export default meta;

@@ -67,6 +67,9 @@ export function useModelImport({
   const [scale, setScale] = useState<UnitScale>(1);
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 마지막으로 시작한 검사의 번호. 큰 파일의 검사가 끝나기 전에 다른 파일을 고르거나 대화상자를 닫을 수 있다. 늦게
+  // 끝난 검사는 자기가 마지막이 아니면 아무것도 바꾸지 않는다(앞 파일의 결과로 뒤 파일을 올리지 않는다).
+  const inspectionRef = useRef(0);
 
   // 닫았다 다시 열면 앞사람의 파일이 남아 있지 않아야 한다 — 그대로 두면 "가져오기" 가 방금 고르지 않은 파일을
   // 올린다.
@@ -76,6 +79,7 @@ export function useModelImport({
     if (!open) {
       setFile(null);
       setInspection(null);
+      setInspecting(false);
       setName('');
       setScale(1);
       setPercent(null);
@@ -83,26 +87,42 @@ export function useModelImport({
     }
   }
 
+  // 닫히면 하던 검사를 버린다. 렌더 중에는 ref 를 고치지 않으므로 커밋 직후(늦은 검사의 답이 끼어들기 전)에 올린다.
+  useLayoutEffect(() => {
+    if (!open) {
+      inspectionRef.current += 1;
+    }
+  }, [open]);
+
   const choose = async (chosen: File | null | undefined) => {
     if (!chosen) {
       return;
     }
+    const turn = ++inspectionRef.current;
     setError(null);
     setFile(chosen);
     setName(defaultModelName(chosen.name));
+    setInspection(null);
     setInspecting(true);
+    let result: GlbInspection | null = null;
+    let failure: unknown = null;
     try {
-      const result = await inspectGlb(chosen, limits);
-      setInspection(result);
-      // 치수가 수백 m 를 넘으면 mm 로 저장된 파일일 가능성이 높다. 값을 바꿔 두지는 않는다 — 추측으로 배율을 걸면
-      // 정말 큰 모델이 조용히 작아진다.
-      setScale(1);
+      result = await inspectGlb(chosen, limits);
     } catch (caught) {
-      setError(errorText(caught));
-      setInspection(null);
-    } finally {
-      setInspecting(false);
+      failure = caught ?? new Error('inspectGlb failed');
     }
+    if (turn !== inspectionRef.current) {
+      return;
+    }
+    setInspecting(false);
+    if (failure !== null) {
+      setError(errorText(failure));
+      return;
+    }
+    setInspection(result);
+    // 치수가 수백 m 를 넘으면 mm 로 저장된 파일일 가능성이 높다. 값을 바꿔 두지는 않는다 — 추측으로 배율을 걸면
+    // 정말 큰 모델이 조용히 작아진다.
+    setScale(1);
   };
 
   // 바깥에서 받은 파일로 열리면 고른 것처럼 검사한다.

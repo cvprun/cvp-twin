@@ -240,7 +240,7 @@
       "tooLarge": "{{size}} 를 넘습니다. 3D 도구나 gltf-transform 으로 줄여서 올려 주세요.",
       "draco": "Draco 압축은 지원하지 않습니다. 압축 없이 내보내거나 meshopt 로 압축하세요.",
       "ktx2": "KTX2/Basis 텍스처는 지원하지 않습니다. 일반 이미지 텍스처로 내보내세요.",
-      "tooManyTriangles": "삼각형이 너무 많습니다(300만 초과). 3D 도구에서 단순화한 뒤 올려 주세요.",
+      "tooManyTriangles": "삼각형이 너무 많습니다({{max}} 초과). 3D 도구에서 단순화한 뒤 올려 주세요.",
       "parseFailed": "파일을 읽지 못했습니다. 3D 도구에서 다시 내보내세요."
     },
     "sizeLabel": "치수",

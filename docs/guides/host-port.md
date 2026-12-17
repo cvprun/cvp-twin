@@ -79,15 +79,21 @@ export interface HostMutation<V, R = unknown> {
 | `screenImageMaxBytes` | 화면 그림 한 장의 바이트 상한    | 10 MiB      |
 | `screenImageMaxSide`  | 화면 그림의 가로 · 세로 상한(px) | 16384       |
 
-- `limits` 는 `Partial<TwinLimits>`(`TwinHostLimits`)다. 일부만 줘도 되고, 유한한 양수가 아닌 값은 기본값으로 바뀐다
-  (`resolveTwinLimits`). 기본값은 `core` 의 `TWIN_DEFAULT_LIMITS` 다
+- `limits` 는 `Partial<TwinLimits>`(`TwinHostLimits`)다. 일부만 줘도 되고 주지 않은 항목은 기본값이다. 기본값은 `core`
+  의 `TWIN_DEFAULT_LIMITS` 다. 유한한 양수가 아닌 값(0 · 음수 · `NaN` · 무한대 · 글자)을 주면 편집기가 그리다가
+  `RangeError`(`TwinHost.limits.<이름> must be a finite positive number`)를 던진다(`resolveTwinLimits`). 서버의 값을
+  옮겨 적다 틀린 것을 조용히 기본값으로 바꾸면 서버가 거절할 크기를 화면이 받는다
 - `limits` 는 host 객체와 수명이 같다. 렌더마다 새 객체를 주지 않는다
 - 서버가 있는 host 는 서버가 쓰는 상수를 그대로 준다. 화면의 검사는 파일을 다 보낸 뒤에 거절당하지 않게 하려는
   것이므로, 받는 쪽도 같은 한도를 다시 본다
-- 삼각형 수의 한도(경고 50만 · 거절 300만)는 브라우저가 그릴 수 있는가의 판정이라 라이브러리가 든다
-- 문구 넷(`model.reject.tooLarge` · `screenImage.limits` · `screenImage.rejected.tooLarge` ·
-  `screenImage.rejected.tooWide`)은 한도를 보간(`{{size}}` · `{{side}}`)으로 받는다. 문구를 자기 번역으로 덮어쓴 host 는
-  이 넷에 같은 토큰을 넣는다
+- 삼각형 수의 한도(경고 50만 · 거절 300만, `MODEL_LIMITS`)는 브라우저가 그릴 수 있는가의 판정이라 라이브러리가 든다
+- 문구 다섯(`model.reject.tooLarge` · `model.reject.tooManyTriangles` · `screenImage.limits` ·
+  `screenImage.rejected.tooLarge` · `screenImage.rejected.tooWide`)은 한도를 보간(`{{size}}` · `{{max}}` · `{{side}}`)으로
+  받는다. 크기는 소수 한 자리까지 내림하고(`byteLimitText`), 삼각형 수는 그 언어의 짧은 표기로 내림한다
+  (`countLimitText`). 문구를 자기 번역으로 덮어쓴 host 는 이 다섯에 같은 토큰을 넣는다
+- 가져오기 창(`ModelImportDialog`)과 그림 서랍(`ScreenImageLibrary`)의 `maxBytes` 는 필수다. 검사가 쓴 한도와 문구의
+  한도가 같아야 하므로 기본값을 두지 않는다. 훅(`useModelImport` · `useScreenImageLibrary`)이 내는 묶음에 들어 있어
+  펼쳐 넘기면 된다
 
 ```ts
 export const twinHost: TwinHost = {

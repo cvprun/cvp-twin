@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
 import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {TwinScreenImage} from '@/types/twin';
 
 vi.mock('react-i18next', () => ({
@@ -25,6 +26,9 @@ function image(id: string, name: string): TwinScreenImage {
   };
 }
 
+/** 기본 한도. 부품은 한도를 받기만 한다(검사가 쓴 값과 같아야 한다). */
+const MAX_BYTES = TWIN_DEFAULT_LIMITS.screenImageMaxBytes;
+
 const IMAGES = [image('i1', 'Line A 안내판'), image('i2', '안전 수칙')];
 
 /** host 의 그림 주소 대역. 주소는 `/images/<id>` 다. */
@@ -36,7 +40,7 @@ function file(name: string, type: string) {
 
 describe('ScreenImageLibrary', () => {
   it('받는 동안에는 카드 자리 빛 상자만 그린다', () => {
-    render(<ScreenImageLibrary open phase="loading" />);
+    render(<ScreenImageLibrary maxBytes={MAX_BYTES} open phase="loading" />);
 
     expect(screen.getByText('common.loading')).toHaveClass('sr-only');
     expect(screen.queryByText('screenImage.empty')).not.toBeInTheDocument();
@@ -44,7 +48,9 @@ describe('ScreenImageLibrary', () => {
 
   it('받지 못하면 빈 목록이 아니라 다시 시도를 묻는다', async () => {
     const onRetry = vi.fn();
-    render(<ScreenImageLibrary open phase="failed" onRetry={onRetry} />);
+    render(
+      <ScreenImageLibrary maxBytes={MAX_BYTES} open phase="failed" onRetry={onRetry} />
+    );
 
     await userEvent.click(screen.getByRole('button', {name: 'common.retry'}));
 
@@ -57,6 +63,7 @@ describe('ScreenImageLibrary', () => {
     const onOpenChange = vi.fn();
     render(
       <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
         open
         images={IMAGES}
         imageUrl={imageUrl}
@@ -77,7 +84,14 @@ describe('ScreenImageLibrary', () => {
   });
 
   it('관리 권한이 없으면 올리기 · 지우기가 없다', () => {
-    render(<ScreenImageLibrary open images={IMAGES} imageUrl={imageUrl} />);
+    render(
+      <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
+        open
+        images={IMAGES}
+        imageUrl={imageUrl}
+      />
+    );
 
     expect(screen.queryByText('screenImage.upload')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', {name: /screenImage\.delete/})).toBeNull();
@@ -87,7 +101,13 @@ describe('ScreenImageLibrary', () => {
   it('고른 파일을 넘기고, 알림을 보인다', () => {
     const onUpload = vi.fn();
     const {rerender} = render(
-      <ScreenImageLibrary open canManage images={IMAGES} onUpload={onUpload} />
+      <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
+        open
+        canManage
+        images={IMAGES}
+        onUpload={onUpload}
+      />
     );
 
     const chosen = file('clip.gif', 'image/gif');
@@ -98,6 +118,7 @@ describe('ScreenImageLibrary', () => {
 
     rerender(
       <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
         open
         canManage
         images={IMAGES}
@@ -109,7 +130,15 @@ describe('ScreenImageLibrary', () => {
   });
 
   it('올리는 중에는 올리기 단추가 잠긴다', () => {
-    render(<ScreenImageLibrary open canManage images={IMAGES} uploading />);
+    render(
+      <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
+        open
+        canManage
+        images={IMAGES}
+        uploading
+      />
+    );
 
     expect(screen.getByText('screenImage.upload').closest('button')).toBeDisabled();
   });
@@ -126,14 +155,16 @@ describe('ScreenImageLibrary', () => {
       onDeleteConfirm,
       onDeleteCancel,
     };
-    const {rerender} = render(<ScreenImageLibrary {...props} />);
+    const {rerender} = render(<ScreenImageLibrary maxBytes={MAX_BYTES} {...props} />);
 
     await userEvent.click(
       screen.getByRole('button', {name: 'screenImage.delete:{"name":"안전 수칙"}'})
     );
     expect(onDeleteRequest).toHaveBeenCalledWith(IMAGES[1]);
 
-    rerender(<ScreenImageLibrary {...props} pendingDelete={IMAGES[1]} />);
+    rerender(
+      <ScreenImageLibrary maxBytes={MAX_BYTES} {...props} pendingDelete={IMAGES[1]} />
+    );
     const dialog = await screen.findByRole('dialog', {name: 'screenImage.deleteTitle'});
     await userEvent.click(within(dialog).getByRole('button', {name: 'common.delete'}));
 
@@ -144,6 +175,7 @@ describe('ScreenImageLibrary', () => {
   it('지우지 못한 이유를 확인 창에 보인다', () => {
     render(
       <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
         canManage
         images={IMAGES}
         pendingDelete={IMAGES[0]}
@@ -156,7 +188,14 @@ describe('ScreenImageLibrary', () => {
   });
 
   it('그림을 읽지 못한 카드는 대체 칸을 그린다', () => {
-    render(<ScreenImageLibrary open images={IMAGES} imageUrl={imageUrl} />);
+    render(
+      <ScreenImageLibrary
+        maxBytes={MAX_BYTES}
+        open
+        images={IMAGES}
+        imageUrl={imageUrl}
+      />
+    );
     const [first] = screen.getAllByRole('presentation') as HTMLImageElement[];
     expect(first.getAttribute('src')).toBe('/images/i1');
 
@@ -168,13 +207,13 @@ describe('ScreenImageLibrary', () => {
   });
 
   it('주소가 없는 그림은 대체 칸을 그린다', () => {
-    render(<ScreenImageLibrary open images={IMAGES} />);
+    render(<ScreenImageLibrary maxBytes={MAX_BYTES} open images={IMAGES} />);
 
     expect(screen.queryAllByRole('presentation')).toHaveLength(0);
   });
 
   it('올린 이미지가 없으면 그렇다고 말한다', () => {
-    render(<ScreenImageLibrary open images={[]} />);
+    render(<ScreenImageLibrary maxBytes={MAX_BYTES} open images={[]} />);
 
     expect(screen.getByText('screenImage.empty')).toBeInTheDocument();
   });

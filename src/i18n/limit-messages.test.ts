@@ -4,7 +4,8 @@ import {describe, expect, it} from 'vitest';
 import en from '@/i18n/locales/en.json';
 import ko from '@/i18n/locales/ko.json';
 import {twinNs} from '@/i18n/ns';
-import {TWIN_DEFAULT_LIMITS, byteLimitText} from '@/lib/twin/limits';
+import {TWIN_DEFAULT_LIMITS, byteLimitText, countLimitText} from '@/lib/twin/limits';
+import {MODEL_LIMITS} from '@/lib/twin/model-import';
 
 /**
  * 올리기 한도를 적는 문구 넷. 수를 글자로 적지 않고 보간으로 받는다(한도는 host 가 준다). 기본 한도로 그리면 한도가
@@ -16,6 +17,8 @@ const SIZE_KEYS = [
   'screenImage.rejected.tooLarge',
 ] as const;
 const SIDE_KEY = 'screenImage.rejected.tooWide';
+/** 삼각형 수의 상한은 라이브러리가 든다(`MODEL_LIMITS`). 문구는 그 값을 `{{max}}` 로 받는다. */
+const TRIANGLES_KEY = 'model.reject.tooManyTriangles';
 
 function read(bundle: unknown, key: string): string {
   const value = key
@@ -55,6 +58,29 @@ describe('올리기 한도의 문구', () => {
     expect(read(bundle, SIDE_KEY)).toContain('{{side}}');
     expect(read(bundle, SIDE_KEY)).not.toMatch(written);
   });
+
+  it.each([
+    ['ko', ko],
+    ['en', en],
+  ])('%s: 삼각형 문구는 상한을 {{max}} 로 받는다', (_lng, bundle) => {
+    expect(read(bundle, TRIANGLES_KEY)).toContain('{{max}}');
+    // 상한의 수가 글자로 남아 있지 않다("3D" 의 숫자는 상한이 아니다).
+    expect(read(bundle, TRIANGLES_KEY)).not.toMatch(/\d{3,}|\d+\s*만|million/);
+  });
+
+  it.each([
+    ['ko', '삼각형이 너무 많습니다(300만 초과). 3D 도구에서 단순화한 뒤 올려 주세요.'],
+    ['en', 'Too many triangles (over 3 million). Simplify it in your 3D tool first.'],
+  ] as const)(
+    '%s: 라이브러리의 상한으로 그리면 상한을 글자로 적던 때의 문구와 같다',
+    async (lng, text) => {
+      const t = await translator(lng);
+
+      expect(
+        t(TRIANGLES_KEY, {max: countLimitText(MODEL_LIMITS.maxTriangles, lng)})
+      ).toBe(text);
+    }
+  );
 
   it('기본 한도로 그리면 한도를 글자로 적던 때의 문구와 같다(ko)', async () => {
     const t = await translator('ko');

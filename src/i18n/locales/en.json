@@ -242,7 +242,7 @@
       "tooLarge": "Larger than {{size}}. Shrink it in your 3D tool or with gltf-transform first.",
       "draco": "Draco compression is not supported. Export uncompressed, or compress with meshopt.",
       "ktx2": "KTX2/Basis textures are not supported. Export with ordinary image textures.",
-      "tooManyTriangles": "Too many triangles (over 3 million). Simplify it in your 3D tool first.",
+      "tooManyTriangles": "Too many triangles (over {{max}}). Simplify it in your 3D tool first.",
       "parseFailed": "The file could not be read. Try exporting it again."
     },
     "sizeLabel": "Size",

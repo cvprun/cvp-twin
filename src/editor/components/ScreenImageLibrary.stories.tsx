@@ -1,4 +1,5 @@
 import ScreenImageLibrary from '@/editor/components/ScreenImageLibrary';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {TwinScreenImage} from '@/types/twin';
 
 import type {Meta, StoryObj} from '@storybook/react-vite';
@@ -43,6 +44,7 @@ const meta = {
     images: IMAGES,
     phase: 'ready',
     imageUrl: picture,
+    maxBytes: TWIN_DEFAULT_LIMITS.screenImageMaxBytes,
   },
 } satisfies Meta<typeof ScreenImageLibrary>;
 

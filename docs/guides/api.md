@@ -561,12 +561,13 @@ host 가 파일을 받기 전에 라이브러리의 검사를 쓸 수 있다(루
 둘째 인자는 크기의 한도다(`TwinLimits` 의 일부). 없으면 기본값(`core` 의 `TWIN_DEFAULT_LIMITS`: 모델 200 MiB · 화면 그림
 10 MiB · 16384 픽셀)이다. 편집기의 훅은 host 가 포트의 `limits` 로 준 값을 넘긴다([host 포트](host-port.md) 의 "올리기 한도").
 
-| 함수                                                  | 뜻                                                                                                                                                                                   |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `inspectGlb(file, limits?)`                           | GLB 를 읽어 본다(`GlbInspection`: `ok` · 거절 까닭 · 경고 · 발자국 · 삼각형 수 · 크기). `limits` 는 `{modelMaxBytes?}` 다. three 를 끌어온다                                         |
-| `modelImportOf(file, inspection, name?)`              | 검사 결과로 `useImportModel` 에 넘길 입력(`TwinModelImport`)을 만든다                                                                                                                |
-| `inspectScreenImage(file, limits?)`                   | 화면 그림을 읽어 본다(`ScreenImageInspection`: 형식 · 크기 · 가로세로). `limits` 는 `{screenImageMaxBytes?, screenImageMaxSide?}` 다. 이름 · 크기를 `useUploadScreenImage` 에 넘긴다 |
-| `resolveTwinLimits(limits?)` · `byteLimitText(bytes)` | 빠진 한도를 기본값으로 채운다 · 바이트 상한을 문구에 넣을 글자(`200 MiB` · `512 KiB`)로 바꾼다. `core` 에서 낸다                                                                     |
+| 함수                                                                                     | 뜻                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inspectGlb(file, limits?)`                                                              | GLB 를 읽어 본다(`GlbInspection`: `ok` · 거절 까닭 · 경고 · 발자국 · 삼각형 수 · 크기). `limits` 는 `{modelMaxBytes?}` 다. three 를 끌어온다                                                                                                                 |
+| `modelImportOf(file, inspection, name?)`                                                 | 검사 결과로 `useImportModel` 에 넘길 입력(`TwinModelImport`)을 만든다                                                                                                                                                                                        |
+| `inspectScreenImage(file, limits?)`                                                      | 화면 그림을 읽어 본다(`ScreenImageInspection`: 형식 · 크기 · 가로세로). `limits` 는 `{screenImageMaxBytes?, screenImageMaxSide?}` 다. 이름 · 크기를 `useUploadScreenImage` 에 넘긴다                                                                         |
+| `resolveTwinLimits(limits?)` · `byteLimitText(bytes)` · `countLimitText(count, locale?)` | 빠진 한도를 기본값으로 채우고 쓸 수 없는 값(유한한 양수가 아닌 것)에 `RangeError` 를 던진다 · 바이트 상한을 문구에 넣을 글자(`200 MiB` · `512 KiB`, 내림)로 바꾼다 · 개수 상한을 그 언어의 짧은 표기(`300만` · `3 million`, 내림)로 바꾼다. `core` 에서 낸다 |
+| `TWIN_MODEL_NAME_MAX`                                                                    | 모델 이름의 길이 상한(가져오기 창의 이름 칸). 모델을 받는 host 가 같은 값으로 검사한다. `core` 에서 낸다                                                                                                                                                     |
 
 ## 표시 계산과 편집 판정(`core`)
 

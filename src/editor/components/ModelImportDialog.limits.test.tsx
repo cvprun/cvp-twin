@@ -2,6 +2,7 @@ import {render, screen} from '@testing-library/react';
 import {describe, expect, it} from 'vitest';
 
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
+import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
 import type {GlbInspection} from '@/lib/twin/model-import';
 
 /** 크기로 거절된 검사. 문구는 시험 준비가 등록한 한국어 묶음으로 그린다(`src/test/setup.ts`). */
@@ -15,8 +16,14 @@ const TOO_LARGE: GlbInspection = {
 };
 
 describe('ModelImportDialog — 크기 한도의 문구', () => {
-  it('한도를 주지 않으면 200 MiB 를 적는다', () => {
-    render(<ModelImportDialog open inspection={TOO_LARGE} />);
+  it('기본 한도를 주면 200 MiB 를 적는다', () => {
+    render(
+      <ModelImportDialog
+        open
+        inspection={TOO_LARGE}
+        maxBytes={TWIN_DEFAULT_LIMITS.modelMaxBytes}
+      />
+    );
 
     expect(
       screen.getByText(

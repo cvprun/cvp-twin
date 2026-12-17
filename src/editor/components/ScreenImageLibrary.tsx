@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/ui/dialog';
-import {TWIN_DEFAULT_LIMITS, byteLimitText} from '@/lib/twin/limits';
+import {byteLimitText} from '@/lib/twin/limits';
 import type {QueryViewPhase} from '@/lib/view-phase';
 import {twinNs} from '@/i18n/useTwinI18n';
 import {TWIN_SCREEN_IMAGE_TYPES, type TwinScreenImage} from '@/types/twin';
@@ -38,8 +38,11 @@ export interface ScreenImageLibraryProps {
   imageUrl?: (imageId: string) => string | null;
   /** 고른 파일을 올린다. 검사(형식 · 크기 · 가로세로)는 받는 쪽이 한다. */
   onUpload?: (file: File) => void;
-  /** 파일 크기의 상한. 올리기 단추 옆의 안내가 이 값을 적는다. 없으면 기본값(10 MiB)이다. */
-  maxBytes?: number;
+  /**
+   * 파일 크기의 상한(host 의 `limits.screenImageMaxBytes`). 올리기 단추 옆의 안내가 이 값을 적는다. 검사가 쓴 한도와
+   * 같아야 하므로 기본값을 두지 않는다(`useScreenImageLibrary` 의 묶음에 들어 있다).
+   */
+  maxBytes: number;
   uploading?: boolean;
   /** 올리기 거절 · 실패, 지운 그림을 걸었던 씬 수 같은 한 줄 알림. */
   message?: string | null;
@@ -71,7 +74,7 @@ export default function ScreenImageLibrary({
   onRetry,
   imageUrl,
   onUpload,
-  maxBytes = TWIN_DEFAULT_LIMITS.screenImageMaxBytes,
+  maxBytes,
   uploading = false,
   message = null,
   pendingDelete = null,
