@@ -467,15 +467,24 @@ export interface SceneToolbarProps {
 
 ### Phase 8 — 씬 도구를 선택에서 뗀다 (L11)
 
-- [ ] `src/editor/components/SceneToolbar.tsx` 와 그 스토리 · 시험(처리기가 없으면 그 단추가 없다 · 눌린 상태 · `!drawing` 으로 부른다)
-- [ ] `SelectionToolbar.tsx` 에서 씬 도구를 빼고 스토리 · 시험을 고친다
-- [ ] `TwinSceneEditorBody.tsx` 가 자리를 잡고 두 막대를 놓는다(§4.6). 좁은 화면에서 두 막대가 줄을 바꿔도 캔버스 밖으로 나가지 않는지 스토리로 본다
-- [ ] `useTwinSceneEditorScreen.ts`: `sceneToolbar` 를 내고 `selectionToolbar` 의 조건은 그대로 둔다. 시험: 고른 것이 없어도 `sceneToolbar` 가 있다 · 읽기 전용이면 둘 다 `null` 이다
-- [ ] `src/editor.ts` 의 내보내기와 `src/index.test.ts`
-- [ ] Playwright: "빈 씬에서 벽 그리기를 켜고 두 점을 찍으면 벽이 선다"(D15). 고르지 않은 상태에서 도구가 보이는 것을 함께 본다
-- [ ] `docs/guides/api.md`
-- [ ] 검증: `./test run src/editor` 와 `./e2e --workers=1` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/editor/components/SceneToolbar.tsx` 와 그 스토리 · 시험(처리기가 없으면 그 단추가 없다 · 눌린 상태 · `!drawing` 으로 부른다)
+- [x] `SelectionToolbar.tsx` 에서 씬 도구를 빼고 스토리 · 시험을 고친다
+- [x] `TwinSceneEditorBody.tsx` 가 자리를 잡고 두 막대를 놓는다(§4.6). 좁은 화면에서 두 막대가 줄을 바꿔도 캔버스 밖으로 나가지 않는지 스토리로 본다
+- [x] `useTwinSceneEditorScreen.ts`: `sceneToolbar` 를 내고 `selectionToolbar` 의 조건은 그대로 둔다. 시험: 고른 것이 없어도 `sceneToolbar` 가 있다 · 읽기 전용이면 둘 다 `null` 이다
+- [x] `src/editor.ts` 의 내보내기와 `src/index.test.ts`
+- [x] Playwright: "빈 씬에서 벽 그리기를 켜고 두 점을 찍으면 벽이 선다"(D15). 고르지 않은 상태에서 도구가 보이는 것을 함께 본다
+- [x] `docs/guides/api.md`
+- [x] 검증: `./test run src/editor` 와 `./e2e --workers=1` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 고치기 전에는 빈 씬에서 도면 가져오기 · 벽 그리기 · 평면도 단추가 보이지 않았다(씬 도구가 `selectedIds.length > 0` 에 묶여 있었다). 고를 것이 없는 빈 씬에서는 끌어 놓기 말고는 첫 노드를 만들 길이 없었다. 지적 L11 은 사실이다
+- 두 막대에 `role="toolbar"` 와 이름(`editor.sceneTools` "씬 도구" · `editor.selectionTools` "선택 도구")을 달았다. 시험과 Playwright 가 이 이름으로 막대를 찾는다
+- 본문의 자리는 `pointer-events-none` 이고 막대만 `pointer-events-auto` 다. 막대 사이의 빈 곳이 캔버스의 끌기 · 고르기를 막지 않는다
+- 좁은 캔버스에서 두 막대가 줄을 바꾸는 모습은 `SceneToolbar` 의 스토리 `WithSelectionInNarrowCanvas` 로 본다
+- Playwright 19번은 빈 씬에서 고르지 않고 벽 하나를 그리고 저장해 내보낸 파일의 첫 노드가 `interior-wall` 인지 본다(내보내기는 저장된 문서를 싣는다). 브라우저 시험은 21건이 됐다
+- 시험은 3,174건이 됐다(씬 도구 막대 4건 · 본문 4건 · 선택 도구 막대 1건을 바꿨다)
 
 ### Phase 9 — 씬 그래프 함수를 꺼내 시험한다 (L7 · L9)
 

@@ -21,31 +21,23 @@ describe('SelectionToolbar', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('벽 그리기 · 평면도 단추는 눌린 상태를 보이고, 벽 그리기는 반대 값으로 알린다', async () => {
-    const onDrawingChange = vi.fn();
-    const onUnderlayToggle = vi.fn();
+  // 씬에 하는 일(도면 · 벽 · 평면도)은 씬 도구 막대에 있다. 고른 것이 없으면 이 막대가 없어도 그것들을 쓴다.
+  it('고른 것에 하는 일만 들고, 자리를 잡지 않는다', () => {
     render(
       <SelectionToolbar
-        drawing
-        onDrawingChange={onDrawingChange}
-        underlayActive={false}
-        onUnderlayToggle={onUnderlayToggle}
+        onDuplicate={() => {}}
+        onDropToFloor={() => {}}
+        onAlign={() => {}}
+        onDelete={() => {}}
+        className="pointer-events-auto"
       />
     );
-    const user = userEvent.setup();
 
-    expect(screen.getByRole('button', {name: '벽 그리기'})).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expect(screen.getByRole('button', {name: '평면도 깔기'})).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
-    await user.click(screen.getByRole('button', {name: '벽 그리기'}));
-    await user.click(screen.getByRole('button', {name: '평면도 깔기'}));
-
-    expect(onDrawingChange).toHaveBeenCalledWith(false);
-    expect(onUnderlayToggle).toHaveBeenCalledTimes(1);
+    const bar = screen.getByRole('toolbar', {name: '선택 도구'});
+    expect(bar).toHaveClass('pointer-events-auto');
+    expect(bar).not.toHaveClass('absolute');
+    expect(screen.queryByRole('button', {name: 'DXF 가져오기'})).toBeNull();
+    expect(screen.queryByRole('button', {name: '벽 그리기'})).toBeNull();
+    expect(screen.queryByRole('button', {name: '평면도 깔기'})).toBeNull();
   });
 });

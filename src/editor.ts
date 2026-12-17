@@ -195,6 +195,10 @@ export {
   type TransformToolbarProps,
 } from '@/editor/components/TransformToolbar';
 export {
+  default as SceneToolbar,
+  type SceneToolbarProps,
+} from '@/editor/components/SceneToolbar';
+export {
   default as SelectionToolbar,
   type SelectionToolbarProps,
 } from '@/editor/components/SelectionToolbar';

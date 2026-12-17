@@ -22,6 +22,7 @@ import ModelImportDialog, {
 import SaveStatusBar, {
   type SaveStatusBarProps,
 } from '@/editor/components/SaveStatusBar';
+import SceneToolbar, {type SceneToolbarProps} from '@/editor/components/SceneToolbar';
 import SceneNodeDetails, {
   type SceneNodeDetailsProps,
 } from '@/editor/components/SceneNodeDetails';
@@ -56,6 +57,8 @@ export interface TwinSceneEditorBodyProps {
   viewMenu: Omit<TwinViewMenuProps, 'className'>;
   /** 옮기기 · 돌리기 도구 막대. 쓸 수 없는 씬이면 없다. */
   transformToolbar: TransformToolbarProps | null;
+  /** 씬의 도구 막대(도면 가져오기 · 벽 그리기 · 평면도). 쓸 수 없는 씬이면 없다. 고른 것과 상관없이 있다. */
+  sceneToolbar: SceneToolbarProps | null;
   /** 고른 노드의 도구 막대. 쓸 수 없거나 고른 것이 없으면 없다. */
   selectionToolbar: SelectionToolbarProps | null;
   /** 벽 그리기의 막대. 그리는 중에만 있다. */
@@ -93,6 +96,7 @@ export default function TwinSceneEditorBody({
   canvas,
   viewMenu,
   transformToolbar,
+  sceneToolbar,
   selectionToolbar,
   wallDrawingBar,
   sidebar,
@@ -128,7 +132,21 @@ export default function TwinSceneEditorBody({
           />
           <TwinViewMenu className="absolute right-3 top-3" {...viewMenu} />
           {transformToolbar && <TransformToolbar {...transformToolbar} />}
-          {selectionToolbar && <SelectionToolbar {...selectionToolbar} />}
+          {(sceneToolbar || selectionToolbar) && (
+            // 왼쪽 아래 자리 하나에 씬 도구 → 선택 도구의 차례로 놓는다. 좁으면 줄을 바꾸고 캔버스 밖으로 나가지
+            // 않는다. 빈 곳은 캔버스의 끌기 · 고르기를 막지 않는다.
+            <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-end gap-2">
+              {sceneToolbar && (
+                <SceneToolbar className="pointer-events-auto" {...sceneToolbar} />
+              )}
+              {selectionToolbar && (
+                <SelectionToolbar
+                  className="pointer-events-auto"
+                  {...selectionToolbar}
+                />
+              )}
+            </div>
+          )}
           {wallDrawingBar && <WallDrawingBar {...wallDrawingBar} />}
         </div>
 

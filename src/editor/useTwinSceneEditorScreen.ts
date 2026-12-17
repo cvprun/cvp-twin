@@ -301,6 +301,17 @@ export function useTwinSceneEditorScreen(
             onRedo: editor.history.redo,
           }
         : null,
+      // 씬 도구는 고른 것과 상관없다. 빈 씬에서 도면을 가져오거나 벽을 그려 첫 노드를 만든다.
+      sceneToolbar: canAuthor
+        ? {
+            onImportDxf: () => imports.floorplan.onOpenChange(true),
+            drawing: wall.drawing,
+            onDrawingChange: wall.onDrawingChange,
+            underlayActive: underlay.underlay !== null,
+            onUnderlayToggle: () =>
+              underlay.underlay ? underlay.clear() : underlayInput.current?.click(),
+          }
+        : null,
       selectionToolbar:
         canAuthor && selectedIds.length > 0
           ? {
@@ -308,12 +319,6 @@ export function useTwinSceneEditorScreen(
               onDropToFloor: actions.dropSelectedToFloor,
               onAlign: actions.alignSelected,
               onDelete: actions.removeSelected,
-              onImportDxf: () => imports.floorplan.onOpenChange(true),
-              drawing: wall.drawing,
-              onDrawingChange: wall.onDrawingChange,
-              underlayActive: underlay.underlay !== null,
-              onUnderlayToggle: () =>
-                underlay.underlay ? underlay.clear() : underlayInput.current?.click(),
             }
           : null,
       wallDrawingBar:

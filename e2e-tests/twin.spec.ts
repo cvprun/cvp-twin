@@ -384,6 +384,33 @@ test('18 draws a scene with a sky and a shadow-casting sun', async ({page}) => {
   await expect.poll(() => canvasColors(page), {timeout: 15_000}).toBeGreaterThan(20);
 });
 
+// 씬 도구는 고른 것에 묶이지 않는다. 빈 씬에서 고르지 않고 벽을 그려 첫 노드를 만든다.
+test('19 draws walls on an empty scene without selecting anything', async ({page}) => {
+  await startEmpty(page);
+  const tools = page.getByRole('toolbar', {name: '씬 도구'});
+  await expect(tools).toBeVisible();
+  await expect(page.getByRole('toolbar', {name: '선택 도구'})).toHaveCount(0);
+
+  await tools.getByRole('button', {name: '벽 그리기'}).click();
+  await expect(page.getByRole('spinbutton', {name: '높이'})).toBeVisible();
+  const canvas = page.locator('canvas').first();
+  const box = await canvas.boundingBox();
+  if (!box) {
+    throw new Error('캔버스의 자리가 없다');
+  }
+  // 기본 시점은 바닥을 비스듬히 내려다본다. 가운데 줄의 두 점은 바닥에 닿는다.
+  await canvas.click({position: {x: box.width * 0.35, y: box.height * 0.55}});
+  await canvas.click({position: {x: box.width * 0.65, y: box.height * 0.55}});
+
+  await expect.poll(() => objectCount(page)).toBe(1);
+  await expect(page.getByText('저장하지 않은 변경')).toBeVisible();
+  // 내보내기는 저장된 문서를 싣는다.
+  await page.getByRole('button', {name: '저장'}).click();
+  await expect(page.getByText('저장하지 않은 변경')).toBeHidden();
+  const {file} = await exportScene(page);
+  expect(file.document.nodes[0].source).toMatchObject({builderId: 'interior-wall'});
+});
+
 test.describe('catalog thumbnails', () => {
   // 썸네일은 GPU 가 있는 브라우저에서만 굽는다. 이 시험만 그런 브라우저로 둔다(fixtures 의 `fastWebGL`).
   test.use({fastWebGL: true});

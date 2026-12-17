@@ -55,9 +55,10 @@ const NODES = [
   ),
 ];
 
-async function renderBody(change?: Change) {
+async function renderBody(change?: Change, {writable = true} = {}) {
   bodySeen.mockClear();
   const host = createFakeHost({
+    writable,
     scene: fakeScene({
       name: '1공장 조립 라인',
       document: {version: 2, units: 'meter', nodes: NODES},
@@ -98,6 +99,52 @@ describe('TwinSceneEditorBody', () => {
     // 고른 것이 없고 그리는 중이 아니다.
     expect(lastBody()).toMatchObject({selectionToolbar: null, wallDrawingBar: null});
     expect(screen.queryByRole('spinbutton', {name: '높이'})).toBeNull();
+  });
+
+  // 빈 씬에서도 도면을 가져오거나 벽을 그려 첫 노드를 만든다. 씬 도구가 고른 것에 묶이면 그럴 길이 없다.
+  it('고른 것이 없어도 씬 도구 막대가 있다', async () => {
+    await renderBody();
+
+    expect(lastBody()?.sceneToolbar).not.toBeNull();
+    expect(lastBody()?.selectionToolbar).toBeNull();
+    const tools = screen.getByRole('toolbar', {name: '씬 도구'});
+    expect(within(tools).getByRole('button', {name: '벽 그리기'})).toBeInTheDocument();
+    expect(
+      within(tools).getByRole('button', {name: 'DXF 가져오기'})
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', {name: '선택 도구'})).toBeNull();
+  });
+
+  it('고르면 선택 도구 막대가 씬 도구 막대 뒤에 같은 자리로 온다', async () => {
+    await renderBody();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByText('경광등'));
+
+    const scene = screen.getByRole('toolbar', {name: '씬 도구'});
+    const selection = screen.getByRole('toolbar', {name: '선택 도구'});
+    expect(scene.parentElement).toBe(selection.parentElement);
+    expect(scene.compareDocumentPosition(selection)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('벽 그리기 단추가 그리기를 켜고 벽 그리기 막대를 연다', async () => {
+    await renderBody();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', {name: '벽 그리기'}));
+
+    expect(lastBody()?.sceneToolbar?.drawing).toBe(true);
+    expect(lastBody()?.canvas.drawMode).toBe(true);
+    expect(screen.getByRole('spinbutton', {name: '높이'})).toBeInTheDocument();
+  });
+
+  it('쓸 수 없는 씬이면 두 도구 막대가 모두 없다', async () => {
+    await renderBody(undefined, {writable: false});
+
+    expect(lastBody()).toMatchObject({sceneToolbar: null, selectionToolbar: null});
+    expect(screen.queryByRole('toolbar', {name: '씬 도구'})).toBeNull();
   });
 
   it('null 인 조각은 그리지 않는다', async () => {
