@@ -39,4 +39,23 @@ describe('roof-canopy', () => {
   it('바닥 위에 선다', () => {
     expect(meshBounds(build({pitch: 30})).min[1]).toBeGreaterThan(-0.05);
   });
+
+  // 물매만큼 판을 올리지 않으면 깊은 지붕의 낮은 쪽이 바닥을 뚫고, 기둥이 음수 높이로 뒤집힌다.
+  it('깊고 물매가 큰 지붕도 바닥 위에 서고 기둥이 선다', () => {
+    expect(
+      meshBounds(build({depth: 40, height: 2.2, pitch: 30})).min[1]
+    ).toBeGreaterThan(-0.05);
+  });
+
+  it('물매를 주어도 낮은 쪽 처마는 물매가 없을 때의 높이 아래로 내려가지 않는다', () => {
+    for (const depth of [6, 20, 40]) {
+      const flat = meshBounds(build({depth, pitch: 0, columns: false})).min[1];
+      for (const pitch of [8, 15, 30]) {
+        expect(
+          meshBounds(build({depth, pitch, columns: false})).min[1],
+          `depth ${depth} pitch ${pitch}`
+        ).toBeGreaterThan(flat - 0.05);
+      }
+    }
+  });
 });

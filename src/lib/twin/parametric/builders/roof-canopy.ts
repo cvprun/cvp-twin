@@ -80,9 +80,11 @@ const roofCanopy: ParametricBuilder = {
 
     // 지붕판. 물매를 주면 한쪽(+Z)이 내려앉으므로, 낮아진 쪽이 처마 높이 아래로 파고들지 않게 판 중심을 물매만큼
     // 올린다. 그 아래 골조는 모두 이 판의 기울기를 따른다 — 판만 기울고 보가 수평이면 높은 쪽이 허공에 뜬다.
-    const lift = (sin * depth) / 2;
+    // 판은 수평으로 깊이만큼 덮으므로 낮은 끝(z = 깊이/2)은 중심보다 tan(물매) × 깊이/2 낮다. 그만큼 올려야 깊고
+    // 가파른 지붕의 낮은 쪽이 바닥을 뚫지 않는다.
+    const lift = (Math.tan(pitch) * depth) / 2;
     const roofLength = depth / cos;
-    const center: [number, number] = [0, height + BEAM / 2 + DECK / 2 + lift / 2];
+    const center: [number, number] = [0, height + BEAM / 2 + DECK / 2 + lift];
     // 판 법선(+Y 를 X 축으로 pitch 만큼 돌린 것)과 판을 따라 내려가는 방향(+Z 쪽).
     const normal: [number, number] = [cos, sin];
     const down: [number, number] = [-sin, cos];

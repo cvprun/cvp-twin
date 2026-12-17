@@ -74,6 +74,102 @@ function extremeParams(builderIndex: number, side: 'min' | 'max'): ParamValues {
   return out;
 }
 
+/** 순찰은 뷰어가 노드를 옮긴다(`animation.ts`). 메시는 그대로다. */
+const PATROL_BUILDERS = [
+  'agv-cart',
+  'forklift',
+  'box-truck',
+  'gantry-crane',
+  'worker',
+  'supervisor',
+  'technician',
+  'visitor',
+];
+
+/**
+ * 메시에 닿지 않는 것이 맞는 매개변수(`빌더.매개변수` → 까닭). 아래 건이 이 항목이 정말 닿지 않는지도 본다 —
+ * 닿게 되면 목록에서 빼라고 실패한다.
+ */
+const PARAMS_WITHOUT_GEOMETRY: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    PATROL_BUILDERS.flatMap(id => [
+      [`${id}.patrol`, '순찰은 뷰어가 노드를 옮긴다'],
+      [`${id}.patrolDistance`, '순찰은 뷰어가 노드를 옮긴다'],
+    ])
+  ),
+  'scene-camera.fov': '프러스텀 선은 캔버스가 그리고, View 메뉴가 뷰어 카메라에 옮긴다',
+  'scene-camera.aspect':
+    '프러스텀 선은 캔버스가 그리고, View 메뉴가 뷰어 카메라에 옮긴다',
+  'scene-camera.range': '프러스텀 선은 캔버스가 그린다',
+  'cobot-kinematic.model': '프리셋이 하나뿐이다. 프리셋이 늘면 이 줄을 뺀다',
+};
+
+/**
+ * 다른 매개변수가 어떤 값일 때만 메시에 닿는 매개변수(`빌더.매개변수` → 그 값). 기본값으로는 닿지 않으므로 이 값을
+ * 더해 본다.
+ */
+const PARAM_CONTEXT: Readonly<Record<string, ParamValues>> = {
+  'interior-wall.openingOffset': {opening: 'door'},
+  'interior-wall.openingWidth': {opening: 'door'},
+  'interior-wall.openingHeight': {opening: 'door'},
+  'interior-wall.sillHeight': {opening: 'window'},
+  'display-panel.hangerLength': {mount: 'ceiling'},
+};
+
+/** 메시가 그리는 모든 것(정점 · 재질 구간 · 화면 · 기준점 · 환경)의 지문. 법선은 정점을 따른다. */
+function meshPrint(mesh: MeshData): string {
+  return JSON.stringify({
+    positions: Array.from(mesh.positions, value => Math.round(value * 1e4)),
+    groups: mesh.groups,
+    anchors: mesh.anchors ?? null,
+    screens: mesh.screens ?? null,
+    environment: mesh.environment ?? null,
+  });
+}
+
+/**
+ * 매개변수 하나가 받을 수 있는 대표 값. 수치는 최소 · 기본 · 최대와 삼분점이다 — 한 바퀴를 도는 회전(0~360°,
+ * ±180°)은 양 끝이 같은 자세이고 기본값이 한 끝과 같기도 하다.
+ */
+function sampleValues(def: ParametricBuilder['params'][string]): ParamValues[string][] {
+  switch (def.kind) {
+    case 'number':
+    case 'integer':
+      return [def.min, def.default, def.max, def.min + (def.max - def.min) / 3];
+    case 'boolean':
+      return [false, true];
+    case 'enum':
+      return [...def.options];
+  }
+}
+
+/**
+ * 극단의 정점 예산. 기본값의 예산(15,000)은 카탈로그와 보통의 씬을 위한 것이고, 모두 최대인 랙 · 배관대는 부품이
+ * 그만큼 많아 넘는다(가장 큰 것은 pallet-rack 의 47,988). 이 예산은 반복 수가 폭주하는 결함을 잡는다.
+ */
+const EXTREME_VERTEX_BUDGET = 60_000;
+
+/** 짝수 번째 매개변수는 한쪽 끝, 홀수 번째는 다른 끝. 극단이 섞인 조합에서 부품이 겹치거나 뒤집히는지 본다. */
+function mixedExtremes(builder: ParametricBuilder, flip: boolean): ParamValues {
+  const out: ParamValues = {};
+  Object.entries(builder.params).forEach(([key, def], position) => {
+    const low = (position % 2 === 0) !== flip;
+    switch (def.kind) {
+      case 'number':
+      case 'integer':
+        out[key] = low ? def.min : def.max;
+        break;
+      case 'boolean':
+        out[key] = !low;
+        break;
+      case 'enum':
+        out[key] = low ? def.options[0] : def.options[def.options.length - 1];
+        break;
+    }
+  });
+  return out;
+}
+
 function isFiniteArray(values: Float32Array): boolean {
   for (let i = 0; i < values.length; i++) {
     if (!Number.isFinite(values[i])) {
@@ -202,6 +298,10 @@ describe.each(
       expect(isFiniteArray(mesh.positions), `${id} @${side} positions`).toBe(true);
       expect(isFiniteArray(mesh.normals), `${id} @${side} normals`).toBe(true);
       expect(groupsCoverEverything(mesh), `${id} @${side} groups`).toBe(true);
+      expect(meshBounds(mesh).min[1], `${id} @${side} floor`).toBeGreaterThan(-0.05);
+      expect(mesh.positions.length / 3, `${id} @${side} vertices`).toBeLessThan(
+        EXTREME_VERTEX_BUDGET
+      );
     }
   });
 
@@ -232,6 +332,72 @@ describe.each(
         }
       }
       expect(isFiniteArray(builder.build(resolved).positions)).toBe(true);
+    }
+  });
+
+  /** 이 매개변수만 대표 값으로 바꿔 지은 메시의 지문들(겹친 것은 하나로). */
+  function printsOf(key: string): Set<string> {
+    const base = {...defaultParams(builder), ...PARAM_CONTEXT[`${id}.${key}`]};
+    return new Set(
+      sampleValues(builder.params[key]).map(value =>
+        meshPrint(builder.build(resolveParams(builder, {...base, [key]: value})))
+      )
+    );
+  }
+
+  // 폼에 칸이 있는데 메시가 바뀌지 않으면, 사용자는 값이 안 들어간 것인지 빌더가 무시하는 것인지 알 수 없다.
+  it('수치 매개변수마다 최소 · 기본 · 최대 가운데 메시가 다른 것이 있다', () => {
+    for (const [key, def] of Object.entries(builder.params)) {
+      if (
+        (def.kind !== 'number' && def.kind !== 'integer') ||
+        `${id}.${key}` in PARAMS_WITHOUT_GEOMETRY
+      ) {
+        continue;
+      }
+      expect(printsOf(key).size, `${id}.${key} 이 메시에 닿지 않는다`).toBeGreaterThan(
+        1
+      );
+    }
+  });
+
+  it('선택 · 켬끔 매개변수는 값마다 다른 메시를 낸다', () => {
+    for (const [key, def] of Object.entries(builder.params)) {
+      if (
+        (def.kind !== 'enum' && def.kind !== 'boolean') ||
+        `${id}.${key}` in PARAMS_WITHOUT_GEOMETRY
+      ) {
+        continue;
+      }
+      expect(
+        printsOf(key).size,
+        `${id}.${key} 의 값 가운데 메시가 같은 것이 있다`
+      ).toBe(sampleValues(def).length);
+    }
+  });
+
+  it('예외 목록의 매개변수는 정말 메시에 닿지 않는다', () => {
+    for (const key of Object.keys(builder.params)) {
+      if (!(`${id}.${key}` in PARAMS_WITHOUT_GEOMETRY)) {
+        continue;
+      }
+      expect(
+        printsOf(key).size,
+        `${id}.${key} 가 메시에 닿는다. PARAMS_WITHOUT_GEOMETRY 에서 뺀다`
+      ).toBe(1);
+    }
+  });
+
+  it('극단이 섞여도 유한하고 바닥 위에 서며 정점 예산 안이다', () => {
+    for (const flip of [false, true]) {
+      const mesh = builder.build(resolveParams(builder, mixedExtremes(builder, flip)));
+      const label = `${id} @mixed${flip ? '-flipped' : ''}`;
+      expect(isFiniteArray(mesh.positions), `${label} positions`).toBe(true);
+      expect(isFiniteArray(mesh.normals), `${label} normals`).toBe(true);
+      expect(groupsCoverEverything(mesh), `${label} groups`).toBe(true);
+      expect(meshBounds(mesh).min[1], `${label} floor`).toBeGreaterThan(-0.05);
+      expect(mesh.positions.length / 3, `${label} vertices`).toBeLessThan(
+        EXTREME_VERTEX_BUDGET
+      );
     }
   });
 

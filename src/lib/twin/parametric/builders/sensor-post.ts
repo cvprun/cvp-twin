@@ -157,8 +157,12 @@ const sensorPost: ParametricBuilder = {
     const forward: [number, number, number] = [Math.cos(tiltRad), Math.sin(tiltRad), 0];
     const up: [number, number, number] = [-Math.sin(tiltRad), Math.cos(tiltRad), 0];
     // 큰 헤드를 낮은 포스트에 달면 렌즈가 바닥을 뚫는다. 에셋은 y = 0 위에 앉아
-    // 있어야 에디터 스냅이 성립하므로 아래로만 잘라 막는다.
-    const headY = Math.max(headSize * 0.9 + 0.03, height - 0.09 - headSize / 2);
+    // 있어야 에디터 스냅이 성립하므로 아래로만 잘라 막는다. 숙인 헤드는 축을 따라 가장 먼 끝(렌즈 앞 · 글랜드
+    // 뒤)이 내려가므로 그 끝이 내려가는 만큼도 띄운다.
+    const reach = bodyLength / 2 + headSize * 0.5 + 0.045;
+    const tilted =
+      Math.abs(Math.sin(tiltRad)) * reach + Math.cos(tiltRad) * (headSize / 2) + 0.03;
+    const headY = Math.max(headSize * 0.9 + 0.03, tilted, height - 0.09 - headSize / 2);
     const at = (fwd: number, vert: number): [number, number, number] => [
       headX + forward[0] * fwd + up[0] * vert,
       headY + forward[1] * fwd + up[1] * vert,

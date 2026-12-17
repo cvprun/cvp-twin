@@ -495,8 +495,8 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     name: 'roofCanopy',
     category: 'infrastructure',
     tags: ['roof', 'canopy', 'shelter', 'dock', 'building'],
-    bbox: {w: 8, h: 5.298, d: 6.039},
-    look: '957fde4386d02736',
+    bbox: {w: 8, h: 5.511, d: 6.039},
+    look: '3cf1e9cdcf354519',
   },
   {
     slug: 'high-bay-light',
