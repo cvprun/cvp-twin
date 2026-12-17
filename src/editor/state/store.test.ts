@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vitest';
 
 import {createTwinEditorStore, type TwinEditorStore} from '@/editor/state/store';
-import {createTwinNode, type TwinNode} from '@/lib/twin/document';
+import {createTwinNode, parseTwinDocument, type TwinNode} from '@/lib/twin/document';
 import type {TwinBindingInput} from '@/schemas/twin';
 
 let editorStore: TwinEditorStore;
@@ -465,6 +465,26 @@ describe('데이터 연결', () => {
 });
 
 describe('loadScene', () => {
+  // 문서에 같은 id 가 둘 오면 파서가 뒤의 것에 새 id 를 매긴다(`parseTwinDocument`). 세션은 id 로 고르고 지운다.
+  it('겹친 id 의 노드 하나를 지우면 그 노드만 지워진다', () => {
+    const store = createTwinEditorStore();
+    store.getState().loadScene({
+      nodes: parseTwinDocument({
+        version: 2,
+        nodes: [
+          {id: 'dup', name: 'A', source: {kind: 'asset', slug: 'a'}},
+          {id: 'dup', name: 'B', source: {kind: 'asset', slug: 'b'}},
+        ],
+      }),
+      bindings: [],
+    });
+
+    store.getState().selectNode(store.getState().nodes[1].id);
+    store.getState().removeSelected();
+
+    expect(store.getState().nodes.map(node => node.name)).toEqual(['A']);
+  });
+
   // 앞 씬의 배치로 되돌아가는 칸이 남으면 실행 취소가 다른 씬을 그린다.
   it('노드 · 데이터 연결을 덮고 선택 · 바뀜 · 기록을 비운다', () => {
     const store = createTwinEditorStore({nodes: nodes(1)});

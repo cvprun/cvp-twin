@@ -24,6 +24,18 @@ describe('SceneNodeDetails', () => {
     expect(onDelete).toHaveBeenCalledWith('belt-1');
   });
 
+  // 저장된 문서의 빌더 id 가 객체의 프로토타입 키여도 모르는 빌더처럼 그린다(던지지 않는다).
+  it('빌더 id 가 프로토타입 키인 노드도 그린다', () => {
+    const odd = createTwinNode(
+      {kind: 'parametric', builderId: 'constructor', params: {}},
+      {id: 'odd', name: '이상한 노드'}
+    );
+
+    render(<SceneNodeDetails node={odd} />);
+
+    expect(screen.getByLabelText('이름')).toHaveValue('이상한 노드');
+  });
+
   it('onDelete 가 없으면 삭제 단추가 없다', () => {
     render(<SceneNodeDetails node={NODE} />);
 

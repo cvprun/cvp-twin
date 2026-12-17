@@ -123,6 +123,14 @@ describe('isTargetComplete', () => {
     expect(isTargetComplete('screen_image', {assetId: 'v1'})).toBe(false);
     expect(isTargetComplete('value', undefined)).toBe(false);
   });
+
+  // 종류는 host 가 돌려준 바인딩의 글자다. 모르는 종류 · 프로토타입 키는 완성이 아니다(던지지 않는다).
+  it.each(['toString', 'constructor', '__proto__', 'chart'])(
+    '모르는 종류 %s 는 완성이 아니다',
+    kind => {
+      expect(isTargetComplete(kind as never, {initial: 3})).toBe(false);
+    }
+  );
 });
 
 describe('처음 target', () => {

@@ -372,16 +372,33 @@ export interface SceneToolbarProps {
 
 ### Phase 4 — 문서의 글자가 프로토타입 키여도 안전하다 (L3)
 
-- [ ] 재현 시험을 먼저 쓴다. 고치기 전에 실패하는 것을 본다
+- [x] 재현 시험을 먼저 쓴다. 고치기 전에 실패하는 것을 본다
   - `getParametricBuilder` · `buildParametric` 이 `toString` · `constructor` · `__proto__` · `valueOf` · `hasOwnProperty` 에 `undefined` · `null` 을 준다(`registry.test.ts`)
   - `parseTwinDocument` 가 `primitive: 'constructor'` 인 노드를 기본 도형으로 받지 않는다(`document.test.ts`)
   - `builderId: 'toString'` 인 노드를 가진 문서를 `NodeInspector` · `SceneNodeDetails` 가 던지지 않고 그린다
-- [ ] `parametric/index.ts` 와 `document.ts` 를 고친다(§4.3)
-- [ ] §4.3 의 표를 하나씩 본다. 자리마다 "좁혀진 값이다(근거)" 또는 "고쳤다" 를 이 Phase 아래에 적는다. 고친 자리에는 프로토타입 키의 시험을 더한다
-- [ ] `registry.test.ts` 의 "쓰레기 파라미터" 건에 선택 매개변수의 프로토타입 키를 더한다
-- [ ] 겹친 노드 id 를 본다: 같은 id 의 노드 둘을 가진 문서로 트리 · 선택 · 캔버스의 그룹이 어떻게 되는지 시험으로 적는다. 노드가 사라지거나 던지면 파서가 뒤에 온 것에 새 id 를 매기게 고친다. 받아 쓰는 앱의 문서 골든에는 겹친 id 의 건이 없다
-- [ ] 검증: `./test run src/lib/twin src/editor/components` 통과. `src/test/contract/` 의 계약 시험이 고치지 않은 채 통과한다
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `parametric/index.ts` 와 `document.ts` 를 고친다(§4.3)
+- [x] §4.3 의 표를 하나씩 본다. 자리마다 "좁혀진 값이다(근거)" 또는 "고쳤다" 를 이 Phase 아래에 적는다. 고친 자리에는 프로토타입 키의 시험을 더한다
+- [x] `registry.test.ts` 의 "쓰레기 파라미터" 건에 선택 매개변수의 프로토타입 키를 더한다
+- [x] 겹친 노드 id 를 본다: 같은 id 의 노드 둘을 가진 문서로 트리 · 선택 · 캔버스의 그룹이 어떻게 되는지 시험으로 적는다. 노드가 사라지거나 던지면 파서가 뒤에 온 것에 새 id 를 매기게 고친다. 받아 쓰는 앱의 문서 골든에는 겹친 id 의 건이 없다
+- [x] 검증: `./test run src/lib/twin src/editor/components` 통과. `src/test/contract/` 의 계약 시험이 고치지 않은 채 통과한다
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 재현 시험이 고치기 전에 모두 실패했다: 빌더 찾기 다섯 키 · 기본 도형의 종류 넷(`toString` · `constructor` · `__proto__` · `hasOwnProperty`) · `NodeInspector` · `SceneNodeDetails`. 지적 L3 은 사실이다
+- §4.3 의 표를 하나씩 본 결과:
+
+  | 자리                                                              | 결과                                                                                                                                                                                                                                                                                                 |
+  | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `environment/stage.ts:214` 하늘의 프리셋                          | 좁혀진 값이다. `sky-dome.ts:89` 가 `pick(params.preset, SKY_PRESET_OPTIONS, 'clear')` 로 고르고, `deriveEnvironment` 가 `resolveParams` 를 거친 매개변수로 빌더를 부른다                                                                                                                             |
+  | `environment/ground-texture.ts:147,195,205` 지면의 면 · 색조      | 좁혀진 값이다. `ground-plane.ts:80,87` 이 `pick` 으로 고른다. `pick` 은 `Array.includes` 라 물려받은 키를 받지 않는다                                                                                                                                                                                |
+  | `binding.ts:215` 바인딩 대상의 종류                               | **고쳤다.** host 가 돌려준 바인딩의 `kind` 가 그대로 온다. 모르는 종류(물려받은 키 포함)는 완성이 아니다(`Object.hasOwn`). 시험 4건을 더했다(고치기 전에 실패)                                                                                                                                       |
+  | `immersive-rig.ts:457` · `xr-panel.ts:110,131` 값 · 제공자의 상태 | 좁혀진 값이다. 상태는 문서의 글자가 아니라 라이브러리가 계산한 값이다(`binding.ts:170` 의 `evaluate` · `useTwinLiveData.ts:176`)                                                                                                                                                                     |
+  | 빌더의 선택 매개변수                                              | 좁혀진 값이다. `cobot-kinematic.ts:125` 는 `isRobotPresetId`(`includes`), `floor-slab.ts` · `humanoid.ts` · `display-panel.ts` · `video-wall.ts` 는 `pick`, `pipe-parts.ts` 의 축은 빌더가 정한 글자(`pipe-manifold.ts:91`)다. 빌더마다 선택 매개변수에 프로토타입 키를 넣는 시험을 더했다(113 빌더) |
+
+- 표 밖에서 넓게 훑은 자리(`dxf/parse.ts` 의 단위 번호 · `vr-settings.ts` 의 정해진 키 · 단축키의 `event.code` · 화면의 상태색)는 자료의 글자가 아니거나 `?? null` 로 받는다. 고치지 않았다
+- 겹친 노드 id 는 결함이었다. 같은 id 의 노드 둘을 가진 문서에서 하나를 지우면 둘 다 지워졌다(`removeSelected` 가 id 로 거른다). 캔버스는 id 마다 그룹 하나라 앞 노드가 그려지지 않는다. 파서가 먼저 온 노드의 id 를 지키고 뒤의 것에 새 id 를 매기게 고쳤다. 바인딩은 먼저 온 노드에 붙는다
+- 시험은 3,139건이 됐다(빌더 공통 건이 113개 늘었다)
 
 ### Phase 5 — 모델 가져오기와 한도 (L12 · L13)
 

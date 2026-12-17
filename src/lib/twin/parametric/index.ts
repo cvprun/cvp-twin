@@ -256,12 +256,13 @@ export const PARAMETRIC_BUILDERS: readonly ParametricBuilder[] = [
   dustMotes,
 ];
 
-const BY_ID: Record<string, ParametricBuilder> = Object.fromEntries(
+// id 는 저장된 문서의 글자다. 보통 객체로 찾으면 `toString` 같은 물려받은 키가 빌더로 잡힌다.
+const BY_ID: ReadonlyMap<string, ParametricBuilder> = new Map(
   PARAMETRIC_BUILDERS.map(builder => [builder.id, builder])
 );
 
 export function getParametricBuilder(id: string): ParametricBuilder | undefined {
-  return BY_ID[id];
+  return BY_ID.get(id);
 }
 
 export {defaultParams} from '@/lib/twin/parametric/default-params';
@@ -311,7 +312,7 @@ export function buildParametric(
   builderId: string,
   values: ParamValues | undefined
 ): MeshData | null {
-  const builder = BY_ID[builderId];
+  const builder = BY_ID.get(builderId);
   if (!builder) {
     return null;
   }

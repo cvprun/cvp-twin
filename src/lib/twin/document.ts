@@ -74,8 +74,9 @@ function toVec3(value: unknown, fallback: Vec3): Vec3 {
   return fallback;
 }
 
+// 종류는 저장된 글자다. `in` 은 `constructor` 같은 물려받은 키도 참으로 본다.
 function isPrimitiveKind(value: unknown): value is PrimitiveKind {
-  return typeof value === 'string' && value in PRIMITIVE_DEFS;
+  return typeof value === 'string' && Object.hasOwn(PRIMITIVE_DEFS, value);
 }
 
 function parseSource(raw: Record<string, unknown>): TwinNodeSource | null {
@@ -195,7 +196,22 @@ export function parseTwinDocument(input: string | unknown): TwinNode[] {
   if (!isObject(data) || !Array.isArray(data.nodes)) {
     return [];
   }
-  return data.nodes.map(parseNode).filter((node): node is TwinNode => node !== null);
+  // 손으로 고치거나 이어 붙인 문서에 같은 id 가 둘 올 수 있다. 캔버스는 id 마다 그룹 하나를 두고 세션은 id 로 고르고
+  // 지우므로, 먼저 온 노드가 id 를 지키고 뒤의 것은 새 id 를 받는다.
+  const seen = new Set<string>();
+  const nodes: TwinNode[] = [];
+  for (const raw of data.nodes) {
+    const node = parseNode(raw);
+    if (!node) {
+      continue;
+    }
+    if (seen.has(node.id)) {
+      node.id = newNodeId();
+    }
+    seen.add(node.id);
+    nodes.push(node);
+  }
+  return nodes;
 }
 
 /** 노드 배열을 저장 가능한 문서로 만든다. */

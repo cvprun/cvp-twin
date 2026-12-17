@@ -104,6 +104,15 @@ function groupsCoverEverything(mesh: MeshData): boolean {
   return cursor === mesh.positions.length / 3;
 }
 
+/** 보통 객체가 물려받는 키. 저장된 글자로 표를 찾을 때 이것이 자기 항목으로 잡히면 안 된다. */
+const PROTOTYPE_KEYS = [
+  'toString',
+  'constructor',
+  '__proto__',
+  'valueOf',
+  'hasOwnProperty',
+];
+
 describe('파라메트릭 레지스트리', () => {
   it('빌더 id 가 중복되지 않는다', () => {
     const ids = PARAMETRIC_BUILDERS.map(builder => builder.id);
@@ -121,6 +130,12 @@ describe('파라메트릭 레지스트리', () => {
   it('모르는 id 는 null 을 돌려준다', () => {
     expect(getParametricBuilder('nope')).toBeUndefined();
     expect(buildParametric('nope', {})).toBeNull();
+  });
+
+  // 빌더 id 는 저장된 문서의 글자다. 객체의 프로토타입 키로 찾으면 함수가 빌더로 나와 그리기가 던진다.
+  it.each(PROTOTYPE_KEYS)('프로토타입 키 %s 는 모르는 id 다', key => {
+    expect(getParametricBuilder(key)).toBeUndefined();
+    expect(buildParametric(key, {})).toBeNull();
   });
 
   it('한 벌 이상의 설비를 담고 있다', () => {
@@ -199,6 +214,25 @@ describe.each(
     }
     const mesh = builder.build(resolveParams(builder, junk));
     expect(isFiniteArray(mesh.positions)).toBe(true);
+  });
+
+  // 선택지 매개변수의 값으로 표를 찾는 빌더가 있다(프리셋 · 마감 · 비율). 프로토타입 키는 선택지가 아니다.
+  it('선택지 매개변수에 프로토타입 키가 와도 기본값으로 되돌아간다', () => {
+    for (const key of PROTOTYPE_KEYS) {
+      const junk: ParamValues = {};
+      for (const [name, def] of Object.entries(builder.params)) {
+        if (def.kind === 'enum') {
+          junk[name] = key;
+        }
+      }
+      const resolved = resolveParams(builder, junk);
+      for (const [name, def] of Object.entries(builder.params)) {
+        if (def.kind === 'enum') {
+          expect(resolved[name]).toBe(def.default);
+        }
+      }
+      expect(isFiniteArray(builder.build(resolved).positions)).toBe(true);
+    }
   });
 
   it('기본 파라미터의 정점 수가 예산 안이다', () => {

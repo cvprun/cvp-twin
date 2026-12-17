@@ -43,6 +43,19 @@ const conveyor = createTwinNode(
 );
 
 describe('NodeInspector', () => {
+  // 저장된 문서의 빌더 id 가 객체의 프로토타입 키여도 모르는 빌더처럼 그린다(던지지 않는다).
+  it('빌더 id 가 프로토타입 키이면 매개변수 칸 없이 그린다', () => {
+    const odd = createTwinNode(
+      {kind: 'parametric', builderId: 'toString', params: {}},
+      {id: 'odd', name: 'Odd'}
+    );
+
+    render(<NodeInspector node={odd} />);
+
+    expect(screen.getByDisplayValue('Odd')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/param\./)).toBeNull();
+  });
+
   it('선택이 없으면 안내만 보인다', () => {
     render(<NodeInspector node={null} />);
 

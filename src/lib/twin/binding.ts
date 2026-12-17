@@ -212,6 +212,10 @@ export function worstStatus(statuses: readonly TwinStatus[]): TwinStatus {
  * (`schemas/twin.ts`)를 그대로 쓴다 — 저장을 눌러서야 거절당하면 어느 칸이 틀렸는지 알 수 없다.
  */
 export function isTargetComplete(kind: TwinBindingKind, target: unknown): boolean {
+  // 종류는 host 가 돌려준 바인딩의 글자다. 모르는 종류(물려받은 키 포함)는 완성이 아니다.
+  if (!Object.hasOwn(TARGET_SCHEMAS, kind)) {
+    return false;
+  }
   return TARGET_SCHEMAS[kind].safeParse(target).success;
 }
 

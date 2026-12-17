@@ -149,6 +149,56 @@ describe('parseTwinDocument', () => {
     expect(parseTwinDocument(null)).toEqual([]);
   });
 
+  // 기본 도형의 종류는 저장된 글자다. 객체의 프로토타입 키를 종류로 받으면 기본값을 읽을 때 던진다.
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    '기본 도형의 종류가 프로토타입 키 %s 이면 그 노드를 버린다',
+    key => {
+      const nodes = parseTwinDocument({
+        version: 2,
+        nodes: [
+          {id: 'p1', source: {kind: 'primitive', primitive: key, params: {}}},
+          {id: 'v1', kind: key},
+          {id: 'box', source: {kind: 'primitive', primitive: 'box', params: {}}},
+        ],
+      });
+      expect(nodes.map(node => node.id)).toEqual(['box']);
+    }
+  );
+
+  // 모르는 빌더의 노드는 버리지 않는다(라이브러리를 내려도 배치가 남는다). 프로토타입 키도 모르는 빌더와 같다.
+  it('빌더 id 가 프로토타입 키여도 노드는 남고, 모르는 빌더와 같이 다룬다', () => {
+    const nodes = parseTwinDocument({
+      version: 2,
+      nodes: [
+        {id: 'n1', source: {kind: 'parametric', builderId: 'toString', params: {}}},
+      ],
+    });
+    expect(nodes).toHaveLength(1);
+    expect(nodes[0].source).toEqual({
+      kind: 'parametric',
+      builderId: 'toString',
+      params: {},
+    });
+  });
+
+  // 손으로 고친 문서 · 두 문서를 이어 붙인 문서에 같은 id 가 둘 올 수 있다. 캔버스는 id 마다 그룹 하나를 두고,
+  // 세션은 id 로 고르고 지운다. 그대로 두면 앞 노드가 그려지지 않고, 하나를 지우면 둘 다 지워진다.
+  it('겹친 id 는 뒤에 온 노드에 새 id 를 매기고, 앞 노드는 id 를 지킨다', () => {
+    const nodes = parseTwinDocument({
+      version: 2,
+      nodes: [
+        {id: 'dup', name: 'A', source: {kind: 'asset', slug: 'a'}},
+        {id: 'dup', name: 'B', source: {kind: 'asset', slug: 'b'}},
+        {id: 'other', name: 'C', source: {kind: 'asset', slug: 'c'}},
+      ],
+    });
+
+    expect(nodes.map(node => node.name)).toEqual(['A', 'B', 'C']);
+    expect(nodes[0].id).toBe('dup');
+    expect(nodes[2].id).toBe('other');
+    expect(new Set(nodes.map(node => node.id)).size).toBe(3);
+  });
+
   it('id 가 없으면 새로 발급한다', () => {
     const nodes = parseTwinDocument({nodes: [{source: {kind: 'asset', slug: 's'}}]});
     expect(nodes[0].id).toBeTruthy();
