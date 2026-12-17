@@ -64,7 +64,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.12, h: 0.965, d: 0.753},
     anim_slots: [{name: 'speed', clip: 'beltScroll'}],
-    look: '5ccf1dcc51cbbc2d',
+    look: '30ef60ff04ddf930',
   },
   {
     slug: 'conveyor-curve',
@@ -109,7 +109,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.969, h: 0.965, d: 1.969},
     anim_slots: [{name: 'speed', clip: 'beltScroll'}],
-    look: 'eb106aacad11dbe7',
+    look: '55171442d77a5289',
   },
   {
     slug: 'conveyor-roller',
@@ -165,7 +165,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3, h: 0.798, d: 0.657},
     anim_slots: [{name: 'rpm', clip: 'spin'}],
-    look: '28c07e6966838f38',
+    look: '7da8107c2b1f0697',
   },
   {
     slug: 'conveyor-incline',
@@ -203,7 +203,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.05, h: 2.814, d: 0.8},
     anim_slots: [{name: 'speed', clip: 'beltScroll'}],
-    look: 'aa6650cf23ef1495',
+    look: 'cf46b54160386db6',
   },
   {
     slug: 'overhead-conveyor',
@@ -233,7 +233,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 8, h: 2.804, d: 0.264},
     anim_slots: [{name: 'speed', clip: 'beltScroll'}],
-    look: 'ae9159f70edef6cb',
+    look: '22c47e31e0f0a1f4',
   },
   {
     slug: 'turntable',
@@ -271,7 +271,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.4, h: 0.92, d: 1.4},
     anim_slots: [{name: 'angle', clip: 'joint'}],
-    look: '62b6f6bc82336319',
+    look: 'e35d0f11b1239a56',
   },
   {
     slug: 'chute',
@@ -309,7 +309,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.564, h: 1.546, d: 0.68},
     anim_slots: [],
-    look: '393ff2110580c1c7',
+    look: 'a325c7402bb2e891',
   },
   {
     slug: 'pallet-rack',
@@ -350,7 +350,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 8.25, h: 4.817, d: 1.248},
     anim_slots: [],
-    look: '751bcb67e0f2c408',
+    look: 'dabe9fae4055871e',
   },
   {
     slug: 'shelf-unit',
@@ -390,7 +390,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.21, h: 2, d: 0.51},
     anim_slots: [],
-    look: '6af5d5d5e18131b0',
+    look: '97fb6bc9cfe88c77',
   },
   {
     slug: 'storage-tank',
@@ -435,7 +435,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.564, h: 4.933, d: 2.432},
     anim_slots: [],
-    look: '40162dabad8e4a2e',
+    look: '1734603bdcbff4af',
   },
   {
     slug: 'crate-pallet',
@@ -475,7 +475,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.2, h: 1.182, d: 0.88},
     anim_slots: [],
-    look: '55875a9450e72437',
+    look: '5f3fe73f969a8c8e',
   },
   {
     slug: 'pallet',
@@ -514,7 +514,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.2, h: 0.144, d: 0.8},
     anim_slots: [],
-    look: '0eb5e15eb8e20d6e',
+    look: '8c8475364f2f028f',
   },
   {
     slug: 'shipping-container',
@@ -540,7 +540,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.058, h: 2.591, d: 2.438},
     anim_slots: [],
-    look: 'ed9e9a48ba8f6bb4',
+    look: '8938c8ddcd70a05b',
   },
   {
     slug: 'ibc-tote',
@@ -552,7 +552,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.305, h: 1.16, d: 1},
     anim_slots: [],
-    look: 'b15d5761a449a6bc',
+    look: 'e6cd799c19c27c60',
   },
   {
     slug: 'drum-stack',
@@ -565,7 +565,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.206, h: 1.028, d: 1.206},
     anim_slots: [],
-    look: '7a7aa9108b92c335',
+    look: '35730b04e8c7acb3',
   },
   {
     slug: 'gas-cylinder-rack',
@@ -578,7 +578,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.88, h: 1.79, d: 0.48},
     anim_slots: [],
-    look: '7bd3a2fa66841381',
+    look: 'a71b8c9491b84097',
   },
   {
     slug: 'cantilever-rack',
@@ -618,7 +618,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.41, h: 2.72, d: 3.3},
     anim_slots: [],
-    look: 'd2b228093197890b',
+    look: 'add675bab3ff2ff5',
   },
   {
     slug: 'hopper',
@@ -656,7 +656,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.46, h: 1.8, d: 1.465},
     anim_slots: [],
-    look: 'c088f3e7434188f1',
+    look: '8b798cf3f0bd8b6f',
   },
   {
     slug: 'wire-pail-pack',
@@ -688,7 +688,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.31, h: 2.072, d: 0.767},
     anim_slots: [],
-    look: '8dbf9d392b19a4a9',
+    look: '963f5028761ed060',
   },
   {
     slug: 'horizontal-drum',
@@ -728,7 +728,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4, h: 2.289, d: 1.812},
     anim_slots: [],
-    look: 'd3e92556d8a0c0b2',
+    look: '720fbff62c125b66',
   },
   {
     slug: 'distillation-column',
@@ -768,7 +768,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.963, h: 14.461, d: 3.056},
     anim_slots: [],
-    look: '1e20b9d8aebf23a4',
+    look: 'de272cdee2552a6d',
   },
   {
     slug: 'machine-cabinet',
@@ -808,7 +808,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.727, h: 2.413, d: 2.454},
     anim_slots: [],
-    look: '12d94a3a756d4fc3',
+    look: 'edcd2a12217b30fa',
   },
   {
     slug: 'press-machine',
@@ -854,7 +854,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.388, h: 2.86, d: 1.5},
     anim_slots: [{name: 'stroke', clip: 'lift'}],
-    look: '044dbcf3e152f676',
+    look: '3a71f60ca530a85c',
   },
   {
     slug: 'scissor-lift',
@@ -900,7 +900,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.6, h: 0.958, d: 1},
     anim_slots: [{name: 'raise', clip: 'lift'}],
-    look: '3ee88e77ada2b470',
+    look: '076328360d9f7923',
   },
   {
     slug: 'cnc-machine',
@@ -939,7 +939,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.48, h: 2.693, d: 3.318},
     anim_slots: [{name: 'door', clip: 'lift'}],
-    look: '902428535a978053',
+    look: '50f48f7cbc050b3b',
   },
   {
     slug: 'injection-molder',
@@ -976,7 +976,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 5.03, h: 2.36, d: 1.614},
     anim_slots: [{name: 'clamp', clip: 'lift'}],
-    look: '2dddd46bc4fd250d',
+    look: '963f3c3a9408a1cc',
   },
   {
     slug: 'industrial-oven',
@@ -1015,7 +1015,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.204, h: 3.022, d: 1.984},
     anim_slots: [{name: 'door', clip: 'lift'}],
-    look: 'ae34d202e5685792',
+    look: '769adf68bb8c7688',
   },
   {
     slug: 'pallet-wrapper',
@@ -1064,7 +1064,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'rotation', clip: 'joint'},
       {name: 'carriage', clip: 'lift'},
     ],
-    look: '924595e935907ecd',
+    look: 'e49d1936d48f925c',
   },
   {
     slug: 'dust-collector',
@@ -1093,7 +1093,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.155, h: 4.075, d: 1.276},
     anim_slots: [],
-    look: 'b9fac92e79ea6fb6',
+    look: '89e1483dc8eea953',
   },
   {
     slug: 'air-compressor',
@@ -1122,7 +1122,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.1, h: 1.525, d: 0.75},
     anim_slots: [],
-    look: '6b553353d67a5ddd',
+    look: 'ea72850e61b19fd7',
   },
   {
     slug: 'cooling-tower',
@@ -1143,7 +1143,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.06, h: 3.048, d: 4.944},
     anim_slots: [],
-    look: 'a3e2b90e2473b476',
+    look: 'fc7e3487daf332a8',
   },
   {
     slug: 'transformer',
@@ -1164,7 +1164,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.876, h: 2.526, d: 1.716},
     anim_slots: [],
-    look: '4b04891e92a34f79',
+    look: '0ed1a299b616f447',
   },
   {
     slug: 'switchgear-row',
@@ -1194,7 +1194,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.26, h: 2.382, d: 0.886},
     anim_slots: [],
-    look: 'e9b7b1bfe36ae1f4',
+    look: '11a86004e6845653',
   },
   {
     slug: 'welding-column-boom',
@@ -1253,7 +1253,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'boomLift', clip: 'lift'},
       {name: 'boomExtend', clip: 'lift'},
     ],
-    look: '8440df911b62908f',
+    look: 'dfe2cb0d6e724651',
   },
   {
     slug: 'welding-positioner',
@@ -1304,7 +1304,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'tilt', clip: 'joint'},
       {name: 'rotate', clip: 'joint'},
     ],
-    look: '1852b5540bf9bc4f',
+    look: 'bb3cc9eee6e3c277',
   },
   {
     slug: 'turning-roller',
@@ -1353,7 +1353,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3, h: 0.659, d: 1.08},
     anim_slots: [{name: 'rotate', clip: 'joint'}],
-    look: 'ced39acfb0f64cc4',
+    look: 'b5ca8e5425bf339b',
   },
   {
     slug: 'weld-power-source',
@@ -1394,7 +1394,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.36, h: 1.62, d: 0.691},
     anim_slots: [],
-    look: 'cab18c32a32b52bd',
+    look: 'a8c67c91055ca222',
   },
   {
     slug: 'control-cabinet',
@@ -1426,7 +1426,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.692, h: 2.41, d: 1.87},
     anim_slots: [],
-    look: 'f9979337980fdd9b',
+    look: 'e95643b17022848e',
   },
   {
     slug: 'centrifugal-pump',
@@ -1466,7 +1466,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.907, h: 0.773, d: 0.7},
     anim_slots: [],
-    look: 'b4cd62365e130e0e',
+    look: '074f55b4ba14c0fc',
   },
   {
     slug: 'heat-exchanger',
@@ -1506,7 +1506,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4.48, h: 1.818, d: 0.944},
     anim_slots: [],
-    look: 'a39ee65dcbbb9e12',
+    look: '698eb10d9605e4c6',
   },
   {
     slug: 'robot-arm',
@@ -1602,7 +1602,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'j5', clip: 'joint'},
       {name: 'j6', clip: 'joint'},
     ],
-    look: '4f96f449d7e6b1ff',
+    look: 'd55a71bb80069a1c',
   },
   {
     slug: 'cobot-arm',
@@ -1689,7 +1689,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'j5', clip: 'joint'},
       {name: 'j6', clip: 'joint'},
     ],
-    look: 'ee4c9fa716d196cc',
+    look: 'feef9d3056410f55',
   },
   {
     slug: 'cobot-kinematic',
@@ -1782,7 +1782,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'j5', clip: 'joint'},
       {name: 'j6', clip: 'joint'},
     ],
-    look: '012301902a768e61',
+    look: 'e535e799d2d5e9a3',
   },
   {
     slug: 'scara-arm',
@@ -1859,7 +1859,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'z', clip: 'lift'},
       {name: 'wrist', clip: 'joint'},
     ],
-    look: '9e986922d67fcb19',
+    look: 'd4bb169f6e11ef40',
   },
   {
     slug: 'palletizer-arm',
@@ -1926,7 +1926,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'j3', clip: 'joint'},
       {name: 'wrist', clip: 'joint'},
     ],
-    look: 'c502153abbd6c176',
+    look: '78ab170f28a4134b',
   },
   {
     slug: 'delta-robot',
@@ -1978,7 +1978,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.648, h: 2.2, d: 1.648},
     anim_slots: [{name: 'lift', clip: 'lift'}],
-    look: 'f98f088c867b2b2f',
+    look: 'c19f3ade32279f06',
   },
   {
     slug: 'welding-gantry',
@@ -2043,7 +2043,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'carriage', clip: 'lift'},
       {name: 'lift', clip: 'lift'},
     ],
-    look: '159bf2f23461b6a1',
+    look: 'f7351d686f5df5d2',
   },
   {
     slug: 'agv-cart',
@@ -2092,7 +2092,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.286, h: 0.401, d: 0.698},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: '4e08aefee359f76e',
+    look: 'af4cb90028384f67',
   },
   {
     slug: 'forklift',
@@ -2136,7 +2136,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'position', clip: 'travel'},
       {name: 'fork', clip: 'lift'},
     ],
-    look: '99932c695c1d8ad5',
+    look: '6cb2cb73fdb30123',
   },
   {
     slug: 'pallet-jack',
@@ -2165,7 +2165,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.319, h: 0.904, d: 0.7},
     anim_slots: [],
-    look: 'c72b648c68e4d718',
+    look: '2b9dd09dd3b408cd',
   },
   {
     slug: 'box-truck',
@@ -2212,7 +2212,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 8.036, h: 3.387, d: 2.5},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: '1210a42aa5568700',
+    look: '5354aec11cc635be',
   },
   {
     slug: 'gantry-crane',
@@ -2279,7 +2279,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'trolley', clip: 'travel'},
       {name: 'hoist', clip: 'lift'},
     ],
-    look: 'd2c928d479aad1a5',
+    look: 'e0f2aeed15623791',
   },
   {
     slug: 'overhead-crane',
@@ -2345,7 +2345,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'trolley', clip: 'lift'},
       {name: 'hoist', clip: 'lift'},
     ],
-    look: '3a9c3eef28f5cfd4',
+    look: 'ce0c61568eabc8fc',
   },
   {
     slug: 'jib-crane',
@@ -2403,7 +2403,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'trolley', clip: 'lift'},
       {name: 'hoist', clip: 'lift'},
     ],
-    look: 'd9bd5219d4ec7855',
+    look: '7354890138a26323',
   },
   {
     slug: 'asrs-crane',
@@ -2451,7 +2451,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
       {name: 'aisle', clip: 'lift'},
       {name: 'carriage', clip: 'lift'},
     ],
-    look: '45a374512b7fa21d',
+    look: 'e5f52cfc088f7817',
   },
   {
     slug: 'factory-hall',
@@ -2505,7 +2505,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 30.444, h: 12.13, d: 48.425},
     anim_slots: [],
-    look: 'a2cd40c4e4a2b74b',
+    look: 'cff362f644b54c78',
   },
   {
     slug: 'floor-markings',
@@ -2546,7 +2546,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2, h: 0.005, d: 10},
     anim_slots: [],
-    look: 'c8fb5e335782c487',
+    look: 'f9df887e94ff2d04',
   },
   {
     slug: 'treeline',
@@ -2586,7 +2586,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 40.449, h: 7.55, d: 5.118},
     anim_slots: [],
-    look: '57e574f04e71a619',
+    look: '2008ee0cbaa60b6c',
   },
   {
     slug: 'road-segment',
@@ -2614,7 +2614,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.9, h: 0.15, d: 40},
     anim_slots: [],
-    look: 'fc18975cc77916a0',
+    look: '5ab5f7387972d891',
   },
   {
     slug: 'roof-canopy',
@@ -2662,7 +2662,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 8, h: 5.298, d: 6.039},
     anim_slots: [],
-    look: 'c60dff31c917e4a5',
+    look: '957fde4386d02736',
   },
   {
     slug: 'high-bay-light',
@@ -2692,7 +2692,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.26, h: 0.57, d: 19.3},
     anim_slots: [],
-    look: 'b56b5876781b3e9f',
+    look: '68346025e687abc9',
   },
   {
     slug: 'wall-panel',
@@ -2732,7 +2732,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.06, h: 4, d: 0.28},
     anim_slots: [],
-    look: '5117f5be2d998277',
+    look: 'd7bd4ad00f11d160',
   },
   {
     slug: 'interior-wall',
@@ -2818,7 +2818,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4, h: 3, d: 0.17},
     anim_slots: [],
-    look: '95a531725fea6432',
+    look: 'be89448358bb68e2',
   },
   {
     slug: 'floor-slab',
@@ -2863,7 +2863,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 20, h: 0.1, d: 12},
     anim_slots: [],
-    look: 'b1cbdc6fe9c3b0b3',
+    look: 'c7173c6cdec20a63',
   },
   {
     slug: 'structural-column',
@@ -2899,7 +2899,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.982, h: 5, d: 0.6},
     anim_slots: [],
-    look: 'd2a2614f68c57d0a',
+    look: '7bf54c73ceae94a5',
   },
   {
     slug: 'floor-zone',
@@ -2938,7 +2938,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4, h: 0.016, d: 3},
     anim_slots: [],
-    look: '4772d9d7f74d60c0',
+    look: '28d75ba655f5e79a',
   },
   {
     slug: 'safety-fence',
@@ -2977,7 +2977,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4.14, h: 2, d: 0.14},
     anim_slots: [],
-    look: '18cbcf0372360aa3',
+    look: 'cc0c28161752474c',
   },
   {
     slug: 'guard-rail',
@@ -3016,7 +3016,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4.19, h: 1.1, d: 0.19},
     anim_slots: [],
-    look: 'c80613c425048548',
+    look: 'f26b4ff29fddf729',
   },
   {
     slug: 'charging-station',
@@ -3037,7 +3037,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.39, h: 1.65, d: 2.8},
     anim_slots: [],
-    look: 'd8449ace8e65eefd',
+    look: 'bed97e04ca9e5a5f',
   },
   {
     slug: 'dock-leveler',
@@ -3067,7 +3067,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.92, h: 0.178, d: 2.2},
     anim_slots: [{name: 'ramp', clip: 'lift'}],
-    look: 'de572ac780b62481',
+    look: '3f532f445626eb82',
   },
   {
     slug: 'roller-door',
@@ -3097,7 +3097,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.5, h: 3.924, d: 0.356},
     anim_slots: [{name: 'open', clip: 'lift'}],
-    look: '29c4423dd44734b9',
+    look: 'bcb10c011fc1434c',
   },
   {
     slug: 'dock-shelter',
@@ -3135,7 +3135,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.65, h: 3.6, d: 3.8},
     anim_slots: [],
-    look: '28571513e792fb25',
+    look: 'a8d689249b345caf',
   },
   {
     slug: 'office-container',
@@ -3166,7 +3166,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.309, h: 2.68, d: 2.58},
     anim_slots: [],
-    look: '38239e71d2c5a7c9',
+    look: '5fd07f41c188387b',
   },
   {
     slug: 'guard-booth',
@@ -3186,7 +3186,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.66, h: 3.115, d: 2.36},
     anim_slots: [],
-    look: 'ecc8bf011e98976a',
+    look: '8c8a098f733f6308',
   },
   {
     slug: 'catwalk-bridge',
@@ -3224,7 +3224,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6.1, h: 4.1, d: 1.028},
     anim_slots: [],
-    look: '6b238a26bda8e4a0',
+    look: 'cceeb3492c05fb03',
   },
   {
     slug: 'vertical-ladder',
@@ -3245,7 +3245,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.775, h: 4.95, d: 0.689},
     anim_slots: [],
-    look: '65fe0a8d9006d47c',
+    look: '9a2dfa98dd4f9dd6',
   },
   {
     slug: 'exhaust-stack',
@@ -3275,7 +3275,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.777, h: 8, d: 1.676},
     anim_slots: [],
-    look: 'a06b880cff67bfc1',
+    look: '9872637a4c61e285',
   },
   {
     slug: 'weighbridge',
@@ -3304,7 +3304,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 16.4, h: 2.32, d: 4.205},
     anim_slots: [],
-    look: '8195ef7bc0788367',
+    look: '88fcfa476382bb8b',
   },
   {
     slug: 'barrier-gate',
@@ -3333,7 +3333,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.874, h: 1.14, d: 0.42},
     anim_slots: [{name: 'angle', clip: 'joint'}],
-    look: 'cdea6cf60ff703ee',
+    look: '558d5b87e5235c2d',
   },
   {
     slug: 'bollard',
@@ -3363,7 +3363,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.667, h: 0.947, d: 0.263},
     anim_slots: [],
-    look: '0f72358fafc4feb6',
+    look: '03ac4d485b1f80cf',
   },
   {
     slug: 'pipe-run',
@@ -3403,7 +3403,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.996, h: 2.348, d: 0.33},
     anim_slots: [],
-    look: 'd3be48ef7b38712c',
+    look: 'f39201180e50b702',
   },
   {
     slug: 'pipe-rack',
@@ -3444,7 +3444,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 18.66, h: 5.634, d: 4.66},
     anim_slots: [],
-    look: '40714007d3e23cca',
+    look: 'f8c5ab1c19044419',
   },
   {
     slug: 'pipe-manifold',
@@ -3493,7 +3493,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.78, h: 1.696, d: 0.54},
     anim_slots: [],
-    look: '7896d0111c321a0d',
+    look: 'a03e6cac8d6954c5',
   },
   {
     slug: 'gate-valve',
@@ -3537,7 +3537,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.4, h: 2.091, d: 0.532},
     anim_slots: [{name: 'open', clip: 'lift'}],
-    look: '712e415e1cc24d76',
+    look: '12b56eefadad7352',
   },
   {
     slug: 'cable-tray',
@@ -3585,7 +3585,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4.03, h: 0.589, d: 0.46},
     anim_slots: [],
-    look: '4046a24cf75892af',
+    look: 'ad569cb83c68b3bb',
   },
   {
     slug: 'cable-chain',
@@ -3632,7 +3632,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4, h: 0.368, d: 0.45},
     anim_slots: [{name: 'carriage', clip: 'lift'}],
-    look: '74abbbad23d1800c',
+    look: 'bec7ea8ba379473d',
   },
   {
     slug: 'stair-flight',
@@ -3663,7 +3663,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 3.05, h: 3.527, d: 1.1},
     anim_slots: [],
-    look: 'd725f39d880651d0',
+    look: 'c75506aca8ba1eb7',
   },
   {
     slug: 'mezzanine',
@@ -3711,7 +3711,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 6, h: 4.1, d: 4},
     anim_slots: [],
-    look: 'f635808819e376bd',
+    look: '3224f6ca81835a75',
   },
   {
     slug: 'sensor-post',
@@ -3758,7 +3758,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.715, h: 1.814, d: 0.34},
     anim_slots: [],
-    look: '0ed4de3fb74ec2f7',
+    look: 'bf5bac20eeb09991',
   },
   {
     slug: 'cctv-mast',
@@ -3780,7 +3780,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.025, h: 4.5, d: 0.57},
     anim_slots: [],
-    look: '6655a34dcd8e70ae',
+    look: 'dbc6f32e8a15894e',
   },
   {
     slug: 'scene-camera',
@@ -3815,7 +3815,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.403, h: 0.32, d: 0.164},
     anim_slots: [],
-    look: '9925d8af107c55c0',
+    look: '84707592e65d877e',
   },
   {
     slug: 'andon-board',
@@ -3853,7 +3853,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.86, h: 3.65, d: 0.244},
     anim_slots: [],
-    look: 'b86aeaa07871185f',
+    look: 'e5a941e68c020de3',
   },
   {
     slug: 'control-console',
@@ -3874,7 +3874,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.1, h: 1.576, d: 0.558},
     anim_slots: [],
-    look: '8e1398c08eb7cf7c',
+    look: '3990ded0ef44c9b9',
   },
   {
     slug: 'estop-pedestal',
@@ -3894,7 +3894,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.324, h: 1.205, d: 0.324},
     anim_slots: [],
-    look: 'd25e3f4c1a23329a',
+    look: '70a7a2c4437a0384',
   },
   {
     slug: 'workbench',
@@ -3934,7 +3934,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.6, h: 1.68, d: 0.768},
     anim_slots: [],
-    look: '238f86e7f107aa60',
+    look: '70895b0ab13c5d48',
   },
   {
     slug: 'fire-point',
@@ -3953,7 +3953,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.76, h: 2.02, d: 0.6},
     anim_slots: [],
-    look: '091a62999c32360b',
+    look: '5f1e2104b5e43173',
   },
   {
     slug: 'eyewash-station',
@@ -3963,7 +3963,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     params_schema: {shower: {kind: 'boolean', labelKey: 'shower', default: true}},
     bbox: {w: 1.175, h: 2.203, d: 1.06},
     anim_slots: [],
-    look: 'ffff9fd53bb7b8eb',
+    look: 'd27962d4b9d14321',
   },
   {
     slug: 'tool-cart',
@@ -3975,7 +3975,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.798, h: 0.823, d: 0.54},
     anim_slots: [],
-    look: '4f7cab7651f4e474',
+    look: '8d6b06b2a00a38a6',
   },
   {
     slug: 'scrap-bin',
@@ -3996,7 +3996,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.275, h: 1.048, d: 0.864},
     anim_slots: [],
-    look: '29afc71a17769cdb',
+    look: 'fb1996c133a553ac',
   },
   {
     slug: 'floor-scale',
@@ -4016,7 +4016,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.445, h: 1.305, d: 1.5},
     anim_slots: [],
-    look: 'f8e2196b6d030f50',
+    look: '73bcde0afe67af99',
   },
   {
     slug: 'pipe-spool',
@@ -4062,7 +4062,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 8, h: 2.65, d: 2.419},
     anim_slots: [],
-    look: 'da82d086fb9a4f84',
+    look: '06e294e79c8dbf4c',
   },
   {
     slug: 'display-panel',
@@ -4121,7 +4121,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.66, h: 0.96, d: 0.2},
     anim_slots: [],
-    look: '9e7b2a2ba80dd94f',
+    look: '9bc38ebb60310261',
   },
   {
     slug: 'video-wall',
@@ -4164,7 +4164,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 2.8, h: 1.112, d: 0.202},
     anim_slots: [],
-    look: '3d4881321d4c0f89',
+    look: 'e6e0b927f0c7d513',
   },
   {
     slug: 'kiosk',
@@ -4194,7 +4194,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.69, h: 1.9, d: 0.5},
     anim_slots: [],
-    look: '12722c21fed68cb4',
+    look: 'd8d4c7b57c381db7',
   },
   {
     slug: 'hmi-panel',
@@ -4232,7 +4232,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.58, h: 1.744, d: 0.525},
     anim_slots: [],
-    look: 'ee181d3408802f8e',
+    look: 'f61346ae1843d9de',
   },
   {
     slug: 'worker',
@@ -4276,7 +4276,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.348, h: 1.815, d: 0.632},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: '49a5e7d1ac33eaa7',
+    look: 'ce01c821d661a33a',
   },
   {
     slug: 'supervisor',
@@ -4320,7 +4320,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.915, h: 1.81, d: 0.633},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: 'ffbb2e9c4840bf20',
+    look: '83a46aba2c1be817',
   },
   {
     slug: 'technician',
@@ -4364,7 +4364,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.68, h: 1.815, d: 0.632},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: '4dd78483d26b62ff',
+    look: '4d6347275bc69756',
   },
   {
     slug: 'visitor',
@@ -4408,7 +4408,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.348, h: 1.815, d: 0.632},
     anim_slots: [{name: 'position', clip: 'travel'}],
-    look: '7dc239e871cddf12',
+    look: '75e5aaf79a00c158',
   },
   {
     slug: 'sky-dome',
@@ -4460,7 +4460,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 1.098, h: 3.49, d: 1.094},
     anim_slots: [],
-    look: '33b770c2e341df3a',
+    look: 'd20d4fd37490de92',
   },
   {
     slug: 'ground-plane',
@@ -4502,7 +4502,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 4, h: 0.04, d: 4},
     anim_slots: [],
-    look: 'c635bf0ceb003533',
+    look: '463318115567f4e4',
   },
   {
     slug: 'skyline-backdrop',
@@ -4537,7 +4537,7 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 614.395, h: 99.36, d: 611.485},
     anim_slots: [],
-    look: '9c529de58399ccbe',
+    look: 'c641f2d1594559f6',
   },
   {
     slug: 'dust-motes',
@@ -4583,6 +4583,6 @@ export const BUILTIN_CATALOG_ROWS: readonly BuiltinCatalogRow[] = [
     },
     bbox: {w: 0.68, h: 0.43, d: 0.463},
     anim_slots: [],
-    look: 'bc2cc84289f63aab',
+    look: '018da420502cada3',
   },
 ];

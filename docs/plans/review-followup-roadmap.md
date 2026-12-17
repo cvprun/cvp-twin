@@ -424,18 +424,27 @@ export interface SceneToolbarProps {
 
 ### Phase 6 — 모습 표지가 그리는 것을 따라간다 (L5)
 
-- [ ] 시험을 먼저 쓴다(`look.test.ts`). 고치기 전에 실패하는 것을 본다
+- [x] 시험을 먼저 쓴다(`look.test.ts`). 고치기 전에 실패하는 것을 본다
   - `parametricMaterial` 의 결과가 달라지면(가짜 결과를 넣어) 표지가 달라진다
   - 재료에 three 의 판이 있다
   - `THUMBNAIL_STYLE.revision` 이 다르면 표지가 다르다
   - 메시의 `screens` 만 다른 두 메시의 표지가 같다
   - `lookOf(builder)` 가 `lookOfMesh(buildParametric(builder.id, defaultParams(builder)))` 와 같다
-- [ ] `look.testing.ts` 의 재료(§4.4). `core` 의 경계 건이 그대로 통과하는지 본다(함정 7)
-- [ ] `thumbnail-style.ts` 에 값을 더하고 `asset-thumbnail.ts` 가 그것을 읽는다. 그리는 결과는 바뀌지 않는다(값이 같다)
-- [ ] 생성 파일을 다시 쓴다. diff 에서 113개의 표지가 모두 바뀐 것을 본다
-- [ ] `docs/guides/host-port.md` 의 "카탈로그 썸네일" 을 고친다
-- [ ] 검증: `./test run src/lib/twin` 통과. `./e2e --workers=1` 의 15번(카드의 썸네일)이 통과한다
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `look.testing.ts` 의 재료(§4.4). `core` 의 경계 건이 그대로 통과하는지 본다(함정 7)
+- [x] `thumbnail-style.ts` 에 값을 더하고 `asset-thumbnail.ts` 가 그것을 읽는다. 그리는 결과는 바뀌지 않는다(값이 같다)
+- [x] 생성 파일을 다시 쓴다. diff 에서 113개의 표지가 모두 바뀐 것을 본다
+- [x] `docs/guides/host-port.md` 의 "카탈로그 썸네일" 을 고친다
+- [x] 검증: `./test run src/lib/twin` 통과. `./e2e --workers=1` 의 15번(카드의 썸네일)이 통과한다
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- 재현 시험 4건이 고치기 전에 실패했다: `parametricMaterial` 의 결과가 달라져도(대역으로 재질 하나를 양면으로) 표지가 그대로 · three 의 판이 재료에 없음 · `THUMBNAIL_STYLE.revision` 이 없음 · 화면이나 환경만 달라도 표지가 바뀜. 지적 L5 는 사실이다
+- "`lookOf` 가 굽는 쪽과 같은 함수로 지은 메시의 표지다" 는 고치기 전에도 통과했다. 기본 매개변수에서는 `builder.build` 와 `buildParametric` 의 메시가 같다. 그래도 굽는 쪽과 같은 함수를 부르게 바꿨다(매개변수를 고르는 단계가 달라지면 갈라진다)
+- 재질의 재료는 `material.toJSON()` 에서 `uuid` · `metadata` 를 뺀 것이다. 재질 표에 없던 `transparent` · `depthWrite` · `userData.lamp` · three 기본값(`envMapIntensity` 등)이 들어간다. three 를 올려 기본값이 바뀌어도 판이 함께 바뀌므로 표지가 바뀐다
+- `look.testing.ts` 가 three 를 가져오지만 `core` 는 생성 파일(`catalog-rows.ts`)만 읽으므로 경계 시험이 고치지 않은 채 통과했다(함정 7)
+- 생성 파일을 다시 쓰니 113개 표지가 모두 바뀌고 다른 열은 그대로였다. 그리는 결과는 같다(설정의 값을 옮겼을 뿐이다). Playwright 15번(카드 썸네일)이 통과했다
+- 받아 쓰는 앱은 `0.8.0` 을 받은 뒤 모든 썸네일이 '낡음' 으로 보인다. 한 번 다시 굽는다(앱 플랜의 사용자 실행 항목)
 
 ### Phase 7 — `TwinAsset` 에서 읽지 않는 열을 뺀다 (L10)
 

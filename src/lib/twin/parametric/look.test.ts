@@ -1,6 +1,6 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
-import {getParametricBuilder} from '@/lib/twin/parametric';
+import {buildParametric, getParametricBuilder} from '@/lib/twin/parametric';
 import {defaultParams} from '@/lib/twin/parametric/default-params';
 import {
   LOOK_LENGTH,
@@ -10,6 +10,24 @@ import {
 } from '@/lib/twin/parametric/look.testing';
 import type {MeshData, ParametricBuilder} from '@/lib/twin/parametric/types';
 import {THUMBNAIL_STYLE} from '@/lib/twin/thumbnail-style';
+
+// 썸네일은 `parametricMaterial` 이 만든 three 재질로 그린다. 그 결과가 달라지면(투명 · 양면 · 깊이 쓰기 등) 그림이
+// 달라지므로 표지도 달라져야 한다. 켜면 재질 하나를 양면으로 바꾸는 대역을 둔다(끄면 원래 함수와 같다).
+const tweak = vi.hoisted(() => ({doubleSided: false}));
+vi.mock('@/lib/twin/parametric/geometry', async importOriginal => {
+  const actual =
+    await importOriginal<typeof import('@/lib/twin/parametric/geometry')>();
+  return {
+    ...actual,
+    parametricMaterial: (...args: Parameters<typeof actual.parametricMaterial>) => {
+      const material = actual.parametricMaterial(...args);
+      if (tweak.doubleSided) {
+        material.side = args[0].DoubleSide;
+      }
+      return material;
+    },
+  };
+});
 
 function builderOf(id: string): ParametricBuilder {
   const builder = getParametricBuilder(id);
@@ -48,6 +66,21 @@ describe('lookOf', () => {
   it('빌더가 다르면 다르다', () => {
     expect(lookOf(builderOf('conveyor-roller'))).not.toBe(lookOf(CONVEYOR));
   });
+
+  // 굽는 쪽(`asset-thumbnail.ts`)은 `buildParametric` 으로 메시를 짓는다(매개변수를 고르고 검사한다).
+  it('굽는 쪽과 같은 함수로 지은 메시의 표지다', () => {
+    for (const id of [
+      'conveyor-belt',
+      'display-panel',
+      'sky-dome',
+      'cobot-kinematic',
+    ]) {
+      const builder = builderOf(id);
+      const mesh = buildParametric(builder.id, defaultParams(builder));
+      expect(mesh, id).not.toBeNull();
+      expect(lookOf(builder), id).toBe(lookOfMesh(mesh!));
+    }
+  });
 });
 
 describe('lookOfMesh — 그림이 달라지면 바뀐다', () => {
@@ -81,6 +114,29 @@ describe('lookOfMesh — 그림이 달라지면 바뀐다', () => {
     expect(mesh.groups[0].material).not.toBe('warning');
 
     expect(lookOfMesh({...mesh, groups})).not.toBe(base);
+  });
+
+  it('parametricMaterial 이 만든 재질이 달라지면 다르다', () => {
+    tweak.doubleSided = true;
+    try {
+      expect(lookOfMesh(mesh)).not.toBe(base);
+    } finally {
+      tweak.doubleSided = false;
+    }
+    expect(lookOfMesh(mesh)).toBe(base);
+  });
+
+  // three 를 올리면 같은 재질 · 조명도 다르게 그려질 수 있다.
+  it('three 의 판이 다르면 다르다', () => {
+    expect(lookOfMesh(mesh, {three: '0'})).not.toBe(base);
+  });
+
+  // 썸네일을 그리는 코드(`asset-thumbnail.ts`)를 고쳐 그림이 달라지면 판을 올린다.
+  it('썸네일 설정의 판이 다르면 다르다', () => {
+    expect(THUMBNAIL_STYLE.revision).toBeGreaterThanOrEqual(1);
+    const style = {...THUMBNAIL_STYLE, revision: THUMBNAIL_STYLE.revision + 1};
+
+    expect(lookOfMesh(mesh, {style})).not.toBe(base);
   });
 
   it('쓰인 재질의 색을 바꾸면 다르다', () => {
@@ -117,6 +173,19 @@ describe('lookOfMesh — 그림이 달라지면 바뀐다', () => {
     expect(lookOfMesh(mesh, {style: {...THUMBNAIL_STYLE}})).toBe(base);
   });
 
+  // 썸네일은 메시와 재질만 그린다. 화면 사각형(그림을 거는 자리)과 환경(하늘 · 지면)은 씬에서만 쓴다.
+  it('화면 · 환경만 다른 두 메시의 표지는 같다', () => {
+    const screens = [
+      {id: 'front', center: [0, 1, 0], normal: [0, 0, 1], width: 1, height: 0.5},
+    ] as unknown as MeshData['screens'];
+    const environment = {
+      interior: {ambient: 0.4},
+    } as unknown as MeshData['environment'];
+
+    expect(lookOfMesh({...mesh, screens})).toBe(base);
+    expect(lookOfMesh({...mesh, environment})).toBe(base);
+  });
+
   // 기준점(로봇의 작업점 등)은 그리지 않는다.
   it('기준점이 달라져도 같다', () => {
     const anchors = {tcp: {at: [1, 2, 3], forward: [0, 0, 1]}} as const;
@@ -126,13 +195,22 @@ describe('lookOfMesh — 그림이 달라지면 바뀐다', () => {
 });
 
 describe('materialLook', () => {
-  it('재질이 그림에 주는 값 넷을 낸다', () => {
-    expect(materialLook('glass')).toEqual({
-      color: '#7dd3fc',
-      surface: {metalness: 0.1, roughness: 0.1},
-      emissive: null,
+  // 재질 표의 값이 아니라 `parametricMaterial` 이 만든 결과다. 그 함수가 더하는 속성(투명 · 깊이 쓰기)도 들어 있다.
+  it('three 재질의 JSON 에서 만들 때마다 달라지는 것을 뺀 값이다', () => {
+    const glass = materialLook('glass');
+
+    expect(glass).toMatchObject({
+      type: 'MeshStandardMaterial',
+      color: 0x7dd3fc,
+      metalness: 0.1,
+      roughness: 0.1,
       opacity: 0.45,
+      transparent: true,
+      depthWrite: false,
     });
-    expect(materialLook('led').emissive).toBe(1.4);
+    expect(glass).not.toHaveProperty('uuid');
+    expect(glass).not.toHaveProperty('metadata');
+    expect(materialLook('led')).toMatchObject({emissiveIntensity: 1.4});
+    expect(materialLook('glass')).toEqual(glass);
   });
 });

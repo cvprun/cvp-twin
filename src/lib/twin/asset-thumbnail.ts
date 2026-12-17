@@ -160,14 +160,14 @@ export async function createThumbnailSession(
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: true,
+    antialias: THUMBNAIL_STYLE.renderer.antialias,
     // toBlob 은 렌더 직후가 아니라 비동기로 백버퍼를 읽는다. 이 옵션이 없으면
     // 합성 뒤 버퍼가 비워져 빈 이미지가 나온다.
     preserveDrawingBuffer: true,
   });
   // devicePixelRatio 를 따르지 않는다 — 기기마다 다르면 같은 에셋이 관리자마다
   // 다른 크기로 구워진다.
-  renderer.setPixelRatio(1);
+  renderer.setPixelRatio(THUMBNAIL_STYLE.renderer.pixelRatio);
   renderer.setSize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, false);
   renderer.setClearAlpha(THUMBNAIL_STYLE.clearAlpha);
   // 뷰어와 같은 톤 커브·색 공간. 다르게 두면 카드에서 본 설비와 씬에 놓은 설비가
@@ -196,13 +196,15 @@ export async function createThumbnailSession(
   // 없어 생기 없는 회색으로 구워진다. 스튜디오 룸이 카드에는 알맞다 — 하늘을 쓰면
   // 에셋마다 다른 시간대의 빛을 받은 것처럼 보인다.
   const pmrem = new THREE.PMREMGenerator(renderer);
+  const environments = {room: RoomEnvironment} as const;
   const roomTarget = pmrem.fromScene(
-    new RoomEnvironment(),
+    new environments[THUMBNAIL_STYLE.environment](),
     THUMBNAIL_STYLE.environmentBlur
   );
   scene.environment = roomTarget.texture;
 
-  const camera = new THREE.PerspectiveCamera(THUMBNAIL_STYLE.camera.fov, 1, 0.01, 1000);
+  const {fov, near, far} = THUMBNAIL_STYLE.camera;
+  const camera = new THREE.PerspectiveCamera(fov, 1, near, far);
 
   async function build(asset: TwinAsset): Promise<TThree.Object3D | null> {
     if (asset.is_parametric) {
