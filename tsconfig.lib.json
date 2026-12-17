@@ -18,6 +18,8 @@
     "src/**/*.stories.tsx",
     "src/**/*.testing.ts",
     "src/**/testing.tsx",
+    "src/host/story.tsx",
+    "src/host/story-scene.ts",
     "src/test"
   ]
 }

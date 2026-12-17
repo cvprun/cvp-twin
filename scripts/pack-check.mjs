@@ -3,11 +3,14 @@
  * (docs/guides/publishing.md). 세 저장소에서 같은 파일이다.
  *
  * 1. publint · attw(타입 진입점) 경고 0
- * 2. tarball 목록: dist-lib/ · package.json · README · LICENSE 만 든다
+ * 2. tarball 목록: dist-lib/ · package.json · README · LICENSE 만 든다. 시험 · 스토리 도구의 선언(story*.d.ts ·
+ *    *.testing.d.ts · *.test.d.ts · *.stories.d.ts)은 dist-lib/ 안이어도 안 된다
  * 3. dist-lib 의 JS 가 가져오는 패키지가 모두 dependencies · peerDependencies 에 있다
  * 4. 스모크: tarball 을 풀어 둔 최소 프로젝트에서 진입점마다 tsc 와 vite build 가 경고 없이 통과한다. 조각
  *    크기 경고의 한도는 `package.json` 의 `config.smokeChunkSizeWarningLimit`(kB, 없으면 Vite 기본 500)다
- * 5. 브라우저 스모크: `scripts/pack-smoke-browser.mjs` 가 있는 저장소만(3D 의 워커 · wasm)
+ * 5. Node 스모크: `config.nodeSmokeEntries`(예: `["./core"]`)의 진입점을 설치한 tarball 에서 Node 로 가져온다.
+ *    DOM 없이 도는 진입점이 있는 저장소만
+ * 6. 브라우저 스모크: `scripts/pack-smoke-browser.mjs` 가 있는 저장소만(3D 의 워커 · wasm)
  */
 import {execFileSync} from 'node:child_process';
 import {
@@ -86,7 +89,11 @@ const [packed] = JSON.parse(
   npm(['pack', '--dry-run', '--json', '--ignore-scripts'], {capture: true})
 );
 const allowed = /^(dist-lib\/.+|package\.json|README(\.[a-z]+)?\.md|LICENSE)$/;
-const stray = packed.files.map(f => f.path).filter(path => !allowed.test(path));
+// 시험 · 스토리 도구의 선언. 타입 빌드가 빼야 하는데 빼지 못하면 받아 쓰는 쪽의 자동 완성에 대역이 보인다.
+const testTool = /^dist-lib\/(.+\/)?(story[^/]*|[^/]+\.(testing|test|stories))\.d\.ts$/;
+const stray = packed.files
+  .map(f => f.path)
+  .filter(path => !allowed.test(path) || testTool.test(path));
 if (stray.length > 0) fail(`tarball 에 들면 안 되는 파일: ${stray.join(', ')}`);
 console.log(
   `${packed.files.length}개 파일, ${(packed.size / 1024).toFixed(0)} kB(압축)`
@@ -189,6 +196,22 @@ execFileSync(
 );
 const built = walk(join(SMOKE, 'dist'));
 console.log(`스모크 빌드: ${built.length}개 파일`);
+const nodeEntries = pkg.config?.nodeSmokeEntries ?? [];
+if (nodeEntries.length > 0) {
+  console.log('== Node 스모크');
+  for (const entry of nodeEntries) {
+    const specifier = entry === '.' ? info.name : `${info.name}/${entry.slice(2)}`;
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `const entry = await import('${specifier}'); console.log('${specifier}', Object.keys(entry).length);`,
+      ],
+      {cwd: SMOKE, stdio: 'inherit'}
+    );
+  }
+}
 const browserSmoke = join(ROOT, 'scripts/pack-smoke-browser.mjs');
 if (existsSync(browserSmoke)) {
   console.log('== 브라우저 스모크');

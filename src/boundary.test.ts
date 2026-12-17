@@ -224,8 +224,11 @@ describe('repository boundaries', () => {
   });
 });
 
-/** core 진입점이 닿으면 안 되는 패키지. */
-const CORE_FORBIDDEN_PACKAGES = ['react', 'react-dom', 'react-i18next', 'three'];
+/**
+ * core 진입점에서 닿는 모듈이 실행할 때 가져와도 되는 바깥 패키지(허용 목록). 거부 목록이면 새 패키지
+ * (`@radix-ui/*` · DOM 을 읽는 도구)를 가져와도 통과한다. zod 는 스키마가 쓰고 피어 의존이라 받아 쓰는 쪽에 늘 있다.
+ */
+const CORE_ALLOWED_PACKAGES = ['zod'];
 
 /** core 가 쓰면 안 되는 DOM 전역. */
 const DOM_GLOBAL_NAMES = [
@@ -244,6 +247,12 @@ const DOM_GLOBAL_NAMES = [
   'OffscreenCanvas',
   'createImageBitmap',
   'matchMedia',
+  'self',
+  'location',
+  'FileReader',
+  'DOMParser',
+  'ResizeObserver',
+  'XMLHttpRequest',
 ];
 
 /**
@@ -328,19 +337,32 @@ function stripStrings(code: string): string {
   return code.replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g, '""');
 }
 
+/** 가져오는 경로의 패키지 이름(`@scope/name` · `name`). 라이브러리 안(`@/…`)이면 null. */
+function packageOf(specifier: string): string | null {
+  if (specifier.startsWith('@/')) return null;
+  return specifier.startsWith('@')
+    ? specifier.split('/').slice(0, 2).join('/')
+    : specifier.split('/')[0];
+}
+
+/** 소스가 실행할 때 가져오는 바깥 패키지 가운데 core 의 허용 목록 밖의 것(`줄 경로`). */
+function corePackageViolations(source: string): string[] {
+  return valueSpecifiers(source)
+    .filter(spec => {
+      const pkg = packageOf(spec.path);
+      return pkg !== null && !CORE_ALLOWED_PACKAGES.includes(pkg);
+    })
+    .map(spec => `${spec.line} ${spec.path}`);
+}
+
 function coreViolations(files: string[]): string[] {
   const out: string[] = [];
   for (const file of files) {
     const name = relative(REPO_DIR, file);
     if (file.endsWith('.tsx')) out.push(`${name} (JSX)`);
     const source = readFileSync(file, 'utf8');
-    for (const spec of valueSpecifiers(source)) {
-      const pkg = spec.path.startsWith('@')
-        ? spec.path.split('/').slice(0, 2).join('/')
-        : spec.path.split('/')[0];
-      if (CORE_FORBIDDEN_PACKAGES.includes(pkg)) {
-        out.push(`${name}:${spec.line} ${spec.path}`);
-      }
+    for (const hit of corePackageViolations(source)) {
+      out.push(`${name}:${hit}`);
     }
     for (const use of domGlobals(stripStrings(stripComments(source)))) {
       out.push(`${name}:${use.line} ${use.name}`);
@@ -380,6 +402,31 @@ describe('core entry', () => {
     ]);
   });
 
+  it('lets core import zod and library modules only, at run time', () => {
+    const source = [
+      "import {Slot} from '@radix-ui/react-slot';",
+      "import {z} from 'zod';",
+      "import type {Object3D} from 'three';",
+      "import {useMemo} from 'react';",
+      "import {parse} from '@/lib/twin/document';",
+      "const loader = await import('three/addons/loaders/GLTFLoader.js');",
+    ].join('\n');
+    expect(corePackageViolations(source)).toEqual([
+      '1 @radix-ui/react-slot',
+      '4 react',
+      '6 three/addons/loaders/GLTFLoader.js',
+    ]);
+  });
+
+  it('finds the browser globals a Worker or Node does not have', () => {
+    const names = (code: string) => domGlobals(code).map(use => use.name);
+    expect(names('const origin = location.origin;')).toEqual(['location']);
+    expect(names('const reader = new FileReader();')).toEqual(['FileReader']);
+    expect(names('new ResizeObserver(() => {});')).toEqual(['ResizeObserver']);
+    expect(names('const scope = self;')).toEqual(['self']);
+    expect(names('const at = {location: 1};')).toEqual([]);
+  });
+
   it('reaches no React, three or DOM globals from src/core.ts', () => {
     const files = reachable(join(REPO_DIR, 'src', 'core.ts'));
     expect(files.length).toBeGreaterThan(1);
@@ -405,12 +452,30 @@ const TESTING_FORBIDDEN_PACKAGES: readonly RegExp[] = [
   /^@react-three\//,
 ];
 
-/** 제품 진입점에서 닿으면 안 되는 모듈. 시험 도구 진입점만 낸다. */
+/** 시험 도구 진입점(`src/testing.ts`)이 내는 대역. 제품 진입점에서 닿으면 안 된다. */
 const TEST_DOUBLE_FILES = [
   'src/host/fake-host.ts',
   'src/host/host-contract.ts',
   'src/canvas/canvas-double.tsx',
 ];
+
+/**
+ * 제품 진입점에서 닿으면 안 되는 시험 · 스토리 도구. 대역에 스토리의 host 와 씬, 그리고 타입 빌드가 빼는 꼴
+ * (`*.testing.ts` · `testing.tsx`, tsconfig.lib.json)을 더한 것이다.
+ */
+const TEST_TOOL_FILES = [
+  ...TEST_DOUBLE_FILES,
+  'src/host/story.tsx',
+  'src/host/story-scene.ts',
+];
+const TEST_TOOL_PATTERNS: readonly RegExp[] = [/\.testing\.ts$/, /(^|\/)testing\.tsx$/];
+
+function isTestTool(path: string): boolean {
+  return (
+    TEST_TOOL_FILES.includes(path) ||
+    TEST_TOOL_PATTERNS.some(pattern => pattern.test(path))
+  );
+}
 
 /** 제품 진입점. 시험 도구 진입점을 뺀 나머지다. */
 const PRODUCT_ENTRY_FILES = [
@@ -474,6 +539,16 @@ describe('testing entry', () => {
     ).toEqual([]);
   });
 
+  it('스토리의 host · 씬과 타입 빌드가 빼는 꼴을 시험 도구로 본다', () => {
+    expect(isTestTool('src/host/story.tsx')).toBe(true);
+    expect(isTestTool('src/host/story-scene.ts')).toBe(true);
+    expect(isTestTool('src/lib/twin/parametric/look.testing.ts')).toBe(true);
+    expect(isTestTool('src/host/testing.tsx')).toBe(true);
+    expect(isTestTool('src/canvas/canvas-double.tsx')).toBe(true);
+    expect(isTestTool('src/testing.ts')).toBe(false);
+    expect(isTestTool('src/host/host.ts')).toBe(false);
+  });
+
   it('src/testing.ts 에서 닿는 모듈은 시험 틀 · three 를 가져오지 않는다', () => {
     const files = closureOf('src/testing.ts');
     // 가짜 host 와 캔버스 대역이 닿아야 이 규칙이 무엇인가를 본다.
@@ -505,7 +580,13 @@ describe('testing entry', () => {
     const files = closureOf(entry);
     expect(files.length).toBeGreaterThan(1);
 
-    expect(reachedAmong(files, TEST_DOUBLE_FILES)).toEqual([]);
+    expect(files.filter(isTestTool)).toEqual([]);
+  });
+
+  it('시험 도구 목록의 파일은 모두 있다', () => {
+    expect(TEST_TOOL_FILES.filter(path => !existsSync(join(REPO_DIR, path)))).toEqual(
+      []
+    );
   });
 
   it('진입점 목록은 제품 진입점에 시험 도구 진입점을 더한 것이다', () => {
@@ -552,6 +633,20 @@ const LAYER_FORBIDDEN: Record<Layer, readonly RegExp[]> = {
   state: [/^react(-dom)?(\/|$)/, /^@\/host(\/|$)/],
   lib: [/^@\/(editor|viewer|host|canvas|scene)(\/|$)/],
 };
+
+/**
+ * L1 에서 실행할 때 닿으면 안 되는 모듈: host 를 읽는 모듈과 세션 스토어. 직접 가져오는 경로만 보면 L1 이 가져온
+ * 도우미가 host 를 읽어도 지나간다.
+ */
+const L1_UNREACHABLE: readonly RegExp[] = [
+  /^src\/host\/(hooks|context)\.tsx?$/,
+  /^src\/[^/]+\/state\//,
+];
+
+/** 닿는 파일(저장소 루트 기준) 가운데 L1 이 닿으면 안 되는 것. */
+function l1Unreachable(files: readonly string[]): string[] {
+  return files.filter(file => L1_UNREACHABLE.some(pattern => pattern.test(file)));
+}
 
 /** L1 소스(주석 제외)에 있으면 안 되는 글자. 저장소는 L3 의 기본 동작만 쓰고 host 는 L2 만 부른다. */
 const L1_FORBIDDEN_TEXT = ['localStorage', 'sessionStorage', '@/host'];
@@ -651,6 +746,23 @@ describe('layer rules', () => {
     expect(violatesLayer('lib', '@/ui/cn')).toBe(false);
   });
 
+  it('L1 이 닿으면 안 되는 모듈을 가린다', () => {
+    expect(
+      l1Unreachable([
+        'src/host/hooks.ts',
+        'src/host/context.ts',
+        'src/editor/state/store.ts',
+        'src/host/host.ts',
+        'src/host/HostProvider.tsx',
+        'src/lib/twin/document.ts',
+      ])
+    ).toEqual([
+      'src/host/hooks.ts',
+      'src/host/context.ts',
+      'src/editor/state/store.ts',
+    ]);
+  });
+
   it('L1 의 저장소 · host 글자를 주석 밖에서만 찾는다', () => {
     const source = [
       '// localStorage 는 L3 가 쓴다.',
@@ -685,6 +797,19 @@ describe('repository layers', () => {
         return [];
       }
       return layerViolations(layer, source).map(use => `${path}:${use}`);
+    });
+    expect(found).toEqual([]);
+  });
+
+  it('L1 에서 실행할 때 닿는 모듈에 host 를 읽는 모듈 · 세션 스토어가 없다(예외 목록 밖)', () => {
+    const found = librarySources().flatMap(({path}) => {
+      if (layerOf(path) !== 'L1' || EXCEPTION_PATHS.has(path)) {
+        return [];
+      }
+      const reached = reachable(join(REPO_DIR, path)).map(file =>
+        relative(REPO_DIR, file)
+      );
+      return l1Unreachable(reached).map(file => `${path} → ${file}`);
     });
     expect(found).toEqual([]);
   });

@@ -144,6 +144,9 @@
     "devPort": 48945,
     "previewPort": 48955,
     "smokeChunkSizeWarningLimit": 1200,
+    "nodeSmokeEntries": [
+      "./core"
+    ],
     "demoChunks": {
       "three": [
         "three/build"

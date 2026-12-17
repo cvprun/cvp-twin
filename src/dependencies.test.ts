@@ -20,6 +20,12 @@ const LOCK = JSON.parse(
   readFileSync(join(__dirname, '..', 'package-lock.json'), 'utf8')
 ) as {packages: Record<string, {version: string}>};
 
+const PKG = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8')) as {
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
 /** 잠금 파일의 설치 경로를 패키지 이름별로 모은다. `a/node_modules/b` 는 `b` 의 사본이다. */
 function installedCopies(scope: string): Map<string, string[]> {
   const marker = 'node_modules/';
@@ -47,5 +53,21 @@ describe('Radix 설치', () => {
       .map(([name, paths]) => `${name}: ${paths.join(' · ')}`);
 
     expect(duplicated).toEqual([]);
+  });
+});
+
+/**
+ * zod 의 칸. 받아 쓰는 쪽이 스키마로 자기 요청을 검사하므로 zod 는 한 벌이어야 한다(`instanceof ZodError` ·
+ * 스키마 합성이 사본끼리 어긋난다). 그래서 피어 의존에만 둔다. 포장 검사(`scripts/pack-check.mjs`)는 dependencies
+ * 와 peerDependencies 를 함께 보므로 이 칸을 지키지 못한다.
+ */
+describe('zod', () => {
+  it('peerDependencies 에만 있고 dependencies 에는 없다', () => {
+    expect(PKG.peerDependencies?.zod).toBeDefined();
+    expect(PKG.dependencies?.zod).toBeUndefined();
+  });
+
+  it('개발용 설치의 범위가 피어의 범위와 같다', () => {
+    expect(PKG.devDependencies?.zod).toBe(PKG.peerDependencies?.zod);
   });
 });

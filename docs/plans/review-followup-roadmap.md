@@ -563,15 +563,26 @@ export interface SceneToolbarProps {
 
 ### Phase 12 — 경계 규칙과 포장 검사 (L14 · L15)
 
-- [ ] `core` 의 허용 목록과 DOM 전역의 이름(§4.9). 규칙이 잡는지 보는 건을 더한다(`@radix-ui/react-slot` 을 가져온 소스가 걸린다)
-- [ ] `src/core.node.test.ts`. node 환경에서 통과한다
-- [ ] L1 의 도달성 규칙. 걸리는 파일이 있으면 고치고, 고칠 수 없으면 까닭과 함께 예외 목록에 넣는다(지금 목록은 비어 있다)
-- [ ] 시험 도구 목록에 스토리 도구와 `*.testing.ts` 를 더한다
-- [ ] `src/dependencies.test.ts` 의 `zod` 건. `zod` 를 `dependencies` 로 잠깐 옮겨 실패하는 것을 보고 되돌린다
-- [ ] `tsconfig.lib.json` 과 `scripts/pack-check.mjs`(선언 거절 · node 스모크)
-- [ ] `src/test/contract/exports.test.ts` 와 그 스냅숏
-- [ ] 검증: `./test run src/boundary.test.ts src/dependencies.test.ts src/core.node.test.ts src/test/contract` 와 `./run pack:check` 통과. tarball 에 `story` 선언이 없다
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `core` 의 허용 목록과 DOM 전역의 이름(§4.9). 규칙이 잡는지 보는 건을 더한다(`@radix-ui/react-slot` 을 가져온 소스가 걸린다)
+- [x] `src/core.node.test.ts`. node 환경에서 통과한다
+- [x] L1 의 도달성 규칙. 걸리는 파일이 있으면 고치고, 고칠 수 없으면 까닭과 함께 예외 목록에 넣는다(지금 목록은 비어 있다)
+- [x] 시험 도구 목록에 스토리 도구와 `*.testing.ts` 를 더한다
+- [x] `src/dependencies.test.ts` 의 `zod` 건. `zod` 를 `dependencies` 로 잠깐 옮겨 실패하는 것을 보고 되돌린다
+- [x] `tsconfig.lib.json` 과 `scripts/pack-check.mjs`(선언 거절 · node 스모크)
+- [x] `src/test/contract/exports.test.ts` 와 그 스냅숏
+- [x] 검증: `./test run src/boundary.test.ts src/dependencies.test.ts src/core.node.test.ts src/test/contract` 와 `./run pack:check` 통과. tarball 에 `story` 선언이 없다
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- core 의 규칙을 허용 목록(`CORE_ALLOWED_PACKAGES = ['zod']`)으로 뒤집었다. 지금 core 에서 닿는 모듈은 이 목록을 지킨다. 규칙이 잡는지는 글자 시험이 본다(`@radix-ui/react-slot` · `react` · 동적 `three/addons/…` 가 걸리고, `zod` · `import type … from 'three'` · `@/…` 는 넘는다)
+- DOM 전역 여섯을 더해도 core 에서 걸리는 곳은 없었다. 같은 이름의 지역 선언이 있으면 그 파일에서 그 이름을 통째로 넘기는 한계는 남는다(정규식으로는 유효 범위를 가를 수 없다). 지금 core 에서 그 꼴로 넘어가는 파일은 없다
+- `src/core.node.test.ts` 는 계획처럼 `// @vitest-environment node` 로 둘 수 없었다. 라이브러리 시험의 준비 파일(`src/test/setup.ts`)이 `Element` · `window` 를 고치므로 node 환경에서 시작부터 실패한다. vitest 에 준비 파일이 없는 `core-node` 프로젝트(`src/**/*.node.test.ts`)를 더하고 `lib` 프로젝트에서는 뺐다. 빌더 113종의 기본 메시를 포함해 117건이다
+- L1 의 도달성 규칙에 걸리는 파일은 없었다. 규칙이 잡는지는 L1 부품(`ReplayBar`)이 `@/host/hooks` 를 다시 내는 도우미를 가져오게 잠깐 고쳐 보았다. 그 부품과 그것을 가져오는 `TwinViewerBody` 가 `src/host/hooks.ts` · `src/host/context.ts` 에 닿는다고 잡았다. 되돌렸다
+- 시험 도구 목록은 대역 셋(`TEST_DOUBLE_FILES`, `src/testing.ts` 가 낸다)과 따로 `TEST_TOOL_FILES`(대역 + 스토리의 host · 씬)와 꼴(`*.testing.ts` · `testing.tsx`)로 두었다. 제품 진입점 넷에서 닿는 파일에 이것들이 없다
+- `src/dependencies.test.ts` 의 zod 건은 `zod` 를 `dependencies` 에 잠깐 더해 실패하는 것을 보고 되돌렸다
+- `scripts/pack-check.mjs` 는 세 저장소가 같은 파일로 쓰므로 이 저장소에만 맞는 줄을 넣지 않았다. 선언 거절은 꼴(`story*.d.ts` · `*.testing.d.ts` · `*.test.d.ts` · `*.stories.d.ts`)로 두고, Node 스모크는 `package.json` 의 `config.nodeSmokeEntries`(이 저장소는 `["./core"]`)가 있을 때만 돈다. 설치한 tarball 에서 `@cvprun/twin/core` 가 이름 85개를 내며 읽혔다. `dist-lib/host/` 에 `story` 선언이 없다. `docs/guides/publishing.md` 의 점검 표에 두 줄을 적었다
+- `src/test/contract/exports.test.ts` 의 스냅숏은 처음 쓴 것이다(진입점 다섯 · 이름 347개). 고치는 절차는 이 폴더의 다른 계약 시험과 같다
 
 ### Phase 13 — 문서 · 변경 기록 · 버전
 
