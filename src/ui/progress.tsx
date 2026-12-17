@@ -8,8 +8,10 @@ const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root>
 >(({className, value, ...props}, ref) => (
+  // value 를 Root 에도 넘긴다. 넘기지 않으면 막대는 차도 보조 기술에는 진행률이 '알 수 없음' 으로 읽힌다.
   <ProgressPrimitive.Root
     ref={ref}
+    value={value}
     className={cn(
       'relative h-2 w-full overflow-hidden rounded-full bg-primary/20',
       className

@@ -2,11 +2,14 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import ModelImportDialog from '@/editor/components/ModelImportDialog';
-import {TWIN_DEFAULT_LIMITS} from '@/lib/twin/limits';
-import type {GlbInspection} from '@/lib/twin/model-import';
+import {TWIN_DEFAULT_LIMITS, byteLimitText, countLimitText} from '@/lib/twin/limits';
+import {MODEL_LIMITS, type GlbInspection} from '@/lib/twin/model-import';
+
+/** 키를 그대로 돌려주되, 무엇을 보간했는지 시험이 볼 수 있게 호출을 남긴다. */
+const translate = vi.hoisted(() => vi.fn((key: string, _options?: object) => key));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({t: (key: string) => key, i18n: {language: 'ko'}}),
+  useTranslation: () => ({t: translate, i18n: {language: 'ko'}}),
 }));
 
 vi.mock('@/i18n/useTwinI18n', () => ({
@@ -50,10 +53,11 @@ describe('ModelImportDialog', () => {
     expect(onFileChange).toHaveBeenCalledWith(file);
   });
 
-  it('검사하는 중이면 그렇다고 말한다', () => {
-    render(<ModelImportDialog maxBytes={MAX_BYTES} open inspecting />);
+  it('검사하는 중이면 그렇다고 말하고 가져오기를 잠근다', () => {
+    render(<ModelImportDialog maxBytes={MAX_BYTES} open inspecting name="hall" />);
 
     expect(screen.getByText('model.inspecting')).toBeInTheDocument();
+    expect(importButton()).toBeDisabled();
   });
 
   it('검사에 통과하면 치수와 삼각형 수를 보인다', () => {
@@ -86,6 +90,41 @@ describe('ModelImportDialog', () => {
 
     expect(screen.getByText('model.reject.draco')).toBeInTheDocument();
     expect(importButton()).toBeDisabled();
+  });
+
+  // 한도는 host 가 준다. 문구가 글자로 한도를 적으면 host 가 한도를 바꾼 날 문구만 옛 값을 말한다.
+  it('크기 · 삼각형 거절은 받은 한도를 문구에 보간한다', () => {
+    const maxBytes = 50 * 1024 * 1024;
+    render(
+      <ModelImportDialog
+        maxBytes={maxBytes}
+        open
+        name="hall"
+        inspection={{
+          ok: false,
+          reasons: ['tooLarge', 'tooManyTriangles'],
+          warnings: [],
+          bbox: {},
+          triangles: 3_000_000,
+          byteSize: maxBytes + 1,
+        }}
+      />
+    );
+
+    expect(screen.getByText('model.reject.tooLarge')).toBeInTheDocument();
+    expect(screen.getByText('model.reject.tooManyTriangles')).toBeInTheDocument();
+    const calls = translate.mock.calls.filter(([key]) =>
+      key.startsWith('model.reject.too')
+    );
+    expect(calls).toContainEqual([
+      'model.reject.tooLarge',
+      expect.objectContaining({size: byteLimitText(maxBytes)}),
+    ]);
+    expect(byteLimitText(maxBytes)).toBe('50 MiB');
+    expect(calls).toContainEqual([
+      'model.reject.tooManyTriangles',
+      expect.objectContaining({max: countLimitText(MODEL_LIMITS.maxTriangles, 'ko')}),
+    ]);
   });
 
   it('경고는 보이되 가져오기를 막지 않는다', () => {
@@ -156,7 +195,9 @@ describe('ModelImportDialog', () => {
     );
 
     expect(screen.getByText('model.uploading')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+    expect(screen.getByLabelText('model.fileLabel')).toBeDisabled();
+    expect(screen.getByRole('combobox', {name: 'model.unitLabel'})).toBeDisabled();
     expect(importButton()).toBeDisabled();
     expect(screen.getByText('common.cancel').closest('button')).toBeDisabled();
     expect(screen.getByLabelText('model.nameLabel')).toBeDisabled();

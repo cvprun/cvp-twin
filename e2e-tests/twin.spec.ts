@@ -411,6 +411,74 @@ test('19 draws walls on an empty scene without selecting anything', async ({page
   expect(file.document.nodes[0].source).toMatchObject({builderId: 'interior-wall'});
 });
 
+test('20 lays a floorplan picture under the walls and takes it up', async ({page}) => {
+  await startEmpty(page);
+  const tools = page.getByRole('toolbar', {name: '씬 도구'});
+  const underlay = tools.getByRole('button', {name: '평면도 깔기'});
+  await expect(underlay).toHaveAttribute('aria-pressed', 'false');
+
+  const chooser = page.waitForEvent('filechooser');
+  await underlay.click();
+  await (await chooser).setFiles(fixture('board.png'));
+  await expect(underlay).toHaveAttribute('aria-pressed', 'true');
+
+  // 벽을 그릴 때 평면도의 폭을 맞춘다. 세로는 그림의 비율을 따른다.
+  await tools.getByRole('button', {name: '벽 그리기'}).click();
+  const width = page.getByRole('spinbutton', {name: '평면도 폭'});
+  await expect(width).toHaveValue('20');
+  await width.fill('30');
+  await expect(width).toHaveValue('30');
+
+  // 평면도는 문서에 남지 않는다 — 씬을 고치지 않는다.
+  await expect(page.getByText('저장하지 않은 변경')).toBeHidden();
+  await underlay.click();
+  await expect(underlay).toHaveAttribute('aria-pressed', 'false');
+  await expect(width).toBeHidden();
+});
+
+test('21 edits a scenario and deletes it', async ({page}) => {
+  await openLine(page);
+  await page.getByRole('button', {name: 'What-if'}).click();
+  const picker = page.getByRole('combobox', {name: '기록 선택'});
+  await expect(picker).toHaveText('Speed up');
+
+  await page.getByRole('button', {name: '각본 편집'}).click();
+  const editor = page.getByRole('dialog', {name: 'What-if 각본'});
+  await expect(editor.getByLabel('이름')).toHaveValue('Speed up');
+  await editor.getByLabel('이름').fill('Speed up twice');
+  await editor.getByRole('button', {name: '저장'}).click();
+  await expect(editor).toBeHidden();
+  await expect(picker).toHaveText('Speed up twice');
+  expect((await exportScene(page)).file.scenarios).toContainEqual(
+    expect.objectContaining({name: 'Speed up twice'})
+  );
+
+  await page.getByRole('button', {name: '이 각본 삭제'}).click();
+  const confirm = page.getByRole('dialog', {name: '각본 삭제'});
+  await confirm.getByRole('button', {name: '삭제'}).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByText('실시간', {exact: true})).toBeVisible();
+  expect((await exportScene(page)).file.scenarios).toEqual([]);
+});
+
+test('22 deletes a recording and leaves the replay', async ({page}) => {
+  await openLine(page);
+  await page.getByRole('button', {name: '기록 시작'}).click();
+  await page.waitForTimeout(800);
+  await page.getByRole('button', {name: /기록 중지/}).click();
+
+  await page.getByRole('button', {name: '되감기'}).click();
+  await expect(page.getByText('리플레이', {exact: true})).toBeVisible();
+  await page.getByRole('button', {name: '이 기록 삭제'}).click();
+  const confirm = page.getByRole('dialog', {name: '기록 삭제'});
+  await confirm.getByRole('button', {name: '삭제'}).click();
+  await expect(confirm).toBeHidden();
+
+  await expect(page.getByText('실시간', {exact: true})).toBeVisible();
+  // 기록이 없으면 되감기 단추가 없다.
+  await expect(page.getByRole('button', {name: '되감기'})).toHaveCount(0);
+});
+
 test.describe('catalog thumbnails', () => {
   // 썸네일은 GPU 가 있는 브라우저에서만 굽는다. 이 시험만 그런 브라우저로 둔다(fixtures 의 `fastWebGL`).
   test.use({fastWebGL: true});

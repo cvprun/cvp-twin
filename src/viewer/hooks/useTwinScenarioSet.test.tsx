@@ -151,6 +151,41 @@ describe('useTwinScenarioSet', () => {
     expect(result.current.deletion.entry).toBeNull();
   });
 
+  // 잡지 않으면 사용자는 왜 저장되지 않았는지 모르고, 거부가 처리되지 않은 채 남는다.
+  it('저장하지 못하면 이유를 보이고 대화상자를 연 채로 두며, 다시 열면 이유를 지운다', async () => {
+    const base = createFakeHost({});
+    const create = vi.fn(() => Promise.reject(new Error('quota exceeded')));
+    const {result} = renderSet(
+      createFakeHost(
+        {},
+        {
+          scenarios: {
+            ...base.scenarios!,
+            useCreateScenario: () => ({
+              mutate: vi.fn(),
+              mutateAsync: create,
+              isPending: false,
+            }),
+          },
+        }
+      )
+    );
+    act(() => result.current.enter());
+
+    await act(() =>
+      result.current.dialog.onSubmit({name: 'Night', spec: EMPTY_SCENARIO})
+    );
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(result.current.dialog).toMatchObject({open: true, error: 'quota exceeded'});
+    expect(result.current.selectedId).toBeNull();
+
+    act(() => result.current.dialog.onOpenChange(false));
+    act(() => result.current.enter());
+    expect(result.current.dialog.open).toBe(true);
+    expect(result.current.dialog.error).toBeUndefined();
+  });
+
   it('What-if 를 열 수 없는 이유를 낸다', () => {
     expect(
       renderSet(createFakeHost({}), {bindings: [], canAuthor: true}).result.current

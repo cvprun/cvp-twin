@@ -544,11 +544,22 @@ export interface SceneToolbarProps {
 
 ### Phase 11 — 시험이 없는 화면과 흐름 (L9)
 
-- [ ] `src/viewer/components/ScenarioDialog.test.tsx` 와 스토리: 새로 열면 빈 각본이다 · 고칠 대상이면 그 값이 들어 있다 · 다른 대상으로 다시 열면 앞 각본의 이벤트가 남지 않는다 · 종류를 바꾸면 그 종류의 기본 모양이 된다 · 초로 넣은 값이 ms 로 나간다 · 제출이 이름과 각본을 준다 · 제출 중에는 단추가 꺼진다 · 오류 문구가 보인다
-- [ ] `src/editor/components/ModelImportDialog.test.tsx` 보강: 고르기 전 · 검사 중 · 거절 사유의 문구(크기가 보간된다) · 올리는 중에는 입력이 잠긴다 · 진행률
-- [ ] Playwright 셋(D15): 평면도를 깔고 걷는다 · 각본을 고치고 지운다 · 기록을 지운다
-- [ ] 검증: `./test run src/viewer/components src/editor/components` 와 `./e2e --workers=1` 통과
-- [ ] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+- [x] `src/viewer/components/ScenarioDialog.test.tsx` 와 스토리: 새로 열면 빈 각본이다 · 고칠 대상이면 그 값이 들어 있다 · 다른 대상으로 다시 열면 앞 각본의 이벤트가 남지 않는다 · 종류를 바꾸면 그 종류의 기본 모양이 된다 · 초로 넣은 값이 ms 로 나간다 · 제출이 이름과 각본을 준다 · 제출 중에는 단추가 꺼진다 · 오류 문구가 보인다
+- [x] `src/editor/components/ModelImportDialog.test.tsx` 보강: 고르기 전 · 검사 중 · 거절 사유의 문구(크기가 보간된다) · 올리는 중에는 입력이 잠긴다 · 진행률
+- [x] Playwright 셋(D15): 평면도를 깔고 걷는다 · 각본을 고치고 지운다 · 기록을 지운다
+- [x] 검증: `./test run src/viewer/components src/editor/components` 와 `./e2e --workers=1` 통과
+- [x] `./run format` → `./check-all.sh --skip e2e` → 체크리스트 갱신 → `/git-commit`
+
+구현 중 드러난 것:
+
+- `ScenarioDialog.test.tsx` 는 12건이다. 계획한 여덟 가지에 더해 값 키가 없을 때의 안내 · 같은 대상으로 다시 열면 고치다 만 값을 버리는 것 · 이벤트 하나 지우기 · 이름 칸의 Enter 를 본다. 스토리는 다섯(새 각본 · 고치기 · 값 키 없음 · 저장 중 · 실패)이다
+- `ModelImportDialog.test.tsx` 는 문구 대역이 호출을 남기게 해 거절 문구가 받은 한도(`byteLimitText(maxBytes)` · `countLimitText(MODEL_LIMITS.maxTriangles)`)를 보간하는지 본다. 검사 중에는 가져오기가 잠기는 것, 올리는 중에는 파일 · 단위 칸도 잠기는 것, 진행 막대의 값을 더했다
+- 결함 둘을 찾아 고쳤다. 재현 시험을 먼저 써서 실패를 보았다
+  - `src/ui/progress.tsx`: `value` 를 지시 막대의 위치에만 쓰고 Radix 의 Root 에 넘기지 않았다. 막대는 차도 보조 기술에는 진행률이 '알 수 없음'(`aria-valuenow` 없음)으로 읽혔다. Root 에도 넘긴다
+  - `useTwinScenarioSet`: 각본 저장(만들기 · 고치기)이 실패하면 거부를 잡지 않았다. 대화상자의 `error` 칸을 채우는 곳도 없어 사용자는 사유를 보지 못했고 처리되지 않은 거부가 남았다. 이제 host 의 `errorText` 로 사유를 `dialog.error` 에 두고 대화상자를 연 채로 둔다. 대화상자를 다시 열거나 다시 저장하면 지운다. `TwinScenarioDialogState` 에 `error` 가 더해졌다(CHANGELOG 에 적는다)
+- "평면도를 깔고 걷는다" 의 걷기는 깐 그림을 걷어 내는 것이다(`useFloorplanUnderlay` 의 `clear`). Playwright 20번은 그림을 깔고 · 벽 그리기 막대에서 폭을 바꾸고 · 씬이 바뀌지 않았음(저장하지 않은 변경 없음)을 보고 · 다시 눌러 걷는다
+- 지우기 확인(`DeleteFileDialog`)의 역할은 `alertdialog` 가 아니라 `dialog` 다. Playwright 21 · 22번은 그 이름(각본 삭제 · 기록 삭제)으로 찾는다
+- Playwright 는 24건이다(51초 남짓 → 1분 6초)
 
 ### Phase 12 — 경계 규칙과 포장 검사 (L14 · L15)
 

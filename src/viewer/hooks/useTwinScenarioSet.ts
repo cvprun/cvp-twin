@@ -6,6 +6,7 @@ import {
   useCreateScenario,
   useDeleteScenario,
   useHostFeatures,
+  useHostFunctions,
   useScenarios,
   useUpdateScenario,
 } from '@/host/hooks';
@@ -40,6 +41,9 @@ export interface TwinScenarioDialogState {
   /** 각본이 건드릴 수 있는 값 키. 씬이 실제로 읽는 채널뿐이다. */
   valueKeys: readonly string[];
   isSubmitting: boolean;
+  /** 저장하지 못한 이유(host 의 `errorText`). 대화상자를 다시 열거나 다시 저장하면 지운다. */
+  error: string | undefined;
+  /** 저장이 실패해도 거부하지 않는다 — 이유를 `error` 에 두고 대화상자를 연 채로 둔다. */
   onSubmit: (values: {name: string; spec: TwinScenarioSpec}) => Promise<void>;
 }
 
@@ -75,6 +79,7 @@ export function useTwinScenarioSet(
   {bindings, canAuthor}: TwinScenarioSetOptions
 ): TwinScenarioSet {
   const {t} = useTranslation(twinNs);
+  const {errorText} = useHostFunctions();
   const enabled = useHostFeatures().scenarios;
   const scenarios = useScenarios(sceneId).data ?? NO_SCENARIOS;
   const createScenario = useCreateScenario(sceneId);
@@ -93,6 +98,11 @@ export function useTwinScenarioSet(
   const selected = scenarios.find(scenario => scenario.id === selectedId) ?? null;
   const simulation = useTwinSimulation(selected);
   const [dialogMode, setDialogMode] = useState<'new' | 'edit' | null>(null);
+  const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const openDialog = (mode: 'new' | 'edit') => {
+    setSaveError(undefined);
+    setDialogMode(mode);
+  };
   const {deletion, request} = useEntryDeletion(deleteScenario, () => select(null));
 
   const blocked =
@@ -105,13 +115,18 @@ export function useTwinScenarioSet(
   const submit = async ({name, spec}: {name: string; spec: TwinScenarioSpec}) => {
     // 화면의 각본 형식(`TwinScenarioSpec`)은 입력 스키마(`twinScenarioCreateSchema`)와 같은 모양이다.
     const input = {name, spec: spec as TwinScenarioCreateInput['spec']};
-    if (dialogMode === 'edit' && selected) {
-      await updateScenario.mutateAsync({scenarioId: selected.id, input});
-    } else {
-      const created = await createScenario.mutateAsync(input);
-      select(created.id);
+    setSaveError(undefined);
+    try {
+      if (dialogMode === 'edit' && selected) {
+        await updateScenario.mutateAsync({scenarioId: selected.id, input});
+      } else {
+        const created = await createScenario.mutateAsync(input);
+        select(created.id);
+      }
+      setDialogMode(null);
+    } catch (reason) {
+      setSaveError(errorText(reason));
     }
-    setDialogMode(null);
   };
 
   return {
@@ -121,9 +136,8 @@ export function useTwinScenarioSet(
     select,
     simulation,
     blocked,
-    enter: () =>
-      scenarios.length > 0 ? select(scenarios[0].id) : setDialogMode('new'),
-    edit: () => setDialogMode('edit'),
+    enter: () => (scenarios.length > 0 ? select(scenarios[0].id) : openDialog('new')),
+    edit: () => openDialog('edit'),
     dialog: {
       open: dialogMode !== null,
       onOpenChange: open => {
@@ -135,6 +149,7 @@ export function useTwinScenarioSet(
       // 자유 입력이면 오타 하나가 "아무 설비도 반응하지 않는 각본" 이 되고, 실행해 보기 전까지 드러나지 않는다.
       valueKeys,
       isSubmitting: createScenario.isPending || updateScenario.isPending,
+      error: saveError,
       onSubmit: submit,
     },
     bar: selectedId
